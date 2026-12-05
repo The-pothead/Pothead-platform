@@ -1,0 +1,39 @@
+name: Verify cloud alpha
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Generate missing lockfile (temporary bootstrap)
+        shell: bash
+        run: |
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            node -e 'for(const line of require("node:fs").readFileSync("package-lock.json","utf8").split("\n")) console.log("PH_LOCKFILE|"+line)'
+          fi
+      - name: Install pinned dependency graph
+        run: npm ci --no-audit --no-fund
+      - name: Verify lint
+        run: npm run lint
+      - name: Verify types
+        run: npm run typecheck
+      - name: Verify cart rules
+        run: npm test
+      - name: Verify production compilation
+        run: npm run build

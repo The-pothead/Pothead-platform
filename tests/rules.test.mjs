@@ -1,8 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {MENU,RULES,validateCart} from "../lib/rules.ts";
+import {MENU,RULES,DEMO_DROPS,DEMO_SLOTS,validateCart,validateDemoReview} from "../lib/rules.ts";
 const line=(quantity,dropId="pilot",menuId="classic")=>({quantity,dropId,menuId});
-test("approved capacity and six signatures",()=>{assert.equal(MENU.length,6);assert.equal(RULES.pilotCapacity,25);assert.equal(RULES.dropCapacity,40);assert.equal(RULES.intervalMinutes,20)});
+const bag=(lines=[line(1)],dropId="pilot",slotId="s1")=>({lines,dropId,slotId});
+test("approved capacity and six signatures",()=>{assert.equal(MENU.length,6);assert.equal(RULES.pilotCapacity,25);assert.equal(RULES.dropCapacity,40);assert.equal(RULES.intervalMinutes,20);assert.deepEqual(DEMO_DROPS.map(d=>d.capacity),[25,40]);assert.equal(DEMO_SLOTS.length,5)});
 test("1–4 potatoes in one drop",()=>{for(let n=1;n<=4;n++)assert.deepEqual(validateCart([line(n)]),{ok:true,quantity:n});assert.equal(validateCart([line(2),line(2,"pilot","hotbox")]).ok,true)});
-test("reject invalid quantities and empty cart",()=>{for(const q of [0,-1,1.1,NaN,Infinity,5])assert.equal(validateCart([line(q)]).ok,false);assert.equal(validateCart([]).ok,false)});
+test("reject invalid quantities and empty cart",()=>{for(const q of [0,-1,1.1,NaN,Infinity,5,"2",null])assert.equal(validateCart([line(q)]).ok,false);assert.equal(validateCart([]).ok,false)});
 test("reject aggregate overflow, mixed drops, duplicate and unknown items",()=>{assert.equal(validateCart([line(3),line(2,"pilot","hotbox")]).ok,false);assert.equal(validateCart([line(1),line(1,"regular","hotbox")]).ok,false);assert.equal(validateCart([line(1),line(1)]).ok,false);assert.equal(validateCart([line(1,"pilot","custom")]).ok,false)});
+test("sample review accepts guest cart without contact information",()=>{assert.deepEqual(validateDemoReview(bag([line(4)])),{ok:true,quantity:4,dropId:"pilot",slotId:"s1"});assert.equal(validateDemoReview(bag([line(1,"regular")],"regular","s5")).ok,true)});
+test("reject unknown drop, slot or mismatched bag",()=>{assert.equal(validateDemoReview(bag([line(1,"fake")],"fake")).ok,false);assert.equal(validateDemoReview(bag([line(1)],"pilot","fake")).ok,false);assert.equal(validateDemoReview(bag([line(1,"regular")])).ok,false)});
+test("malformed JSON values never throw or pass",()=>{for(const value of [null,undefined,0,"bag",[],{},[null],{lines:null,dropId:"pilot",slotId:"s1"}])assert.equal(validateDemoReview(value).ok,false);for(const value of [null,{},["bad"],[null],[{quantity:1}]])assert.equal(validateCart(value).ok,false)});
+test("reject unapproved custom fields, prices and contact data",()=>{assert.equal(validateDemoReview({...bag(),email:"fake@example.test"}).ok,false);assert.equal(validateDemoReview(bag([{...line(1),price:1}])).ok,false);assert.equal(validateDemoReview(bag([{...line(1),customBuild:"extra"}])).ok,false)});
