@@ -13,3 +13,5 @@ test("bad content type, malformed JSON, oversized payload and GET rejected",asyn
 test("owner placeholder exposes no operational data",async()=>{const r=await fetch(origin+"/owner");assert.equal(r.status,200);assert.ok((await r.text()).includes("Owner authentication is not enabled yet"));});
 
 test("owner endpoints fail closed without isolated auth configuration",async()=>{const session=await fetch(origin+"/api/owner/session");assert.equal(session.status,503);assert.deepEqual(await session.json(),{authorized:false});for(const path of ["login","logout"]){const r=await fetch(origin+"/api/owner/"+path,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded",Origin:origin},body:"email=fixture%40example.test&password=fixture"});assert.equal(r.status,503);assert.equal(r.headers.get("set-cookie"),null);}});
+
+test("persistent owner test API disabled absent isolated auth",async()=>{const r=await fetch(origin+"/api/owner/demo");assert.equal(r.status,503);const w=await fetch(origin+"/api/owner/demo",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:"{}"});assert.equal(w.status,503);});

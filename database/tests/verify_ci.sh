@@ -38,3 +38,6 @@ psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/003_demo_order
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/order_fixtures_ci.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/demo_order.test.sql
 bash database/tests/order_race_ci.sh
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/004_preview_operations.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/preview_operations.test.sql

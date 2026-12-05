@@ -1,4 +1,5 @@
 import Link from "next/link";
+import DemoOperations from "./demo-operations";
 import {cookies} from "next/headers";
 import {authConfig,COOKIE,isOwner} from "../../lib/owner-auth";
 export const dynamic="force-dynamic";
@@ -9,7 +10,7 @@ export default async function Owner({searchParams}:{searchParams:Promise<{state?
   return <main className="wrap"><Link href="/" className="brand">THE POTHEAD<span>.</span></Link>
     <section className="hero"><p className="eyebrow">OWNER ACCESS · DEVELOPMENT PREVIEW</p><h1>Operations.</h1>
     {!config?<div className="notice">Owner authentication is not enabled yet. No operational or customer data is available here.</div>:authorized?
-    <><div className="notice">Authorized owner session. Operational modules will be enabled in later milestones.</div><form method="post" action="/api/owner/logout"><button className="cta" type="submit">Sign out</button></form></>:
+    <><div className="notice">Authorized owner session. Fictional test operations only.</div><form method="post" action="/api/owner/logout"><button className="cta" type="submit">Sign out</button></form><DemoOperations/></>:
     <div className="checkout"><h2>Owner sign in</h2>
       {state==="denied"&&<p role="alert" className="notice">Unable to sign in.</p>}
       {state==="revocation-unverified"&&<p role="alert" className="notice">Browser session cleared; remote sign-out could not be verified.</p>}

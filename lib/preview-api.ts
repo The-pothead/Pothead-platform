@@ -1,0 +1,20 @@
+// Server-only helpers; never import into a client component.
+import {authConfig,isOwner,validToken,type AuthConfig} from "./owner-auth";
+export const PREVIEW_REF="yozgttytfcfornpsxcie";
+export function previewConnection(env:Record<string,string|undefined>=process.env){
+ if(env.VERCEL_ENV==="production"||env.POTHEAD_AUTH_PROJECT_REF!==PREVIEW_REF||env.POTHEAD_AUTH_URL!==`https://${PREVIEW_REF}.supabase.co`||!env.POTHEAD_AUTH_PUBLISHABLE_KEY?.startsWith("sb_publishable_"))return null;
+ return {url:env.POTHEAD_AUTH_URL,key:env.POTHEAD_AUTH_PUBLISHABLE_KEY};
+}
+export function previewAuth():AuthConfig|null{
+ if(!previewConnection())return null;
+ return authConfig();
+}
+export async function ownerRpc(config:AuthConfig,token:unknown,name:"catalog"|"queue"|"place"|"transition",body:unknown={}){
+ if(!validToken(token)||!await isOwner(config,token))return {ok:false as const,status:403,data:null};
+ try{
+ const res=await fetch(config.url+"/rest/v1/rpc/pothead_preview_"+name,{method:"POST",headers:{apikey:config.key,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+ const data=await res.json();
+ if(!res.ok){const allowed=["PH_CAPACITY_DROP","PH_CAPACITY_ITEM","PH_CAPACITY_SLOT","PH_DROP_CLOSED","PH_INVALID_SLOT","PH_STALE_PRICE","PH_ITEM_UNAVAILABLE","PH_INVALID_CART","PH_INVALID_TRANSITION","PH_IDEMPOTENCY_CONFLICT","PH_PREVIEW_DISABLED","PH_OWNER_REQUIRED","PH_ORDER_NOT_FOUND"];const code=allowed.includes(data?.message)?data.message:"PH_REQUEST_FAILED";return {ok:false as const,status:code==="PH_OWNER_REQUIRED"?403:409,data:{code}};}
+ return {ok:true as const,status:200,data};
+ }catch{return {ok:false as const,status:503,data:{code:"PH_REQUEST_FAILED"}};}
+}
