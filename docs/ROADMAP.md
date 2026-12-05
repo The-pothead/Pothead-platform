@@ -1,31 +1,86 @@
-# Release 0.2 — cloud foundation
+# The Pothead — Master Development Roadmap
+**Baseline:** 2026-12-05 | **Roadmap revision:** 1.3 working | **Current release:** v0.2 cloud alpha (in development; not released) | **Owner decisions:** D01–D07 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)
 
-Working implementation checklist; retain the original roadmap and reconcile its exact acceptance criteria before closing any milestone.
+## Product charter (locked for launch)
+The Pothead is a preorder-only, limited-release baked potato business in East Texas. Design for one owner, 2–3 drops and 80–120 potatoes per week after a 25-potato pilot. Growth is optional. No truck, delivery marketplace, franchises, payroll or always-open restaurant POS is required for launch.
 
-| ID | Scope | Status |
-|---|---|---|
-| PH-010 | Cloud infrastructure | Core smoke tests passed; isolation gate open |
-| PH-011 | Next.js / TypeScript application | Pending |
-| PH-012 | Database schema and menu | Pending |
-| PH-013 | Owner authentication | Pending |
-| PH-014 | Ordering and pickup scheduling | Pending |
-| PH-015 | Cloud deployment and regression testing | Pending |
+Permanent menu: The Po-Taco, The Classic, The Pot of Gold, The Pothead, The Hangover, The Hotbox. Prices and recipes pending owner approval; no open custom builds. Optional Munchies and extra categories require owner approval. Default guest checkout; maximum four potatoes and one drop per checkout. Owner controls sales windows. Initial regular drops are 40 potatoes; 20-minute pickup interval is the preferred default; slot limits remain undecided. Single owner account, comprehensive ingredient/recipe/packaging and order inventory tracking. Keep costs minimal; no new paid subscriptions without approval. Brand: Get Baked. Get Loaded.
 
-## PH-010 evidence (2026-12-05)
-- [x] Private GitHub repository readable; push/admin permissions reported.
-- [x] Dedicated Vercel project accessible, linked to correct repository.
-- [x] Dedicated Supabase project ACTIVE_HEALTHY; SELECT 1 returned 1.
-- [x] Supabase production environment variable names present in Vercel (runtime URL/public key verified via health probe; other values not inspected).
-- [x] Public schema has no tables before implementation.
-- [x] Verify commit-triggered deployment of initial scaffold (main commit 58335f0ef0014a0fc776527022159e3641db390a; Vercel deployment dpl_96KNbjsx2fS2SsA5irX8qqGGW2NG, READY). Full Next.js application build remains PH-011.
-- [x] GET https://the-pothead.vercel.app/ returned HTTP 200 and coming-soon page.
-- [x] GET https://the-pothead.vercel.app/api/health returned HTTP 200 and {"status":"ok"}; probe verifies expected project URL and calls Supabase Auth health using configured public key. No credentials or upstream details returned.
-- [ ] Test authenticated application database reads/writes after schema and policies exist.
-- [ ] Establish preview/development isolation before testing writes.
+## Ground rules
+- One source of truth: this roadmap in the private GitHub repository, with an issue per work item and evidence per gate. No release is complete merely because the code exists.
+- Implement in release order. Fix critical reliability/security issues before new features. Each PR references its item IDs, includes tests and has a preview where applicable.
+- Keep customer PII out of public endpoints, logs and test fixtures. Separate preview/test data and production data. Never commit secrets. Use Supabase Auth for owner/staff; server-side authorization on every owner operation. No public owner signup. No default demo password online.
+- All money is integer cents; all timestamps are timezone-aware (UTC storage, America/Chicago display). Server controls pricing, capacity, tax and order state. Snapshot recipes/prices on confirmed orders. Financial reporting separates tax, fees, refunds, cost and operating expense.
+- Payments and inventory must reconcile under retries, concurrent orders and failures. No live payment until the launch gate. Use approved pickup location and food permits before accepting real sales.
+- Changes to the launch scope require owner approval; backlog is not a release commitment. Each item remains open until implementation + tests + evidence are recorded.
+
+## Release ledger
+Status: DONE = verified for the stated environment; PARTIAL = code exists but gate not satisfied; BLOCKED = prerequisite missing; OPEN = not implemented/verified. Baseline re-run of local API test passed on 2026-12-05; full browser test remains unverified.
+
+| ID | Release | Work package | Status | Acceptance evidence |
+|---|---|---|---|---|
+| PH-001 | 0.1 | Local core storefront and owner API | DONE (local API) | `python test_app.py` passes; order, slot concurrency, idempotency, auth and cancellation tested |
+| PH-002 | 0.1 | Local browser smoke test | PARTIAL | Mobile + desktop screenshots and full browser order flow |
+| PH-010 | 0.2 | Dedicated GitHub repo, Vercel project, Supabase project | PARTIAL | Cloud access, commit-triggered production scaffold deployment, direct SQL and intended Supabase Auth health verified; owner accepts shared Vercel team with separate project. Test data isolation and cost review open. |
+| PH-011 | 0.2 | Next.js/TypeScript port and repeatable builds | PARTIAL | Draft PR #1 preview; alpha.2 CI lint/typecheck/unit/build passed; actual generated lockfile committed; strict CI rerun, HTTP/browser and local alpha parity remain open. |
+| PH-012 | 0.2 | Postgres schema and migration/seed | OPEN | Migration applied to test project; seed six items; restore/reapply tested |
+| PH-013 | 0.2 | Supabase Auth + owner authorization | OPEN | Anonymous/non-owner denied; approved owner succeeds; session expiry/revocation; RLS review |
+| PH-014 | 0.2 | Transactional demo checkout and capacity | OPEN | Item/drop/slot limits atomic; identical retry returns same order; conflicting retry rejected; cancel releases exactly once |
+| PH-015 | 0.2 | Cloud preview regression | OPEN | Browser E2E from create drop through collection; data persists across deployment; mobile usable; no live payments |
+| PH-020 | 0.3 | Menu/recipe editor and Munchies | OPEN | Editable recipes, unit quantities, allergen notes, draft/publish, historical snapshots |
+| PH-021 | 0.3 | Drop editor, templates and duplicate | OPEN | Configure location, opening/closing, capacity and slots; edit constraints prevent invalidating paid orders |
+| PH-022 | 0.3 | Ingredient ledger and purchasing | OPEN | On-hand and reserved stock; yield and unit conversions; purchase/adjustment transactions; no negative availability |
+| PH-023 | 0.3 | Prep lists, kitchen and pickup mode | OPEN | Counts/recipes by slot; labels; ready/collected state transitions; owner can reconcile cancellations and no-shows |
+| PH-024 | 0.3 | Costing, expenses and sales reports | OPEN | Food/packaging, fees, discounts, tax, refunds, gross margin, operating surplus and CSV exports separated |
+| PH-030 | 0.4 | Stripe test checkout | OPEN | Server-side pricing and tax configuration; card/wallet test; signed webhooks; no confirmation from redirect |
+| PH-031 | 0.4 | Reservation expiry + payment reconciliation | OPEN | Hold item/drop/slot stock atomically; retry-safe expiry; late payment/refund exception; duplicate/out-of-order events handled |
+| PH-032 | 0.4 | Cancellation and refund controls | OPEN | Owner approval; partial/full refund ledger; no double refund or stock restoration; failure and retry paths tested |
+| PH-033 | 0.4 | Payment failure/concurrency regression | OPEN | Declines, abandoned sessions, concurrent final item, webhook replay, timeout after payment, refund failures |
+| PH-040 | 0.5 | Customer email + pickup communication | OPEN | Receipt, reminders, ready notice, cancellation/refund; outbox/retry/dedup; real sender verified |
+| PH-041 | 0.5 | SMS, consent and waitlist | OPEN | Separate marketing opt-in; unsubscribe; consent evidence; failed text does not break orders; sold-out waitlist |
+| PH-042 | 0.5 | Pickup lookup and optional QR | OPEN | Opaque order token; owner-only lookup; no PII in QR; duplicate scan safe |
+| PH-050 | 0.6 | Brand and storefront polish | OPEN | Mobile-first product photography, accessible UI, drop links, loading/sold-out states, responsive checkout |
+| PH-051 | 0.6 | Marketing and basic analytics | OPEN | Shareable links, opt-in launch announcements, funnel metrics without exposing PII |
+| PH-060 | 0.9 | Security, reliability and recovery | OPEN | RLS/advisors, rate limits, secret scanning, backup/restore drill, monitored errors, rollback runbook |
+| PH-061 | 0.9 | Operational rehearsal | OPEN | Three simulated 40-potato drops; 120/week; no oversells, payment mismatches, missing orders; owner can run workflow on phone |
+| PH-062 | 0.9 | Food business readiness | OPEN | Approved commercial kitchen/pickup and permit, food safety procedures, allergen disclosures, tax setup, privacy/refund terms, insurance review |
+| PH-070 | 1.0 | Production release and controlled pilot | OPEN | Owner signoff; production isolated; domain + HTTPS; live payment configuration verified; staged 25-potato pilot reconciled before expansion |
 
 ## Release gates
-- Owner-only operations require server-side authorization; RLS enforced.
-- Prices and pickup capacity validated server-side; concurrent reservations cannot oversell.
-- Repeat submissions idempotent; cancellations and payment events reconciled.
-- No live payment capture until tested, configured and explicitly approved for launch.
-- No production test orders or customer data until isolation is established.
+- **0.2 cloud alpha:** preview only; no real customer data or money. All PH-010–015 pass. Replace the SQLite runtime; preserve existing workflow and tests. The local alpha remains an archive, not the production codebase.
+- **0.3 operations beta:** owner can manage a full week of drops, recipes, shopping, kitchen and costs without spreadsheets. PH-020–024 pass.
+- **0.4 commerce beta:** Stripe test mode only; PH-030–033 pass with recorded webhook/concurrency evidence. Separate payment and fulfillment states; no confirmed order without verified payment.
+- **0.5 automation beta:** reliable transactional messaging and pickup; PH-040–042 pass. Marketing only with opt-in.
+- **0.6 design beta:** professional branding and mobile-first conversion; PH-050–051 pass.
+- **0.9 release candidate:** all prior gates and PH-060–062; manual owner acceptance; no open critical/high security or payment/inventory defects.
+- **1.0 pilot:** PH-070; first small prepaid drop; reconcile sales, tax, payments, refunds, inventory and all pickups. Expand to 2–3 drops/80–120 weekly only when owner chooses.
+
+## Architecture and data boundaries
+Next.js on Vercel, private GitHub repo, Supabase Postgres + Auth + Storage, Stripe Checkout, transactional email and optional SMS. Browser gets only public menu/drop availability; no direct table access to orders or costs. Server checks identity and owner authorization, validates inputs, and invokes narrow transactional operations. Postgres enforces constraints, unique keys and locks; Stripe owns payment truth, database records reconciliation. Production secrets in protected environment settings. No Vault & Ledger data or project reuse.
+
+Core entities: staff profiles, locations, menu items, recipe versions, ingredients, inventory ledger, drops, drop items, pickup slots, reservations/orders, immutable line snapshots, payment events/refunds, notifications, audit events and expenses. Model only what the current release requires; keep later tables as design until their release.
+
+## Verification matrix (minimum)
+- Guest selects any of six, optional Munchies, valid slot, submits, sees receipt. Invalid quantities, invalid slot, closed drop, stale prices and client tampering rejected.
+- Simultaneous requests for final item/slot/drop capacity: only available quantity succeeds; cancellation releases capacity once. Multi-potato order counts by potatoes, not number of transactions.
+- Payment session failure releases hold; webhook replay does not duplicate order or notification; late successful payment after expiry enters safe reconciliation path, never silently oversells.
+- Owner can create/publish/close/duplicate a drop, adjust valid inventory, view prep totals, fulfill and refund. Anonymous and other authenticated users cannot read orders or mutate owner resources.
+- Timezone/daylight-saving boundaries, cutoff and pickup window, mobile Safari and desktop browsers, expired sessions and retry after network loss.
+- Production readiness: migration rehearsal, backup restore, monitoring, documented rollback, zero sensitive data in logs, legal/operational signoff.
+
+## Change control and release log
+Each PR: item IDs, scope, migrations, test commands/results, screenshots/preview URL, risks, rollback notes. Update statuses only after proof. Keep an unresolved defect list with severity and owner. Release tags `v0.2.0`, etc.; patch releases for fixes. Never promote preview code automatically to live sales.
+
+| Date | Evidence / decision | Next action |
+|---|---|---|
+| 2026-12-05 | v0.1 source inspected; local API integration test re-run passed. Existing Supabase organization and Vercel team are associated with Vault & Ledger; no Pothead project identified. | Confirm account placement for isolated Pothead resources; provision and record costs/IDs; start PH-011–015. |
+| 2026-12-05 | Owner selected independent Pothead organizations. Rechecked connected Supabase and Vercel accounts: only Vault & Ledger organization/team visible. Available connectors cannot create organizations/teams or a GitHub repository. No cloud changes or charges made. | Owner creates separate accounts/organizations and private repository and grants connector access; verify targets, obtain any required cost approval, create dedicated projects, and record evidence before closing PH-010. |
+
+## Deferred after 1.0
+Loyalty, gift cards, customer accounts, referrals, public Munchies voting, catering, delivery, multi-location/staff expansion and native app. Revisit only when the owner identifies an operational need or proven demand.
+
+## Updated cloud evidence (2026-12-05)
+- Dedicated resources: private The-pothead/Pothead-platform repository; Vercel project the-pothead on the shared V and L team; Supabase Pothead-dec. No V&L application/database reuse.
+- PH-010: direct SQL SELECT 1, production coming-soon page and Supabase Auth health returned success; test data isolation remains open. No new paid services provisioned.
+- PH-011: draft PR #1, alpha.2 commit cce67122b48da52c4f6e27eff93088b9476c17e7; Vercel preview READY; CI run 47577714179 passed. No production merge or database writes. See [PH-011](PH-011.md) and [owner decisions](OWNER_DECISIONS.md).
+- Historical entries above document earlier blockers and are not the current connection status.

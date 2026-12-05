@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+const origin="http://127.0.0.1:3210";
+const review=origin+"/api/demo/review";
+const line=(quantity=1,dropId="pilot",menuId="classic")=>({quantity,dropId,menuId});
+const bag=(lines=[line()],dropId="pilot",slotId="s1")=>({lines,dropId,slotId});
+const post=async (body,contentType="application/json")=>fetch(review,{method:"POST",headers:{"Content-Type":contentType},body:typeof body==="string"?body:JSON.stringify(body)});
+test("preview health is explicit about disabled ordering and disconnected DB",async()=>{const r=await fetch(origin+"/api/health");assert.equal(r.status,200);assert.deepEqual(await r.json(),{status:"ok",mode:"scaffold",database:"not-connected",ordering:"disabled"});});
+test("preview renders all six signatures",async()=>{const r=await fetch(origin);assert.equal(r.status,200);const body=await r.text();for(const name of ["The Po-Taco","The Classic","The Pot of Gold","The Pothead","The Hangover","The Hotbox"])assert.ok(body.includes(name));assert.ok(body.includes("Prototype only"));});
+test("valid sample cart is checked but creates no order",async()=>{const r=await post(bag([line(2),line(2,"pilot","hotbox")]));assert.equal(r.status,200);assert.match(r.headers.get("cache-control")??"",/no-store/);assert.deepEqual(await r.json(),{ok:true,quantity:4,dropId:"pilot",slotId:"s1",mode:"sample-only",orderCreated:false,paymentCollected:false});});
+test("five potatoes, mixed drops, unknown slots and arbitrary fields rejected",async()=>{for(const value of [bag([line(5)]),bag([line(1),line(1,"regular","hotbox")]),bag([line()],"pilot","invalid"),{...bag(),price:1},bag([{...line(),customBuild:"x"}])]){const r=await post(value);assert.equal(r.status,422);assert.equal((await r.json()).ok,false);}});
+test("bad content type, malformed JSON, oversized payload and GET rejected",async()=>{assert.equal((await post(bag(),"text/plain")).status,415);assert.equal((await post("{")).status,400);assert.equal((await post(" ".repeat(4100))).status,413);assert.equal((await fetch(review)).status,405);});
+test("owner placeholder exposes no operational data",async()=>{const r=await fetch(origin+"/owner");assert.equal(r.status,200);assert.ok((await r.text()).includes("Owner authentication is not implemented yet"));});

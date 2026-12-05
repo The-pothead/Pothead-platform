@@ -7,8 +7,9 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "lint": "eslint . --max-warnings 0"
+    "test": "node --experimental-strip-types --test tests/rules.test.mjs",
+    "lint": "eslint . --max-warnings 0",
+    "test:http": "node --test tests/http.test.mjs"
   },
   "engines": {
     "node": ">=22.13.0"

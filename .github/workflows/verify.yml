@@ -20,13 +20,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22.16.0'
-      - name: Generate missing lockfile (temporary bootstrap)
-        shell: bash
-        run: |
-          if [ ! -f package-lock.json ]; then
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-            node -e 'for(const line of require("node:fs").readFileSync("package-lock.json","utf8").split("\n")) console.log("PH_LOCKFILE|"+line)'
-          fi
       - name: Install pinned dependency graph
         run: npm ci --no-audit --no-fund
       - name: Verify lint
@@ -37,3 +30,14 @@ jobs:
         run: npm test
       - name: Verify production compilation
         run: npm run build
+      - name: Verify sample checkout HTTP behavior
+        shell: bash
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3210 > /tmp/pothead-next.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3210/api/health > /dev/null; then break; fi
+            sleep 1
+          done
+          node --test tests/http.test.mjs
