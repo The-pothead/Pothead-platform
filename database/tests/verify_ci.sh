@@ -27,3 +27,14 @@ psql -X -d ph013_auth -v ON_ERROR_STOP=1 -f database/migrations/001_initial.sql
 psql -X -d ph013_auth -v ON_ERROR_STOP=1 -f database/migrations/002_owner_auth.sql
 psql -X -d ph013_auth -v ON_ERROR_STOP=1 -f database/tests/owner_auth.test.sql
 echo 'PH-013: disposable authorization checks passed.'
+
+# PH-014 candidate, isolated fixtures and two-client concurrency checks.
+createdb ph014_orders
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -c 'create schema auth; create table auth.users(id uuid primary key);'
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/auth_stub_ci.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/001_initial.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/002_owner_auth.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/003_demo_ordering.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/order_fixtures_ci.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/demo_order.test.sql
+bash database/tests/order_race_ci.sh

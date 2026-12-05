@@ -22,10 +22,10 @@ Status: DONE = verified for the stated environment; PARTIAL = code exists but ga
 | PH-001 | 0.1 | Local core storefront and owner API | DONE (local API) | `python test_app.py` passes; order, slot concurrency, idempotency, auth and cancellation tested |
 | PH-002 | 0.1 | Local browser smoke test | PARTIAL | Mobile + desktop screenshots and full browser order flow |
 | PH-010 | 0.2 | Dedicated GitHub repo, Vercel project, Supabase project | PARTIAL | Cloud access, commit-triggered production scaffold deployment, direct SQL and intended Supabase Auth health verified; owner accepts shared Vercel team with separate project. Test data isolation and cost review open. |
-| PH-011 | 0.2 | Next.js/TypeScript port and repeatable builds | PARTIAL | Draft PR #1 preview; alpha.2 CI lint/typecheck/unit/build passed; actual generated lockfile committed; strict CI rerun, HTTP/browser and local alpha parity remain open. |
+| PH-011 | 0.2 | Next.js/TypeScript port and repeatable builds | PARTIAL | Locked npm ci, lint/types/build, unit and HTTP tests passed; interactive browser and original local alpha parity open. |
 | PH-012 | 0.2 | Postgres schema and migration/seed | PARTIAL | Disposable PG17 fresh apply, restore and reapply: 18/18 groups passed in run 47579422285. Hosted Supabase isolated migration/advisors remain open. |
-| PH-013 | 0.2 | Supabase Auth + owner authorization | PARTIAL | Candidate server-side password login, secure cookie, active-session membership RPC, disabled-by-default preview configuration; CI and real isolated Supabase tests required. |
-| PH-014 | 0.2 | Transactional demo checkout and capacity | OPEN | Item/drop/slot limits atomic; identical retry returns same order; conflicting retry rejected; cancel releases exactly once |
+| PH-013 | 0.2 | Supabase Auth + owner authorization | PARTIAL | Run 47579819595 passed simulated auth and disposable database tests; hosted Supabase sign-in and revocation verification open. |
+| PH-014 | 0.2 | Transactional demo checkout and capacity | PARTIAL | Private candidate engine, idempotency, capacity locks, snapshots, owner transitions and concurrent CI tests; preview API integration and verification open. |
 | PH-015 | 0.2 | Cloud preview regression | OPEN | Browser E2E from create drop through collection; data persists across deployment; mobile usable; no live payments |
 | PH-020 | 0.3 | Menu/recipe editor and Munchies | OPEN | Editable recipes, unit quantities, allergen notes, draft/publish, historical snapshots |
 | PH-021 | 0.3 | Drop editor, templates and duplicate | OPEN | Configure location, opening/closing, capacity and slots; edit constraints prevent invalidating paid orders |
