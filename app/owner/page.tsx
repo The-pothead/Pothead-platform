@@ -1,2 +1,20 @@
 import Link from "next/link";
-export default function Owner(){return <main className="wrap"><Link href="/" className="brand">THE POTHEAD<span>.</span></Link><section className="hero"><p className="eyebrow">OWNER ACCESS · NOT ENABLED</p><h1>Operations.</h1><div className="notice">Owner authentication is not implemented yet. No operational or customer data is available here.</div><p>PH-013 will implement the single authorized owner account. Drops, orders, menu, recipes, inventory, purchasing, preparation, pickup, expenses and reports will follow the roadmap.</p></section></main>}
+import {cookies} from "next/headers";
+import {authConfig,COOKIE,isOwner} from "../../lib/owner-auth";
+export const dynamic="force-dynamic";
+export default async function Owner({searchParams}:{searchParams:Promise<{state?:string}>}){
+  const config=authConfig();
+  const state=(await searchParams).state;
+  const authorized=config?await isOwner(config,(await cookies()).get(COOKIE)?.value):false;
+  return <main className="wrap"><Link href="/" className="brand">THE POTHEAD<span>.</span></Link>
+    <section className="hero"><p className="eyebrow">OWNER ACCESS · DEVELOPMENT PREVIEW</p><h1>Operations.</h1>
+    {!config?<div className="notice">Owner authentication is not enabled yet. No operational or customer data is available here.</div>:authorized?
+    <><div className="notice">Authorized owner session. Operational modules will be enabled in later milestones.</div><form method="post" action="/api/owner/logout"><button className="cta" type="submit">Sign out</button></form></>:
+    <div className="checkout"><h2>Owner sign in</h2>
+      {state==="denied"&&<p role="alert" className="notice">Unable to sign in.</p>}
+      {state==="revocation-unverified"&&<p role="alert" className="notice">Browser session cleared; remote sign-out could not be verified.</p>}
+      {state==="signed-out"&&<p role="status">Signed out.</p>}
+      <form method="post" action="/api/owner/login"><label>Email<input name="email" type="email" autoComplete="username" maxLength={254} required/></label><label>Password<input name="password" type="password" autoComplete="current-password" maxLength={1024} required/></label><button className="cta" type="submit">Sign in</button></form>
+      <p className="muted">No public account registration. This is an isolated test environment only.</p></div>}
+    </section></main>
+}

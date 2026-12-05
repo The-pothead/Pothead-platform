@@ -27,7 +27,9 @@ jobs:
       - name: Verify types
         run: npm run typecheck
       - name: Verify cart rules
-        run: npm test
+        run: |
+          npm test
+          node --experimental-strip-types --test tests/owner-auth.test.mjs
       - name: Verify production compilation
         run: npm run build
       - name: Verify sample checkout HTTP behavior

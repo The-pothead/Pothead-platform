@@ -18,3 +18,12 @@ psql -X -d ph012_reapply -v ON_ERROR_STOP=1 -c 'create schema auth; create table
 psql -X -d ph012_reapply -v ON_ERROR_STOP=1 -f database/migrations/001_initial.sql
 psql -X -d ph012_reapply -v ON_ERROR_STOP=1 -f database/tests/schema.test.sql
 echo 'PH-012: fresh apply, dump/restore, independent reapply all passed.'
+
+# Verify owner authorization in a separate disposable database.
+createdb ph013_auth
+psql -X -d ph013_auth -v ON_ERROR_STOP=1 -c 'create schema auth; create table auth.users(id uuid primary key);'
+psql -X -d ph013_auth -v ON_ERROR_STOP=1 -f database/tests/auth_stub_ci.sql
+psql -X -d ph013_auth -v ON_ERROR_STOP=1 -f database/migrations/001_initial.sql
+psql -X -d ph013_auth -v ON_ERROR_STOP=1 -f database/migrations/002_owner_auth.sql
+psql -X -d ph013_auth -v ON_ERROR_STOP=1 -f database/tests/owner_auth.test.sql
+echo 'PH-013: disposable authorization checks passed.'
