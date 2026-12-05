@@ -41,3 +41,29 @@ jobs:
             sleep 1
           done
           node --test tests/http.test.mjs
+
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_PASSWORD: pothead-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify isolated migration, constraints and restore
+        shell: bash
+        run: |
+          cid="${{ job.services.postgres.id }}"
+          docker cp database "$cid":/tmp/database
+          docker exec -e GITHUB_ACTIONS=true -w /tmp "$cid" bash database/tests/verify_ci.sh

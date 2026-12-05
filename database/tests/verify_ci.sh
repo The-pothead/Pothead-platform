@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Never accept a remote URL. CI fixture password is disposable, not a production secret.
+export PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGPASSWORD=pothead-ci-only
+unset PGDATABASE PGSERVICE PGSERVICEFILE PGOPTIONS
+case "${GITHUB_ACTIONS:-}" in true) ;; *) echo 'Use a disposable GitHub Actions service database only.' >&2; exit 1;; esac
+psql -X -d postgres -v ON_ERROR_STOP=1 -f database/tests/bootstrap_ci.sql
+createdb ph012_fresh
+psql -X -d ph012_fresh -v ON_ERROR_STOP=1 -c 'create schema auth; create table auth.users(id uuid primary key);'
+psql -X -d ph012_fresh -v ON_ERROR_STOP=1 -f database/migrations/001_initial.sql
+psql -X -d ph012_fresh -v ON_ERROR_STOP=1 -f database/tests/schema.test.sql
+pg_dump --format=custom --file=/tmp/ph012.dump ph012_fresh
+createdb ph012_restore
+pg_restore --exit-on-error --dbname=ph012_restore /tmp/ph012.dump
+psql -X -d ph012_restore -v ON_ERROR_STOP=1 -f database/tests/schema.test.sql
+createdb ph012_reapply
+psql -X -d ph012_reapply -v ON_ERROR_STOP=1 -c 'create schema auth; create table auth.users(id uuid primary key);'
+psql -X -d ph012_reapply -v ON_ERROR_STOP=1 -f database/migrations/001_initial.sql
+psql -X -d ph012_reapply -v ON_ERROR_STOP=1 -f database/tests/schema.test.sql
+echo 'PH-012: fresh apply, dump/restore, independent reapply all passed.'
