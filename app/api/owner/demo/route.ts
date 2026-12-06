@@ -22,6 +22,9 @@ export async function POST(req:Request){
   raw+=decoder.decode();
   const b=JSON.parse(raw);if(!b||typeof b!=="object"||Array.isArray(b))return respond({ok:false},400);
   const token=(await cookies()).get(COOKIE)?.value;
+  if(b.action==="issue_guest_pass"&&Object.keys(b).length===1){
+   const r=await ownerRpc(cfg,token,"issue_guest_pass");return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);
+  }
   if(b.action==="place"&&Object.keys(b).length===5&&uuid(b.drop)&&uuid(b.slot)&&uuid(b.key)&&Array.isArray(b.lines)){
    const r=await ownerRpc(cfg,token,"place",{p_drop:b.drop,p_slot:b.slot,p_key:b.key,p_lines:b.lines});
    return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);
