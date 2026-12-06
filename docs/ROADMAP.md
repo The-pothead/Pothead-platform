@@ -1,5 +1,5 @@
 # The Pothead — Master Development Roadmap
-**Baseline:** 2026-12-05 | **Roadmap revision:** 1.3 working | **Current release:** v0.2 cloud alpha (in development; not released) | **Owner decisions:** D01–D07 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)
+**Baseline:** 2026-12-05 | **Roadmap revision:** 1.4 working | **Current release:** v0.2 cloud alpha (in development; not released) | **Owner decisions:** D01–D07 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)
 
 ## Product charter (locked for launch)
 The Pothead is a preorder-only, limited-release baked potato business in East Texas. Design for one owner, 2–3 drops and 80–120 potatoes per week after a 25-potato pilot. Growth is optional. No truck, delivery marketplace, franchises, payroll or always-open restaurant POS is required for launch.
@@ -21,12 +21,12 @@ Status: DONE = verified for the stated environment; PARTIAL = code exists but ga
 |---|---|---|---|---|
 | PH-001 | 0.1 | Local core storefront and owner API | DONE (local API) | `python test_app.py` passes; order, slot concurrency, idempotency, auth and cancellation tested |
 | PH-002 | 0.1 | Local browser smoke test | PARTIAL | Mobile + desktop screenshots and full browser order flow |
-| PH-010 | 0.2 | Dedicated infrastructure | PARTIAL | Isolated Free Pothead-preview project yozgttytfcfornpsxcie created; branch-scoped Vercel config; production untouched. Runtime connection and usage verification pending. |
-| PH-011 | 0.2 | Next.js/TypeScript port and repeatable builds | PARTIAL | Locked npm ci, lint/types/build, unit and HTTP tests passed; interactive browser and original local alpha parity open. |
-| PH-012 | 0.2 | Postgres schema and migration/seed | PARTIAL | 001–003 applied to Pothead-preview; 13/13 tables RLS; hosted advisors reviewed; migration 004 candidate adds 3 FK indexes and owner-only test harness. |
-| PH-013 | 0.2 | Supabase Auth + owner authorization | PARTIAL | Run 47579819595 passed simulated auth and disposable database tests; hosted Supabase sign-in and revocation verification open. |
-| PH-014 | 0.2 | Transactional demo checkout and capacity | PARTIAL | Run 47581765603 passed 59 checks; engine installed in hosted preview. Owner-gated test harness pending real auth. Guest access remains disabled. |
-| PH-015 | 0.2 | Cloud preview regression | PARTIAL | Hosted isolation exists; owner-only fictional checkout/queue candidate, no live guest write grant. Owner account, fixture provisioning, real browser and persistence tests remain open. |
+| PH-010 | 0.2 | Dedicated infrastructure | DONE (preview infrastructure) | Isolated Free Pothead-preview; branch-scoped Vercel config; hosted connectivity and actual owner order persistence verified. Usage allowances still monitored. Production untouched. |
+| PH-011 | 0.2 | Next.js/TypeScript port and repeatable builds | PARTIAL | Locked npm ci, lint/types/build, unit and HTTP tests passed; owner mobile flow passed; original local alpha parity and desktop workflow remain open. |
+| PH-012 | 0.2 | Postgres schema and migration/seed | DONE (preview schema) | 001–004 installed, 14/14 private tables RLS; missing FK indexes resolved; disposable apply/restore/reapply and hosted fixture/order queries verified. |
+| PH-013 | 0.2 | Supabase Auth + owner authorization | PARTIAL | Owner real sign-in and sign-out passed, zero remaining owner sessions; simulated negative tests passed. Hosted nonowner/expired-token and production hardening remain open. |
+| PH-014 | 0.2 | Transactional demo checkout and capacity | PARTIAL | Engine concurrency and retry tests passed; real owner-gated checkout, collection and cancellation verified. Anonymous guest endpoint and full stock ledger remain outstanding. |
+| PH-015 | 0.2 | Cloud preview regression | PARTIAL | Owner 13/13 mobile acceptance passed 2026-12-05. Hosted SQL corroborates 3 collected orders (9 potatoes), 1 cancelled (4 potatoes), 16 remaining of 25 and zero owner sessions. Guest checkout, drop editor, persistence across deployments, desktop and parity remain open. |
 | PH-020 | 0.3 | Menu/recipe editor and Munchies | OPEN | Editable recipes, unit quantities, allergen notes, draft/publish, historical snapshots |
 | PH-021 | 0.3 | Drop editor, templates and duplicate | OPEN | Configure location, opening/closing, capacity and slots; edit constraints prevent invalidating paid orders |
 | PH-022 | 0.3 | Ingredient ledger and purchasing | OPEN | On-hand and reserved stock; yield and unit conversions; purchase/adjustment transactions; no negative availability |
@@ -84,3 +84,8 @@ Loyalty, gift cards, customer accounts, referrals, public Munchies voting, cater
 - PH-010: direct SQL SELECT 1, production coming-soon page and Supabase Auth health returned success; test data isolation remains open. No new paid services provisioned.
 - PH-011: draft PR #1, alpha.2 commit cce67122b48da52c4f6e27eff93088b9476c17e7; Vercel preview READY; CI run 47577714179 passed. No production merge or database writes. See [PH-011](PH-011.md) and [owner decisions](OWNER_DECISIONS.md).
 - Historical entries above document earlier blockers and are not the current connection status.
+
+## Owner acceptance evidence (2026-12-05)
+- Owner submitted 13/13 PASS results for real sign-in, catalog load, pilot selection, three potatoes, pickup selection, order submission, reload/persistence, preparation, ready, collection, second order/cancellation, capacity restoration and sign-out/access denial.
+- Hosted SQL independently confirmed 3 collected orders totaling 9 potatoes, 1 cancelled order totaling 4 potatoes, pilot remaining 16/25, regular remaining 40/40, six used planned requirement records and two released, complete lifecycle events, zero owner sessions. No payment or actual stock movement.
+- CI 47586557401 both jobs succeeded. Real owner mobile workflow accepted; full v0.2 release gate remains open. Finish guest path, drop editor, cross-deploy persistence and remaining regression/security tests before declaring release or merging to production.
