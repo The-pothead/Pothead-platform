@@ -55,3 +55,30 @@ test("PH-033A store uses only fixed RPC and exact lease",async()=>{const calls=[
 import {ownerTestCheckout} from "../lib/owner-checkout.ts";
 test("PH-033B checkout persists creation before network and attachment before URL",async()=>{const input={drop:reservationId,slot:reservationId,key:reservationId,lines:[]};const calls=[];const hold={...quote,state:"held",phase:"unstarted",sessionId:null};const s={sessionId:facts.id,url:facts.url};const store={reserve:async()=>{calls.push("reserve");return hold;},begin:async()=>{calls.push("begin");return {...hold,phase:"creating"};},attach:async(id,sid)=>{calls.push("attach");assert.equal(sid,s.sessionId);return {...hold,phase:"attached",sessionId:sid};}};assert.deepEqual(await ownerTestCheckout(cfg,input,store,()=>now,async()=>{calls.push("stripe");return s;}),{reservationId,state:"held",url:s.url});assert.deepEqual(calls,["reserve","begin","stripe","attach"]);await assert.rejects(()=>ownerTestCheckout(cfg,input,{...store,attach:async()=>{throw Error("lost attach");}},()=>now,async()=>s),/lost attach/);});
 test("PH-033B attached checkout resumes same session; terminal reservation never recreates",async()=>{const input={drop:reservationId,slot:reservationId,key:reservationId,lines:[]};const base={...quote,state:"held",phase:"attached",sessionId:facts.id};const store={reserve:async()=>base,begin:async()=>{throw Error("unexpected begin");},attach:async()=>{throw Error("unexpected attach");}};const out=await ownerTestCheckout(cfg,input,store,()=>now,async()=>{throw Error("unexpected create");},async(c,q,id)=>{assert.equal(id,facts.id);return {sessionId:id,url:facts.url};});assert.equal(out.url,facts.url);assert.deepEqual(await ownerTestCheckout(cfg,input,{...store,reserve:async()=>({...base,state:"converted"})}),{reservationId,state:"converted",url:null});});
+
+import {runRefundBatch} from "../lib/refund-worker.ts";
+import {refundStore} from "../lib/commerce-transport.ts";
+test("PH-033C refund worker submits only durable approved quote and then polls known refund",async()=>{
+ const calls=[],q={...refundQuote},job={requestId:q.requestId,lease:"lease-fixture",quote:q};
+ const store={schedule:async n=>{assert.equal(n,100);return 1;},claim:async()=>job,finish:async(j,f)=>{assert.equal(j,job);assert.equal(f,refundFacts);calls.push("finish");return {state:"queued",code:"pending"};},fail:async()=>{throw Error("unexpected fail");}};
+ const submit=async(c,q2,t)=>{assert.equal(q2,q);assert.equal(t,now);calls.push("submit");return refundFacts;};
+ const retrieve=async(c,q2,id)=>{assert.equal(id,refundFacts.id);calls.push("retrieve");return refundFacts;};
+ await runRefundBatch(cfg,store,()=>now,submit,retrieve);
+ assert.deepEqual(calls,["submit","finish"]);
+ calls.length=0;job.quote={...q,state:"pending",refundId:refundFacts.id};
+ await runRefundBatch(cfg,store,()=>now,submit,retrieve);
+ assert.deepEqual(calls,["retrieve","finish"]);
+});
+test("PH-033C ambiguous refund timeout retains request; never force success",async()=>{
+ const job={requestId:refundQuote.requestId,lease:"lease",quote:refundQuote};
+ const calls=[];const store={schedule:async()=>0,claim:async()=>job,finish:async()=>{throw Error("unexpected finish");},fail:async j=>{assert.equal(j,job);calls.push("retry");return "queued";}};
+ const result=await runRefundBatch(cfg,store,()=>now,async()=>{throw Error("network timeout");});
+ assert.equal(result.state,"queued");assert.deepEqual(calls,["retry"]);
+ await assert.rejects(()=>runRefundBatch({secret:"sk_live_fixture"},store),/DISABLED/);
+});
+test("PH-033C refund transport sends only fixed RPC and current lease",async()=>{
+ const calls=[];const store=refundStore("sb_secret_fixtureOnly1234567890",async(url,init)=>{calls.push({url,body:JSON.parse(init.body)});return Response.json({state:"done",code:"succeeded"});});
+ await store.finish({requestId:refundQuote.requestId,lease:"lease-fixture",quote:refundQuote},refundFacts);
+ assert.equal(calls[0].url,"https://yozgttytfcfornpsxcie.supabase.co/rest/v1/rpc/pothead_refund_worker");
+ assert.deepEqual(calls[0].body,{p_action:"finish",p_payload:{request:refundQuote.requestId,lease:"lease-fixture",facts:refundFacts}});
+});

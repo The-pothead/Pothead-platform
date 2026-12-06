@@ -38,3 +38,13 @@ export function checkoutStore(key:string,send:typeof fetch=fetch){
  }
  return {begin:(id:string)=>call("begin",id,null),attach:(id:string,session:string)=>call("attach",id,session)};
 }
+
+export function refundStore(key:string,send:typeof fetch=fetch):import("./refund-worker.ts").RefundJobStore{
+ if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key))throw Error("PH_COMMERCE_DISABLED");
+ async function call(action:"schedule"|"claim"|"finish"|"fail",payload:unknown){
+  const r=await send(url+"/rest/v1/rpc/pothead_refund_worker",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_action:action,p_payload:payload}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+  if(!r.ok)throw Error("PH_REFUND_WORKER_UNAVAILABLE");
+  return r.json();
+ }
+ return {schedule:limit=>call("schedule",{limit}),claim:()=>call("claim",{}),finish:(j,facts)=>call("finish",{request:j.requestId,lease:j.lease,facts}),fail:j=>call("fail",{request:j.requestId,lease:j.lease})};
+}
