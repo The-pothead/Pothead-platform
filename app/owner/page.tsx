@@ -15,7 +15,7 @@ export default async function Owner({searchParams}:{searchParams:Promise<{state?
     <><div className="notice">Authorized owner session. Fictional test operations only.</div><form method="post" action="/api/owner/logout"><button className="cta" type="submit">Sign out</button></form><DemoOperations/></>:
     <div className="checkout"><h2>Owner sign in</h2>
       {state==="denied"&&<p role="alert" className="notice">Unable to sign in. Check your email and password and try again.</p>}
-      {state==="origin"&&<p role="alert" className="notice">The browser blocked the previous sign-in request. Open this page directly in Safari or Chrome and try again.</p>}
+      {state==="origin"&&<p role="alert" className="notice">Sign-in request rejected by the site security check. Refresh this page and try again. If this persists, report error PH-AUTH-ORIGIN.</p>}
       {state==="revocation-unverified"&&<p role="alert" className="notice">Browser session cleared; remote sign-out could not be verified.</p>}
       {state==="signed-out"&&<p role="status">Signed out.</p>}
       <form method="post" action="/api/owner/login"><label>Email<input name="email" type="email" autoComplete="username" maxLength={254} required/></label><label>Password<input name="password" type="password" autoComplete="current-password" maxLength={1024} required/></label><button className="cta" type="submit">Sign in</button></form>

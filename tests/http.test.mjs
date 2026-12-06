@@ -17,3 +17,5 @@ test("owner endpoints fail closed without isolated auth configuration",async()=>
 test("persistent owner test API disabled absent isolated auth",async()=>{const r=await fetch(origin+"/api/owner/demo");assert.equal(r.status,503);const w=await fetch(origin+"/api/owner/demo",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:"{}"});assert.equal(w.status,503);});
 
 test("storefront and owner portal share accessible navigation",async()=>{for(const path of ["/","/owner"]){const r=await fetch(origin+path);assert.equal(r.status,200);const body=await r.text();assert.match(body,/<nav[^>]*aria-label="Main navigation"/);assert.ok(body.includes("Owner Sign In"));assert.match(body,/href="\/owner"/);assert.match(body,/href="\/#order"/);if(path==="/")assert.match(body,/id="order"/);}});
+
+test("same-origin referrer policy permits secure native login form submission",async()=>{for(const path of ["/","/owner"]){const r=await fetch(origin+path);assert.equal(r.headers.get("referrer-policy"),"same-origin");}});

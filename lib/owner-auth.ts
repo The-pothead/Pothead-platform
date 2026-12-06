@@ -28,11 +28,14 @@ export async function isOwner(config:AuthConfig,token:unknown,send:Fetcher=fetch
   if(!validToken(token))return false;
   try{
     const user=await upstream(config,"/auth/v1/user","GET",token,undefined,send);
-    if(!user.ok)return false;
+    if(!user.ok){console.warn("PH_AUTH_USER_CHECK_FAILED",{status:user.status});return false;}
     const identity=await user.json();
     if(!identity||typeof identity.id!=="string"||identity.is_anonymous!==false)return false;
     const rpc=await upstream(config,"/rest/v1/rpc/pothead_owner_session","POST",token,{},send);
-    return rpc.ok&&(await rpc.json())===true;
+    if(!rpc.ok){console.warn("PH_AUTH_MEMBERSHIP_RPC_FAILED",{status:rpc.status});return false;}
+    const authorized=(await rpc.json())===true;
+    if(!authorized)console.warn("PH_AUTH_MEMBERSHIP_DENIED");
+    return authorized;
   }catch{return false;}
 }
 export async function revoke(config:AuthConfig,token:unknown,send:Fetcher=fetch):Promise<boolean>{
@@ -44,7 +47,7 @@ export async function login(config:AuthConfig,email:string,password:string,send:
   let token:unknown;
   try{
     const response=await upstream(config,"/auth/v1/token?grant_type=password","POST",undefined,{email,password},send);
-    if(!response.ok)return null;
+    if(!response.ok){console.warn("PH_AUTH_PASSWORD_GRANT_FAILED",{status:response.status});return null;}
     const body=await response.json();
     token=body.access_token;
     if(!validToken(token)||typeof body.expires_in!=="number"||!Number.isFinite(body.expires_in)||body.expires_in<=0||!await isOwner(config,token,send)){
