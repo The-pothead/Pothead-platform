@@ -54,7 +54,7 @@ begin
   return pothead_private.refund_quote(p_id);
  end if;
  if o.mode<>'stripe_test' or o.status='cancelled' or not exists(select 1 from pothead_private.payment_holds where converted_order_id=o.id and state='converted') then raise exception 'PH_INVALID_REFUND';end if;
- if exists(select 1 from pothead_private.refund_requests where order_id=o.id and state not in ('succeeded','failed','canceled')) or exists(select 1 from pothead_private.refund_observations x join pothead_private.refund_requests r on r.id=x.request_id where r.order_id=o.id and x.outcome='manual_review') then raise exception 'PH_REFUND_REVIEW';end if;
+ if exists(select 1 from pothead_private.refund_requests where order_id=o.id and state not in ('succeeded','failed','canceled')) or exists(select 1 from pothead_private.refund_observations x join pothead_private.refund_requests prior_refund on prior_refund.id=x.request_id where prior_refund.order_id=o.id and x.outcome='manual_review') then raise exception 'PH_REFUND_REVIEW';end if;
  select o.subtotal_cents-coalesce(sum(amount_cents) filter(where state='succeeded'),0) into remaining from pothead_private.refund_requests where order_id=o.id;
  if p_amount>remaining or (p_cancel and (o.status<>'confirmed' or p_amount<>remaining)) then raise exception 'PH_INVALID_REFUND';end if;
  -- Provisional policy: full remaining refund for an unstarted order must cancel,
