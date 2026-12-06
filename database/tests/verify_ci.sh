@@ -74,3 +74,6 @@ psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/payment_reconciliat
 
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/014_payment_jobs.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/payment_jobs.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/015_refund_ledger.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/refund_ledger.test.sql
