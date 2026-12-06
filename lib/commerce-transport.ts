@@ -92,3 +92,11 @@ export function checkoutStatusStore(key:string,send:typeof fetch=fetch):import("
   if(!r.ok)throw Error("PH_CHECKOUT_STATUS_UNAVAILABLE");return r.json();
  };
 }
+
+export async function paidGuestWorker(key:string,code:string,action:"catalog"|"reserve"|"resume"|"status",input?:{drop:string;slot:string;lines:unknown},send:typeof fetch=fetch){
+ if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key)||!/^[a-f0-9]{64}$/.test(code))throw Error("PH_INVALID_PASS");
+ const r=await send(url+"/rest/v1/rpc/pothead_paid_guest_worker",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_code:code,p_action:action,p_drop:input?.drop??null,p_slot:input?.slot??null,p_lines:input?.lines??null}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+ const b=await r.json();
+ if(!r.ok){const allowed=["PH_INVALID_PASS","PH_CHECKOUT_DISABLED","PH_INVALID_CART","PH_INVALID_SLOT","PH_DROP_CLOSED","PH_STALE_PRICE","PH_ITEM_UNAVAILABLE","PH_CAPACITY_DROP","PH_CAPACITY_SLOT","PH_CAPACITY_ITEM","PH_STOCK_SHORTAGE","PH_IDEMPOTENCY_CONFLICT","PH_RESERVATION_WINDOW","PH_STOCK_REQUIRED"];throw Error(allowed.includes(b?.message)?b.message:"PH_GUEST_CHECKOUT_UNAVAILABLE");}
+ return b;
+}

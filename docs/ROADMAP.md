@@ -35,7 +35,7 @@ Status: DONE = verified for the stated environment; PARTIAL = code exists but ga
 | PH-030 | 0.4 | Stripe test checkout | PARTIAL | Real protected storefront $11 sandbox payment verified Dec 6; no public guest capability or live payment. |
 | PH-031 | 0.4 | Reservation expiry + payment reconciliation | PARTIAL | 012–014 hosted; verified paid observation converted exactly once; signed webhook/scheduler and abandoned creation recovery not accepted. |
 | PH-032 | 0.4 | Cancellation and refund controls | PARTIAL | 015–019 hosted, refund worker/approval enabled in sandbox; actual refund and external reconciliation pending. |
-| PH-033 | 0.4 | Payment failure/concurrency regression | PARTIAL | First $11 sandbox purchase converted to one kitchen order and replay checked. CI 47704966289 passed. 020 protected return receipt installed and CI passed; 021 refund-aware receipt candidate; five outstanding unpaid holds, webhook/scheduler, guest and refund acceptance remain. |
+| PH-033 | 0.4 | Payment failure/concurrency regression | PARTIAL | First $11 sandbox purchase converted to one kitchen order and replay checked. CI 47704966289 passed. 020 protected return receipt installed and CI passed; 021 refund-aware receipt hosted; 022 capability-scoped paid guest candidate; five outstanding unpaid holds, webhook/scheduler, guest and refund acceptance remain. |
 | PH-040 | 0.5 | Customer email + pickup communication | OPEN | Receipt, reminders, ready notice, cancellation/refund; outbox/retry/dedup; real sender verified |
 | PH-041 | 0.5 | SMS, consent and waitlist | OPEN | Separate marketing opt-in; unsubscribe; consent evidence; failed text does not break orders; sold-out waitlist |
 | PH-042 | 0.5 | Pickup lookup and optional QR | OPEN | Opaque order token; owner-only lookup; no PII in QR; duplicate scan safe |
@@ -98,3 +98,6 @@ Cross-drop stock concurrency and end-to-end stock/kitchen/finance reconciliation
 
 ## December 6 commerce acceptance evidence
 - First paid sandbox checkout $11, one Classic, manual trusted Stripe retrieval + atomic database reconciliation; one confirmed stripe_test order, two stock reserve events (150g ingredient, one container), one status event, replay returned same order. Hosted kitchen and payment reports verified. No real money. Five earlier unpaid holds outstanding (two attached unpaid, three uncertain creating); do not release without evidence. Current release gates 0.2–0.4 remain open. Next PH-033E1 protected storefront receipt and targeted return confirmation, then actual refund tests, guest capability, automated delivery and recovery, remaining release acceptance. Owner decided checkout only on storefront, owner dashboard monitoring/refunds.
+
+## Owner UI/UX feedback — Dec 6
+Owner could not easily locate sandbox acceptance drop in Payments. v0.6 backlog: automatic payment loading, direct refund action from order, active/history filters, fewer dropdowns and refreshes, consolidate recovery controls and keep technical sandbox controls separate. Actual refund acceptance remains open.

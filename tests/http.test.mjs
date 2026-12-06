@@ -31,3 +31,5 @@ test("sandbox preflight and manual recovery fail closed without preview owner",a
 test("retired owner checkout returns 410",async()=>{assert.equal((await fetch(origin+"/api/owner/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).status,410);});
 
 test("protected checkout status fails closed without configured preview",async()=>{assert.equal((await fetch(origin+"/api/guest/checkout/status",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).status,503);});
+
+test("paid guest endpoint disabled outside configured sandbox",async()=>{assert.equal((await fetch(origin+"/api/guest/paid",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).status,503);});
