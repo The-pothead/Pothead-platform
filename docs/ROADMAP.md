@@ -34,7 +34,7 @@ Status: DONE = verified for the stated environment; PARTIAL = code exists but ga
 | PH-024 | 0.3 | Financial management | PARTIAL | 011 installed, hosted reconciliation and CI 47590068479 passed; cost valuation, payment reconciliation, full export and browser acceptance remain. |
 | PH-030 | 0.4 | Stripe test checkout | PARTIAL | Test adapter and mocked contract CI 47591773702 passed. No active endpoint or credentials. |
 | PH-031 | 0.4 | Reservation expiry + payment reconciliation | PARTIAL | 012–014 CI 47592810139 passed; private webhook and recovery contract. DB transport, active webhook/scheduler and actual sandbox acceptance pending. |
-| PH-032 | 0.4 | Cancellation and refund controls | PARTIAL | 015 private refund approval, limits, one-time cancellation, safe retries and test adapter candidate; refund worker integration, owner UI, external refund reconciliation and sandbox testing pending. |
+| PH-032 | 0.4 | Cancellation and refund controls | PARTIAL | 015 regression 47593505456 passed; 016 owner-only payment reports and gated refund approvals candidate. Hosted migrations, trusted refund worker, external reconciliation and sandbox acceptance remain. |
 | PH-033 | 0.4 | Payment failure/concurrency regression | OPEN | Declines, abandoned sessions, concurrent final item, webhook replay, timeout after payment, refund failures |
 | PH-040 | 0.5 | Customer email + pickup communication | OPEN | Receipt, reminders, ready notice, cancellation/refund; outbox/retry/dedup; real sender verified |
 | PH-041 | 0.5 | SMS, consent and waitlist | OPEN | Separate marketing opt-in; unsubscribe; consent evidence; failed text does not break orders; sold-out waitlist |

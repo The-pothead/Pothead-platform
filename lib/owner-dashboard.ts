@@ -6,6 +6,7 @@ export const OWNER_SECTIONS=[
  {id:"inventory",label:"Inventory",description:"Purchases, stock movements and availability",icon:"inventory"},
  {id:"kitchen",label:"Kitchen & pickup",description:"Preparation requirements and pickup queues",icon:"kitchen"},
  {id:"finances",label:"Finances",description:"Estimate costs, margins and drop contribution",icon:"finance"},
+ {id:"payments",label:"Payments",description:"Monitor test reservations, refunds and payment exceptions",icon:"payments"},
  {id:"settings",label:"Settings",description:"Preview access and guest checkout testing",icon:"settings"}
 ] as const;
 export type Section=typeof OWNER_SECTIONS[number]["id"];

@@ -6,6 +6,7 @@ import MenuManager from "./menu-manager";
 import StockManager from "./stock-manager";
 import KitchenManager from "./kitchen-manager";
 import FinanceManager from "./finance-manager";
+import PaymentManager from "./payment-manager";
 import {OWNER_SECTIONS,overviewMetrics,filterOrders,type Section} from "../../lib/owner-dashboard";
 type Item={id:string;name:string;price_cents:number;remaining:number};
 type Slot={id:string;starts_at:string;ends_at:string;remaining:number};
@@ -14,7 +15,7 @@ type Order={id:string;drop:string;status:string;quantity:number;subtotal_cents:n
 type OrderRequest={action:"place";drop:string;slot:string;key:string;lines:{menu_id:string;quantity:number;quoted_price_cents:number}[]};
 const money=(n:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n/100);
 const time=(s:string)=>new Date(s).toLocaleString("en-US",{timeZone:"America/Chicago",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
-const paths:Record<string,string>={grid:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",orders:"M4 5h16l-1 16H5z M8 8V5a4 4 0 0 1 8 0v3",calendar:"M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18",menu:"M5 3v7a3 3 0 0 0 6 0V3 M8 3v18 M19 3c-4 2-4 8 0 9v9 M19 3v9",inventory:"M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10 M7.5 5l9 4",kitchen:"M7 14a5 5 0 1 1 2-9 5 5 0 0 1 6 0 5 5 0 1 1 2 9v6H7z M7 17h10",finance:"M3 3v18h18 M7 16v-4 M12 16V7 M17 16V4",settings:"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2"};
+const paths:Record<string,string>={grid:"M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",orders:"M4 5h16l-1 16H5z M8 8V5a4 4 0 0 1 8 0v3",calendar:"M3 5h18v16H3z M7 3v4 M17 3v4 M3 10h18",menu:"M5 3v7a3 3 0 0 0 6 0V3 M8 3v18 M19 3c-4 2-4 8 0 9v9 M19 3v9",inventory:"M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4 M12 11v10 M7.5 5l9 4",kitchen:"M7 14a5 5 0 1 1 2-9 5 5 0 0 1 6 0 5 5 0 1 1 2 9v6H7z M7 17h10",finance:"M3 3v18h18 M7 16v-4 M12 16V7 M17 16V4",payments:"M3 5h18v14H3z M3 10h18 M7 15h4",settings:"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2"};
 function NavIcon({name}:{name:string}){return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>;}
 export default function DemoOperations(){
  const [section,setSection]=useState<Section>("overview"),[drops,setDrops]=useState<Drop[]>([]),[orders,setOrders]=useState<Order[]>([]),[dropId,setDropId]=useState(""),[slot,setSlot]=useState(""),[qty,setQty]=useState<Record<string,number>>({}),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[loadError,setLoadError]=useState(""),[loaded,setLoaded]=useState(false),[refreshed,setRefreshed]=useState(""),[orderFilter,setOrderFilter]=useState("all"),[search,setSearch]=useState(""),[guestPass,setGuestPass]=useState(""),[pending,setPending]=useState<OrderRequest|null>(null),[receipt,setReceipt]=useState("");
@@ -68,6 +69,7 @@ export default function DemoOperations(){
    <section className="owner-panel" hidden={section!=="inventory"} aria-label="Inventory"><StockManager/></section>
    <section className="owner-panel" hidden={section!=="kitchen"} aria-label="Kitchen and pickup"><KitchenManager drops={drops} refresh={refresh}/></section>
    <section className="owner-panel" hidden={section!=="finances"} aria-label="Finances"><FinanceManager drops={drops}/></section>
+   <section className="owner-panel" hidden={section!=="payments"} aria-label="Payments"><PaymentManager drops={drops}/></section>
    <section className="owner-panel" hidden={section!=="settings"} aria-label="Settings"><section className="owner-card"><h2>Preview settings</h2><p>Owner access · isolated test environment · America/Chicago pickup timezone.</p><p className="muted">No live payments. Public registration and production ordering remain unavailable. Authentication is managed separately; no access settings are changed here.</p><h3>Guest checkout test</h3><p className="muted">Generate a single-use guest test pass, then open checkout from a separate browser or after signing out. The pass expires after 24 hours.</p><button className="cta" disabled={busy} onClick={issuePass}>Create guest test pass</button>{guestPass&&<label>Copy test pass<input readOnly value={guestPass} onFocus={e=>e.target.select()}/></label>}<a className="owner-secondary owner-link" href="/guest">Open guest checkout</a></section><section className="owner-card"><h2>Session</h2><Link href="/" className="owner-secondary owner-link">View storefront</Link><form method="post" action="/api/owner/logout"><button type="submit" className="owner-secondary">Sign out</button></form></section></section>
    </>}
   </div>
