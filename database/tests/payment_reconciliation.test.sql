@@ -7,6 +7,7 @@ begin
  select id into s from pothead_private.pickup_slots where drop_id=d order by starts_at limit 1;
  insert into pothead_private.stock_movements(id,inventory_item_id,kind,quantity_base,purchase_cost_cents,note,actor_user_id) values(gen_random_uuid(),p,'purchase',2,100,'CI payment conversion','00000000-0000-4000-8000-000000000001');
  select count(*) into n from pothead_private.orders;
+ perform set_config('pothead.test_demo_booked',(select coalesce(sum(subtotal_cents),0)::text from pothead_private.orders where drop_id=d and mode='demo' and status<>'cancelled'),true);
  q:=pothead_private.reserve_test_payment(d,s,k,c);
  perform pothead_private.payment_begin_create(k);perform pothead_private.payment_attach_session(k,'cs_test_conversion');
  facts:=jsonb_build_object('id','cs_test_conversion','livemode',false,'mode','payment','status','open','payment_status','unpaid','currency','usd','amount_subtotal',1000,'amount_total',1000,'client_reference_id',k::text,'metadata',jsonb_build_object('reservation_id',k::text,'environment','pothead-test'),'expires_at',(q->>'expiresAt')::bigint,'payment_intent',null,'total_details',jsonb_build_object('amount_tax',0,'amount_discount',0,'amount_shipping',0));
@@ -31,6 +32,7 @@ begin
  perform pothead_private.payment_begin_create(k2);perform pothead_private.payment_attach_session(k2,'cs_test_expiry');
  expired:=expired||jsonb_build_object('id','cs_test_expiry','client_reference_id',k2::text,'metadata',jsonb_build_object('reservation_id',k2::text,'environment','pothead-test'),'expires_at',(q->>'expiresAt')::bigint);
  r:=pothead_private.apply_test_payment_observation(k2,'evt_expired','cs_test_expiry',expired);
+ begin perform pothead_private.apply_test_payment_observation(k2,'evt_paid','cs_test_expiry',expired);raise exception 'event binding conflict accepted';exception when raise_exception then if sqlerrm<>'PH_EVENT_CONFLICT' then raise;end if;end;
  if r->>'decision'<>'release_once' or r<>pothead_private.apply_test_payment_observation(k2,'evt_expired','cs_test_expiry',expired) then raise exception 'expiry replay failed';end if;
  if (pothead_private.apply_test_payment_observation(k2,'evt_expired_again','cs_test_expiry',expired)->>'decision')<>'already_released' then raise exception 'duplicate expiry failed';end if;
  if (pothead_private.apply_test_payment_observation(k2,'evt_late_paid','cs_test_expiry',expired||'{"status":"complete","payment_status":"paid","payment_intent":"pi_late"}'::jsonb)->>'decision')<>'manual_review' then raise exception 'late payment accepted';end if;
@@ -48,7 +50,7 @@ begin
  begin perform public.pothead_preview_transition(o,'cancelled'); raise exception 'paid order cancelled without refund';exception when raise_exception then if sqlerrm<>'PH_REFUND_REQUIRED' then raise;end if;end;
  perform public.pothead_preview_transition(o,'preparing');perform public.pothead_preview_transition(o,'ready');perform public.pothead_preview_transition(o,'collected');
  q:=public.pothead_preview_finance(d,0);
- if (q->'sales'->>'booked_cents')::bigint<>0 then raise exception 'stripe test included in demo financial total';end if;
+ if (q->'sales'->>'booked_cents')::bigint<>current_setting('pothead.test_demo_booked')::bigint then raise exception 'stripe test included in demo financial total';end if;
  raise notice 'PH-031B PASS: verified conversion, event and payment replay, expiry, late payment review, kitchen fulfillment and refund gate';
 end $$;
 reset role;
