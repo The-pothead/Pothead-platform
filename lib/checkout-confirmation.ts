@@ -1,7 +1,7 @@
 // Protected preview return confirmation. A redirect never proves payment.
 import type {SessionFacts} from "./payment-contract.ts";
 import {retrieveTestSession,type StripeTestConfig} from "./stripe-test.ts";
-export type Receipt={orderId:string;status:string;quantity:number;subtotalCents:number;drop:string;pickupStartsAt:string;pickupEndsAt:string;lines:{name:string;quantity:number;unitCents:number}[]};
+export type Receipt={orderId:string;status:string;quantity:number;subtotalCents:number;refundedCents?:number;netPaidCents?:number;pendingRefundCents?:number;drop:string;pickupStartsAt:string;pickupEndsAt:string;lines:{name:string;quantity:number;unitCents:number}[]};
 export type StatusSnapshot={reservationId:string;state:string;phase:string;sessionId:string|null;receipt:Receipt|null;decision:string|null};
 export type StatusStore=(hold:string,facts:SessionFacts|null)=>Promise<StatusSnapshot|null>;
 export async function confirmCheckout(c:StripeTestConfig,hold:string,store:StatusStore,retrieve=retrieveTestSession){
