@@ -138,3 +138,20 @@ test("PH-033E1 return checks authoritative attached session, not redirect",async
  assert.equal(result.receipt,receipt);assert.deepEqual(calls,[null,paid]);assert.equal("sessionId" in result,false);
  await assert.rejects(()=>confirmCheckout(cfg,reservationId,store,async()=>({...paid,client_reference_id:"wrong"})),/REVIEW/);
 });
+
+import {edgeCommerceConfig,edgeCommerce} from "../lib/edge-commerce.ts";
+test("PH-033F1 edge ingress pins preview, rejects live key and unsigned calls",async()=>{
+ const env={SUPABASE_URL:"https://yozgttytfcfornpsxcie.supabase.co",SUPABASE_SECRET_KEYS:JSON.stringify({default:"sb_secret_fixtureOnly_1234567890"}),POTHEAD_STRIPE_SECRET_KEY:cfg.secret,POTHEAD_STRIPE_WEBHOOK_SECRET:signingSecret};
+ assert.equal(edgeCommerceConfig({...env,SUPABASE_URL:"https://production.supabase.co"}),null);
+ assert.equal(edgeCommerceConfig({...env,POTHEAD_STRIPE_SECRET_KEY:"sk_live_fixture"}).stripe,null);
+ const request=(headers={},body="{}")=>new Request("https://yozgttytfcfornpsxcie.supabase.co/functions/v1/pothead-commerce-sandbox",{method:"POST",headers,body});
+ const never=async()=>{throw Error("unexpected fetch");};
+ assert.equal((await edgeCommerce(request(),env,never,()=>now)).status,403);
+ assert.equal((await edgeCommerce(request({"stripe-signature":"bad"}),env,never,()=>now)).status,400);
+ const raw=JSON.stringify(webhookEvent);const sig=signature(Buffer.from(raw));let calls=[];
+ const send=async(url,init)=>{calls.push({url,body:JSON.parse(init.body)});return Response.json(url.endsWith("pothead_edge_authorize")?true:"queued");};
+ assert.equal((await edgeCommerce(request({"stripe-signature":sig},raw),env,send,()=>now)).status,200);
+ assert.equal(calls.length,2);assert.equal(calls[1].body.p_action,"enqueue");assert.equal(calls[1].body.p_payload.event,"evt_fixture");assert.equal("customer_details" in calls[1].body.p_payload,false);
+ assert.equal((await edgeCommerce(request({"stripe-signature":sig},raw),env,async()=>Response.json(false),()=>now)).status,503);
+ assert.equal((await edgeCommerce(request({"x-pothead-scheduler-key":"a".repeat(64)},'{"action":"tick"}'),env,async()=>Response.json(false),()=>now)).status,403);
+});

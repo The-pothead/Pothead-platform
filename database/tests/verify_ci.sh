@@ -98,3 +98,6 @@ psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/refund_receipt.test
 
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/022_paid_guest.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/paid_guest.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/023_edge_commerce_guard.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/edge_commerce_guard.test.sql

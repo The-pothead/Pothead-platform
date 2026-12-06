@@ -1,0 +1,56 @@
+// Shared server-only Supabase Edge ingress. Stripe signatures and a separate
+// scheduler capability are the only entry points; no owner or guest data API.
+import {createHash} from "node:crypto";
+import {verifyWebhook,runRecoveryBatch} from "./payment-worker.ts";
+import {runRefundBatch} from "./refund-worker.ts";
+import {retrieveTestSession} from "./stripe-test.ts";
+import {submitTestRefund,retrieveTestRefund} from "./stripe-refund-test.ts";
+import {boundedRaw,commerceStore,refundStore,verifySandboxAccount,verifySandboxDatabase} from "./commerce-transport.ts";
+const url="https://yozgttytfcfornpsxcie.supabase.co";
+type Env=Record<string,string|undefined>;
+export function edgeCommerceConfig(env:Env){
+ if(env.SUPABASE_URL!==url)return null;
+ const stripe=env.POTHEAD_STRIPE_SECRET_KEY,signingSecret=env.POTHEAD_STRIPE_WEBHOOK_SECRET;
+ let key:unknown;try{key=JSON.parse(env.SUPABASE_SECRET_KEYS??"{}").default;}catch{return null;}
+ if(typeof key!=="string"||!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key))return null;
+ return {key,stripe:typeof stripe==="string"&&/^sk_test_[A-Za-z0-9]+$/.test(stripe)?{secret:stripe}:null,signingSecret:typeof signingSecret==="string"&&/^whsec_[A-Za-z0-9]+$/.test(signingSecret)?signingSecret:null};
+}
+const reply=(b:unknown,status=200)=>Response.json(b,{status,headers:{"Cache-Control":"no-store"}});
+export async function edgeCommerce(req:Request,env:Env,send:typeof fetch=fetch,now:()=>number=()=>Math.floor(Date.now()/1000),defer?:(p:Promise<unknown>)=>void){
+ if(req.method!=="POST")return reply({ok:false},405);
+ const c=edgeCommerceConfig(env);if(!c)return reply({ok:false},503);
+ const signature=req.headers.get("stripe-signature"),token=req.headers.get("x-pothead-scheduler-key");
+ if(signature!==null&&token!==null)return reply({ok:false},400);
+ async function authorized(action:string,digest:string|null){
+  const r=await send(url+"/rest/v1/rpc/pothead_edge_authorize",{method:"POST",headers:{apikey:c!.key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_action:action,p_digest:digest}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(7000)});
+  if(!r.ok)throw Error("PH_EDGE_DB_UNAVAILABLE");return (await r.json())===true;
+ }
+ async function payments(){return runRecoveryBatch({stripe:c!.stripe!},commerceStore(c!.key,send),2,(s,id)=>retrieveTestSession(s,id,send));}
+ if(signature!==null){
+  if(!c.stripe||!c.signingSecret)return reply({ok:false},503);
+  const raw=await boundedRaw(req);if(!raw)return reply({ok:false},400);
+  let event;try{event=verifyWebhook(raw,signature,c.signingSecret,now());}catch{return reply({ok:false},400);}
+  if(!event)return reply({ok:true});
+  try{
+   if(!await authorized("webhook",null))return reply({ok:false},503);
+   await commerceStore(c.key,send).enqueue(event);
+   // Durable enqueue precedes acknowledgement. Best-effort processing is
+   // optional; the scheduled recovery worker remains the reliability backstop.
+   if(defer)defer((async()=>{try{if(await verifySandboxAccount(c.stripe!,send))await payments();}catch{/* durable job remains retryable */}})());
+   return reply({ok:true});
+  }catch{return reply({ok:false},503);}
+ }
+ if(!token||!/^[a-f0-9]{64}$/.test(token))return reply({ok:false},403);
+ const raw=await boundedRaw(req,128);if(!raw)return reply({ok:false},400);
+ let action:string;try{const b=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));if(!b||Object.keys(b).length!==1||!["probe","tick"].includes(b.action))return reply({ok:false},400);action=b.action;}catch{return reply({ok:false},400);}
+ const digest=createHash("sha256").update(token).digest("hex");
+ try{
+  if(!await authorized(action,digest))return reply({ok:false},403);
+  if(action==="probe")return reply({ok:true,stripeAccountVerified:!!c.stripe&&await verifySandboxAccount(c.stripe,send),databaseVerified:await verifySandboxDatabase(c.key,send),signingSecretConfigured:!!c.signingSecret});
+  if(!c.stripe||!c.signingSecret)return reply({ok:false},503);
+  if(!await authorized("work",digest))return reply({ok:true,idle:true});
+  if(!await verifySandboxAccount(c.stripe,send))return reply({ok:false},503);
+  const results=await Promise.allSettled([payments(),runRefundBatch(c.stripe,refundStore(c.key,send),now,(s,q,t)=>submitTestRefund(s,q,t,send),(s,q,id)=>retrieveTestRefund(s,q,id,send))]);
+  return reply({ok:results.every(r=>r.status==="fulfilled"),payments:results[0].status==="fulfilled"?results[0].value:null,refunds:results[1].status==="fulfilled"?results[1].value:null},results.every(r=>r.status==="fulfilled")?200:503);
+ }catch{return reply({ok:false},503);}
+}
