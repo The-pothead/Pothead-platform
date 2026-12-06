@@ -68,3 +68,6 @@ bash database/tests/operations_race_ci.sh
 
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/012_payment_holds.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/payment_holds.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/013_payment_reconciliation.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/payment_reconciliation.test.sql
