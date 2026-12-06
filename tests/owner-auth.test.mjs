@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {authConfig,isOwner,login,revoke,sameOrigin,readCredentials,SESSION_SECONDS} from "../lib/owner-auth.ts";
+import {authConfig,isOwner,login,revoke,sameOrigin,sameOriginForm,readCredentials,SESSION_SECONDS} from "../lib/owner-auth.ts";
 const ref="abcdefghijklmnopqrst",url="https://"+ref+".supabase.co",origin="https://preview.example.test";
 const env={POTHEAD_AUTH_ENABLED:"true",POTHEAD_AUTH_PROJECT_REF:ref,POTHEAD_AUTH_URL:url,POTHEAD_AUTH_PUBLISHABLE_KEY:"sb_publishable_fixture",POTHEAD_AUTH_ORIGIN:origin,VERCEL_ENV:"preview"};
 const config=authConfig(env),token="fixture.test.token";
@@ -27,3 +27,5 @@ test("logout reports remote failure accurately",async()=>{assert.equal(await rev
 test("origin check denies missing or cross-site requests",()=>{for(const o of [null,"https://other.example.test","null"]){assert.equal(sameOrigin(config,new Request(origin,{headers:o?{Origin:o}:{}})),false);}assert.equal(sameOrigin(config,new Request(origin,{headers:{Origin:origin}})),true);});
 const form=body=>new Request(origin,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
 test("credential parser rejects extra fields, duplicate keys, oversized body",async()=>{assert.deepEqual(await readCredentials(form("email=owner%40example.test&password=fixture")),{email:"owner@example.test",password:"fixture"});for(const body of ["email=a&email=b&password=c","email=a&password=b&role=owner","email=a&password="+"x".repeat(4100)])assert.equal(await readCredentials(form(body)),null);});
+
+test("browser form origin fallback stays strictly same-origin",()=>{const req=headers=>new Request(origin+"/api/owner/login",{method:"POST",headers});assert.equal(sameOriginForm(config,req({Origin:origin})),true);assert.equal(sameOriginForm(config,req({Referer:origin+"/owner","Sec-Fetch-Site":"same-origin"})),true);for(const headers of [{Origin:"null",Referer:origin+"/owner","Sec-Fetch-Site":"same-origin"},{Origin:"https://other.example.test",Referer:origin+"/owner","Sec-Fetch-Site":"same-origin"},{Referer:origin+"/owner"},{"Sec-Fetch-Site":"same-origin",Referer:"https://other.example.test/owner"},{"Sec-Fetch-Site":"cross-site",Referer:origin+"/owner"},{}])assert.equal(sameOriginForm(config,req(headers)),false);});

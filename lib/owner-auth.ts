@@ -58,6 +58,16 @@ export async function login(config:AuthConfig,email:string,password:string,send:
 export function sameOrigin(config:AuthConfig,request:Request):boolean{
   return request.headers.get("origin")===config.origin;
 }
+// Browser forms and privacy-aware clients can omit Origin. Only accept a
+// same-origin Referer when Origin is absent AND browser Fetch Metadata confirms
+// same-origin. Explicit null or mismatched Origin is always rejected.
+export function sameOriginForm(config:AuthConfig,request:Request):boolean{
+  const origin=request.headers.get("origin");
+  if(origin!==null)return origin===config.origin;
+  if(request.headers.get("sec-fetch-site")!=="same-origin")return false;
+  const referer=request.headers.get("referer");
+  try{return !!referer&&new URL(referer).origin===config.origin;}catch{return false;}
+}
 export async function readCredentials(request:Request):Promise<{email:string;password:string}|null>{
   if(request.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="application/x-www-form-urlencoded"||!request.body)return null;
   const reader=request.body.getReader();let bytes=0,raw="";const decoder=new TextDecoder("utf-8",{fatal:true});
