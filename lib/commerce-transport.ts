@@ -1,7 +1,8 @@
 // Server-only, isolated preview. Never import into a client component.
 import {timingSafeEqual} from "node:crypto";
 import {webhookConfig,type JobStore} from "./payment-worker.ts";
-import {PREVIEW_ORIGIN} from "./payment-contract.ts";
+import {PREVIEW_ORIGIN,STRIPE_API_VERSION} from "./payment-contract.ts";
+import {stripeTestConfig,type StripeTestConfig} from "./stripe-test.ts";
 const url="https://yozgttytfcfornpsxcie.supabase.co";
 export function commerceConfig(env:Record<string,string|undefined>=process.env){
  const webhook=webhookConfig(env),key=env.POTHEAD_COMMERCE_DB_SECRET;
@@ -47,4 +48,25 @@ export function refundStore(key:string,send:typeof fetch=fetch):import("./refund
   return r.json();
  }
  return {schedule:limit=>call("schedule",{limit}),claim:()=>call("claim",{}),finish:(j,facts)=>call("finish",{request:j.requestId,lease:j.lease,facts}),fail:j=>call("fail",{request:j.requestId,lease:j.lease})};
+}
+
+export const SANDBOX_ACCOUNT_ID="acct_1UjDXh6fw1yRX0kQ";
+// Credential presence and account identity can be tested without enabling
+// payment, webhook, refund or scheduler gates.
+export function sandboxCredentials(env:Record<string,string|undefined>=process.env){
+ const key=env.POTHEAD_COMMERCE_DB_SECRET,secret=env.POTHEAD_STRIPE_SECRET_KEY;
+ if(env.VERCEL_ENV!=="preview"||env.POTHEAD_AUTH_ENABLED!=="true"||env.POTHEAD_AUTH_PROJECT_REF!=="yozgttytfcfornpsxcie"||env.POTHEAD_AUTH_URL!==url||env.POTHEAD_AUTH_ORIGIN!==PREVIEW_ORIGIN||!key||!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key)||!secret||!/^sk_test_[A-Za-z0-9]+$/.test(secret))return null;
+ return {stripe:{secret},key};
+}
+export function supervisedCommerceConfig(env:Record<string,string|undefined>=process.env){
+ const c=sandboxCredentials(env),stripe=stripeTestConfig(env);
+ return c&&stripe&&env.POTHEAD_COMMERCE_WORKER_ENABLED==="true"&&env.POTHEAD_COMMERCE_MANUAL_RECOVERY_ENABLED==="true"?{...c,stripe}:null;
+}
+export async function verifySandboxAccount(c:StripeTestConfig,send:typeof fetch=fetch):Promise<boolean>{
+ if(!/^sk_test_[A-Za-z0-9]+$/.test(c.secret))return false;
+ try{
+  const r=await send("https://api.stripe.com/v1/account",{method:"GET",headers:{Authorization:"Bearer "+c.secret,"Stripe-Version":STRIPE_API_VERSION,Accept:"application/json"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(7000)});
+  if(!r.ok)return false;const account=await r.json();
+  return account?.object==="account"&&account.id===SANDBOX_ACCOUNT_ID;
+ }catch{return false;}
 }

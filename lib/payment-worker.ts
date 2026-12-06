@@ -50,7 +50,7 @@ export async function acceptWebhook(config:WebhookConfig|null,raw:Uint8Array,hea
  // Acknowledge only after durable enqueue, never after a best-effort write.
  try{await store.enqueue(event);return {status:200};}catch{return {status:503};}
 }
-export async function runRecoveryBatch(config:WebhookConfig|null,store:JobStore,maxJobs=5,retrieve=retrieveTestSession){
+export async function runRecoveryBatch(config:Pick<WebhookConfig,"stripe">|null,store:JobStore,maxJobs=5,retrieve=retrieveTestSession){
  if(!config)throw Error("PH_STRIPE_DISABLED");
  if(!Number.isInteger(maxJobs)||maxJobs<1||maxJobs>10)throw Error("PH_INVALID_RECOVERY_LIMIT");
  const scheduled=await store.schedule(100);let completed=0,reviews=0,failed=0;

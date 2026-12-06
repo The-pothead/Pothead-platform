@@ -85,3 +85,16 @@ test("PH-033C refund transport sends only fixed RPC and current lease",async()=>
 
 import {sandboxReadiness} from "../lib/sandbox-readiness.ts";
 test("PH-033D preflight redacts credentials and fails closed outside preview",()=>{const env={VERCEL_ENV:"preview",POTHEAD_AUTH_ENABLED:"true",POTHEAD_AUTH_PROJECT_REF:"yozgttytfcfornpsxcie",POTHEAD_AUTH_URL:"https://yozgttytfcfornpsxcie.supabase.co",POTHEAD_AUTH_ORIGIN:PREVIEW_ORIGIN,POTHEAD_STRIPE_TEST_ENABLED:"true",POTHEAD_STRIPE_SECRET_KEY:"sk_test_fixture",POTHEAD_STRIPE_WEBHOOK_ENABLED:"true",POTHEAD_STRIPE_WEBHOOK_SECRET:"whsec_fixture",POTHEAD_COMMERCE_WORKER_ENABLED:"true",POTHEAD_COMMERCE_DB_SECRET:"sb_secret_fixtureOnly1234567890",POTHEAD_COMMERCE_WORKER_TOKEN:"a".repeat(64),POTHEAD_COMMERCE_MANUAL_RECOVERY_ENABLED:"true"};const r=sandboxReadiness(env);assert.equal(r.manual,true);assert.equal(r.checkout,false);assert.equal(r.refund,false);assert.ok(Object.values(r).every(v=>typeof v==="boolean"));assert.equal(sandboxReadiness({...env,VERCEL_ENV:"production"}).manual,false);assert.equal(sandboxReadiness({...env,POTHEAD_STRIPE_SECRET_KEY:"sk_live_fixture"}).transport,false);assert.equal(sandboxReadiness({...env,POTHEAD_COMMERCE_MANUAL_RECOVERY_ENABLED:"false"}).manual,false);});
+
+import {sandboxCredentials,supervisedCommerceConfig,verifySandboxAccount,SANDBOX_ACCOUNT_ID} from "../lib/commerce-transport.ts";
+test("PH-033D sandbox identity and supervised polling do not require webhook signing key",async()=>{
+ const env={VERCEL_ENV:"preview",POTHEAD_AUTH_ENABLED:"true",POTHEAD_AUTH_PROJECT_REF:"yozgttytfcfornpsxcie",POTHEAD_AUTH_URL:"https://yozgttytfcfornpsxcie.supabase.co",POTHEAD_AUTH_ORIGIN:PREVIEW_ORIGIN,POTHEAD_STRIPE_SECRET_KEY:"sk_test_fixture",POTHEAD_COMMERCE_DB_SECRET:"sb_secret_fixtureOnly1234567890"};
+ assert.ok(sandboxCredentials(env));assert.equal(supervisedCommerceConfig(env),null);
+ const enabled={...env,POTHEAD_STRIPE_TEST_ENABLED:"true",POTHEAD_COMMERCE_WORKER_ENABLED:"true",POTHEAD_COMMERCE_MANUAL_RECOVERY_ENABLED:"true",POTHEAD_COMMERCE_CHECKOUT_ENABLED:"true"};
+ assert.ok(supervisedCommerceConfig(enabled));assert.equal(commerceConfig(enabled),null);assert.equal(sandboxReadiness(enabled).checkout,true);assert.equal(sandboxReadiness(enabled).webhook,false);
+ assert.equal(sandboxCredentials({...env,VERCEL_ENV:"production"}),null);
+ const send=async(url,init)=>{assert.equal(url,"https://api.stripe.com/v1/account");assert.equal(init.method,"GET");return Response.json({object:"account",id:SANDBOX_ACCOUNT_ID});};
+ assert.equal(await verifySandboxAccount(cfg,send),true);
+ assert.equal(await verifySandboxAccount(cfg,async()=>Response.json({object:"account",id:"acct_wrong"})),false);
+ assert.equal(await verifySandboxAccount({secret:"sk_live_fixture"},async()=>{throw Error("unexpected fetch");}),false);
+});
