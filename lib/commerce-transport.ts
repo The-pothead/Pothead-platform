@@ -1,0 +1,31 @@
+// Server-only, isolated preview. Never import into a client component.
+import {timingSafeEqual} from "node:crypto";
+import {webhookConfig,type JobStore} from "./payment-worker.ts";
+import {PREVIEW_ORIGIN} from "./payment-contract.ts";
+const url="https://yozgttytfcfornpsxcie.supabase.co";
+export function commerceConfig(env:Record<string,string|undefined>=process.env){
+ const webhook=webhookConfig(env),key=env.POTHEAD_COMMERCE_DB_SECRET;
+ if(!webhook||env.POTHEAD_AUTH_URL!==url||env.POTHEAD_COMMERCE_WORKER_ENABLED!=="true"||!key||!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key))return null;
+ return {webhook,key};
+}
+export function workerAuthorized(header:string|null,secret:string|undefined){
+ if(!secret||! /^[a-f0-9]{64}$/.test(secret)||!header||!/^Bearer [a-f0-9]{64}$/.test(header))return false;
+ return timingSafeEqual(Buffer.from(header.slice(7)),Buffer.from(secret));
+}
+export function canonicalCommerceRequest(req:Request){return new URL(req.url).origin===PREVIEW_ORIGIN;}
+export function commerceStore(key:string,send:typeof fetch=fetch):JobStore{
+ if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key))throw Error("PH_COMMERCE_DISABLED");
+ async function rpc(action:string,payload:unknown){
+  const r=await send(url+"/rest/v1/rpc/pothead_commerce_worker",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_action:action,p_payload:payload}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+  if(!r.ok)throw Error("PH_COMMERCE_DB_UNAVAILABLE");
+  return r.json();
+ }
+ return {enqueue:e=>rpc("enqueue",{event:e.id,hold:e.holdId,session:e.sessionId}),schedule:limit=>rpc("schedule",{limit}),claim:()=>rpc("claim",{}),finish:(j,facts)=>rpc("finish",{job:j.id,lease:j.lease,facts}),fail:j=>rpc("fail",{job:j.id,lease:j.lease})};
+}
+export async function boundedRaw(req:Request,limit=256*1024):Promise<Uint8Array|null>{
+ if(!req.body)return null;
+ const reader=req.body.getReader();const chunks:Uint8Array[]=[];let size=0;
+ try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();return null;}chunks.push(value);}
+ const out=new Uint8Array(size);let offset=0;for(const chunk of chunks){out.set(chunk,offset);offset+=chunk.byteLength;}return out;
+ }catch{return null;}finally{reader.releaseLock();}
+}
