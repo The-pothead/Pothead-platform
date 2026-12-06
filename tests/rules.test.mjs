@@ -125,3 +125,16 @@ test("PH-033D real hosted Checkout path variants, session binding and same-sessi
  for(const prefix of ["c","g"]){const url="https://checkout.stripe.com/"+prefix+"/pay/"+facts.id+"#fixture";assert.equal(isTestCheckoutUrl(url,facts.id),true);assert.deepEqual(await createTestSession(cfg,quote,now,async()=>Response.json({...facts,url})),{sessionId:facts.id,url});assert.deepEqual(await resumeTestSession(cfg,quote,facts.id,async()=>Response.json({...facts,url})),{sessionId:facts.id,url});}
  for(const url of ["https://checkout.stripe.com.evil.test/g/pay/"+facts.id,"https://user@checkout.stripe.com/g/pay/"+facts.id,"https://checkout.stripe.com/g/pay/cs_live_fixture","https://checkout.stripe.com/g/pay/cs_test_other","https://checkout.stripe.com/g/pay/"+facts.id+"/extra","https://checkout.stripe.com/other/pay/"+facts.id]){assert.equal(isTestCheckoutUrl(url,facts.id),false);await assert.rejects(()=>createTestSession(cfg,quote,now,async()=>Response.json({...facts,url})),/RECONCILIATION/);}
 });
+
+import {confirmCheckout} from "../lib/checkout-confirmation.ts";
+test("PH-033E1 return checks authoritative attached session, not redirect",async()=>{
+ const snapshot={reservationId,state:"held",phase:"attached",sessionId:facts.id,receipt:null,decision:null};
+ let calls=[];const receipt={orderId:"fixture",status:"confirmed",quantity:2,subtotalCents:2500};
+ const store=async(id,f)=>{calls.push(f);return f?{...snapshot,state:"converted",receipt,decision:"confirm_once"}:snapshot;};
+ const open=await confirmCheckout(cfg,reservationId,store,async()=>facts);
+ assert.equal(open.receipt,null);assert.equal(calls.length,1);
+ calls=[];const paid={...facts,status:"complete",payment_status:"paid",payment_intent:"pi_fixture"};
+ const result=await confirmCheckout(cfg,reservationId,store,async()=>paid);
+ assert.equal(result.receipt,receipt);assert.deepEqual(calls,[null,paid]);assert.equal("sessionId" in result,false);
+ await assert.rejects(()=>confirmCheckout(cfg,reservationId,store,async()=>({...paid,client_reference_id:"wrong"})),/REVIEW/);
+});

@@ -1,5 +1,5 @@
 # The Pothead — Master Development Roadmap
-**Baseline:** 2026-12-05 | **Roadmap revision:** 1.4 working | **Current release:** v0.2 cloud alpha (in development; not released) | **Owner decisions:** D01–D07 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)
+**Baseline:** 2026-12-05 | **Roadmap revision:** 1.5 working | **Current release:** v0.2 cloud alpha (in development; not released) | **Owner decisions:** D01–D07 in [OWNER_DECISIONS.md](OWNER_DECISIONS.md)
 
 ## Product charter (locked for launch)
 The Pothead is a preorder-only, limited-release baked potato business in East Texas. Design for one owner, 2–3 drops and 80–120 potatoes per week after a 25-potato pilot. Growth is optional. No truck, delivery marketplace, franchises, payroll or always-open restaurant POS is required for launch.
@@ -29,13 +29,13 @@ Status: DONE = verified for the stated environment; PARTIAL = code exists but ga
 | PH-015 | 0.2 | Cloud preview regression | PARTIAL | Owner mobile 13/13 passed; guest user reported good; hosted pass-backed order persisted; cross-deployment persistence verified. Drop create/publish/close candidate; remaining negative/desktop/parity checks. |
 | PH-020 | 0.3 | Menu/recipe editor and Munchies | PARTIAL | Hosted initial recipe editor and draft menu refresh verified; CI 47588729527 passed. Munchies and complete browser acceptance pending. |
 | PH-021 | 0.3 | Drop editor, templates and duplicate | PARTIAL | Initial hosted draft creation, publish and close verified; owner reported good, 3 drops persisted. Independent location creation and draft editing pending. |
-| PH-022 | 0.3 | Ingredient ledger and purchasing | PARTIAL | 008–009 installed in preview, CI 47589240953 and hosted rollback lifecycle passed; opening balances and enforcement intentionally disabled. Yield/cost valuation and cross-drop concurrency remain open. |
+| PH-022 | 0.3 | Ingredient ledger and purchasing | PARTIAL | 008–009 installed in preview, CI 47589240953 and hosted rollback lifecycle passed; fictional opening stock and enforcement enabled in isolated preview; PH-026 cross-drop CI passed. Yield/cost valuation and full acceptance remain open. |
 | PH-023 | 0.3 | Prep lists, kitchen and pickup counts | PARTIAL | 010 installed, CI 47589691748 passed, hosted production reconciliation passed. Labels, no-show policy and browser/print acceptance pending. |
 | PH-024 | 0.3 | Financial management | PARTIAL | 011 installed, hosted reconciliation and CI 47590068479 passed; cost valuation, payment reconciliation, full export and browser acceptance remain. |
-| PH-030 | 0.4 | Stripe test checkout | PARTIAL | Test adapter and mocked contract CI 47591773702 passed. No active endpoint or credentials. |
-| PH-031 | 0.4 | Reservation expiry + payment reconciliation | PARTIAL | 012–014 CI 47592810139 passed; private webhook and recovery contract. DB transport, active webhook/scheduler and actual sandbox acceptance pending. |
-| PH-032 | 0.4 | Cancellation and refund controls | PARTIAL | 015 regression 47593505456 passed; 016 owner-only payment reports and gated refund approvals candidate. Hosted migrations, trusted refund worker, external reconciliation and sandbox acceptance remain. |
-| PH-033 | 0.4 | Payment failure/concurrency regression | PARTIAL | 012–019 hosted gates off; 47597606851 passed. Owner sandbox preflight and manual bounded recovery candidate; Stripe connection, credentials, endpoint reachability, stock fixtures, guest capability and real sandbox acceptance pending. |
+| PH-030 | 0.4 | Stripe test checkout | PARTIAL | Real protected storefront $11 sandbox payment verified Dec 6; no public guest capability or live payment. |
+| PH-031 | 0.4 | Reservation expiry + payment reconciliation | PARTIAL | 012–014 hosted; verified paid observation converted exactly once; signed webhook/scheduler and abandoned creation recovery not accepted. |
+| PH-032 | 0.4 | Cancellation and refund controls | PARTIAL | 015–019 hosted, refund worker/approval enabled in sandbox; actual refund and external reconciliation pending. |
+| PH-033 | 0.4 | Payment failure/concurrency regression | PARTIAL | First $11 sandbox purchase converted to one kitchen order and replay checked. CI 47704966289 passed. 020 protected return receipt candidate; five outstanding unpaid holds, webhook/scheduler, guest and refund acceptance remain. |
 | PH-040 | 0.5 | Customer email + pickup communication | OPEN | Receipt, reminders, ready notice, cancellation/refund; outbox/retry/dedup; real sender verified |
 | PH-041 | 0.5 | SMS, consent and waitlist | OPEN | Separate marketing opt-in; unsubscribe; consent evidence; failed text does not break orders; sold-out waitlist |
 | PH-042 | 0.5 | Pickup lookup and optional QR | OPEN | Opaque order token; owner-only lookup; no PII in QR; duplicate scan safe |
@@ -95,3 +95,6 @@ Eight dedicated responsive owner sections, automatic initial catalog/queue load,
 
 ## PH-026 stabilization candidate
 Cross-drop stock concurrency and end-to-end stock/kitchen/finance reconciliation added to disposable CI. No hosted test stock or production writes. Release acceptance remains separate from automated coverage.
+
+## December 6 commerce acceptance evidence
+- First paid sandbox checkout $11, one Classic, manual trusted Stripe retrieval + atomic database reconciliation; one confirmed stripe_test order, two stock reserve events (150g ingredient, one container), one status event, replay returned same order. Hosted kitchen and payment reports verified. No real money. Five earlier unpaid holds outstanding (two attached unpaid, three uncertain creating); do not release without evidence. Current release gates 0.2–0.4 remain open. Next PH-033E1 protected storefront receipt and targeted return confirmation, then actual refund tests, guest capability, automated delivery and recovery, remaining release acceptance. Owner decided checkout only on storefront, owner dashboard monitoring/refunds.

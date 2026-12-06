@@ -29,3 +29,5 @@ test("commerce endpoints remain disabled without preview secrets",async()=>{for(
 test("sandbox preflight and manual recovery fail closed without preview owner",async()=>{assert.equal((await fetch(origin+"/api/owner/sandbox")).status,503);assert.equal((await fetch(origin+"/api/owner/sandbox",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:'{"action":"payment"}'})).status,503);});
 
 test("retired owner checkout returns 410",async()=>{assert.equal((await fetch(origin+"/api/owner/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).status,410);});
+
+test("protected checkout status fails closed without configured preview",async()=>{assert.equal((await fetch(origin+"/api/guest/checkout/status",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).status,503);});

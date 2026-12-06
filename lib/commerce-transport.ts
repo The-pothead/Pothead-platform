@@ -84,3 +84,11 @@ export async function verifySandboxDatabase(key:string,send:typeof fetch=fetch):
   return e?.code==="P0001"&&["PH_COMMERCE_WORKER_DISABLED","PH_INVALID_WORKER_REQUEST"].includes(e.message);
  }catch{return false;}
 }
+
+export function checkoutStatusStore(key:string,send:typeof fetch=fetch):import("./checkout-confirmation.ts").StatusStore{
+ if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key))throw Error("PH_COMMERCE_DISABLED");
+ return async(hold,facts)=>{
+  const r=await send(url+"/rest/v1/rpc/pothead_checkout_status_worker",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_hold:hold,p_facts:facts}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+  if(!r.ok)throw Error("PH_CHECKOUT_STATUS_UNAVAILABLE");return r.json();
+ };
+}
