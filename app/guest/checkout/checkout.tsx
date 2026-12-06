@@ -1,7 +1,7 @@
 "use client";
 import {useRef,useState} from "react";
 import {useRouter} from "next/navigation";
-import type {CheckoutInput} from "../../lib/owner-checkout";
+import type {CheckoutInput} from "../../../lib/owner-checkout";
 type Drop={id:string;label:string;status:string;remaining:number;items:{id:string;name:string;price_cents:number;remaining:number}[];slots:{id:string;starts_at:string;remaining:number}[]};
 const storageKey="pothead-owner-test-checkout-v1";
 const money=(n:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n/100);

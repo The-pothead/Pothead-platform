@@ -22,7 +22,7 @@ export function checkoutParameters(q:TestQuote){
  // Build only from trusted, stored, immutable quote. Never pass raw browser cart.
  const validated=quoteFromStoredLines(q.reservationId,q.lines,q.createdAt,q.expiresAt);
  if(q.taxMode!=="fictional-no-tax"||q.currency!=="usd"||q.subtotalCents!==validated.subtotalCents||q.expiresAt!==validated.expiresAt)throw Error("PH_INVALID_PAYMENT_QUOTE");
- const legacy=q.reservationId===LEGACY_CHECKOUT_RESERVATION;
+ const legacy=[LEGACY_CHECKOUT_RESERVATION,"cd2564f3-c6ce-4c00-ad8c-d9fd6f6ac9cb","63c58588-ade4-4aa5-9319-009703cb02ac"].includes(q.reservationId);
  const p=new URLSearchParams({mode:"payment",client_reference_id:q.reservationId,"metadata[reservation_id]":q.reservationId,"metadata[environment]":"pothead-test","payment_intent_data[metadata][reservation_id]":q.reservationId,[legacy?"payment_method_types[0]":"allowed_payment_method_types[0]"]:"card","automatic_tax[enabled]":"false","adaptive_pricing[enabled]":"false",allow_promotion_codes:"false",expires_at:String(q.expiresAt),success_url:PREVIEW_ORIGIN+(legacy?"/owner":"/guest/checkout")+"?checkout=returned",cancel_url:PREVIEW_ORIGIN+(legacy?"/owner":"/guest/checkout")+"?checkout=cancelled"});
  validated.lines.forEach((l,i)=>{p.set("line_items["+i+"][quantity]",String(l.quantity));p.set("line_items["+i+"][price_data][currency]","usd");p.set("line_items["+i+"][price_data][unit_amount]",String(l.unitCents));p.set("line_items["+i+"][price_data][product_data][name]","TEST — "+l.name);});
  return p;
