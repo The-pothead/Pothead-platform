@@ -25,6 +25,12 @@ export async function POST(req:Request){
   if(b.action==="issue_guest_pass"&&Object.keys(b).length===1){
    const r=await ownerRpc(cfg,token,"issue_guest_pass");return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);
   }
+  if(b.action==="create_drop"&&Object.keys(b).length===11&&uuid(b.key)&&uuid(b.template)&&typeof b.label==="string"&&[b.capacity,b.interval,b.slotCapacity].every(Number.isInteger)&&[b.open,b.close,b.start,b.end].every(v=>typeof v==="string")){
+   const r=await ownerRpc(cfg,token,"create_drop",{p_key:b.key,p_template:b.template,p_label:b.label,p_capacity:b.capacity,p_interval:b.interval,p_slot_capacity:b.slotCapacity,p_open:b.open,p_close:b.close,p_start:b.start,p_end:b.end});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);
+  }
+  if(b.action==="drop_status"&&Object.keys(b).length===3&&uuid(b.drop)&&["published","closed"].includes(b.target)){
+   const r=await ownerRpc(cfg,token,"drop_status",{p_drop:b.drop,p_target:b.target});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);
+  }
   if(b.action==="place"&&Object.keys(b).length===5&&uuid(b.drop)&&uuid(b.slot)&&uuid(b.key)&&Array.isArray(b.lines)){
    const r=await ownerRpc(cfg,token,"place",{p_drop:b.drop,p_slot:b.slot,p_key:b.key,p_lines:b.lines});
    return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);
