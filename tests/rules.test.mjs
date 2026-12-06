@@ -109,3 +109,9 @@ test("PH-033D read-only database permission probe never invokes a mutation",asyn
  assert.equal(await verifySandboxDatabase(key,async()=>Response.json({ok:true})),false);
  assert.equal(await verifySandboxDatabase("sb_publishable_fixture",send),false);
 });
+
+import {StripeCheckoutError} from "../lib/stripe-test.ts";
+test("PH-033D checkout rejection retains only redacted diagnostic fields",async()=>{
+ await assert.rejects(()=>createTestSession(cfg,quote,now,async()=>Response.json({error:{code:"parameter_unknown",param:"adaptive_pricing[enabled]",message:"private data must never be retained",payment_intent:{client_secret:"secret"}}},{status:400,headers:{"request-id":"req_fixture"}})),e=>e instanceof StripeCheckoutError&&e.status===400&&e.stripeCode==="parameter_unknown"&&e.parameter==="adaptive_pricing[enabled]"&&e.requestId==="req_fixture"&&!JSON.stringify(e).includes("private data")&&!JSON.stringify(e).includes("client_secret"));
+ await assert.rejects(()=>createTestSession(cfg,quote,now,async()=>Response.json({error:{code:"bad code",param:"https://example.com"}},{status:400})),e=>e instanceof StripeCheckoutError&&e.stripeCode==="unknown"&&e.parameter==="unknown");
+});

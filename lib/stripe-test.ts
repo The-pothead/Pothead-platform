@@ -8,12 +8,21 @@ export function stripeTestConfig(env:Env=process.env):StripeTestConfig|null{
  return {secret:env.POTHEAD_STRIPE_SECRET_KEY!};
 }
 function assertConfig(c:StripeTestConfig){if(!/^sk_test_[A-Za-z0-9]+$/.test(c.secret))throw Error("PH_STRIPE_TEST_ONLY");}
+export class StripeCheckoutError extends Error {
+ constructor(public readonly status:number,public readonly stripeCode:string,public readonly parameter:string,public readonly requestId:string){super("PH_STRIPE_REQUEST_UNCERTAIN");this.name="StripeCheckoutError";}
+}
+// Never retain raw error messages, payloads, headers, URLs or customer details.
+const safeIdentifier=(v:unknown,pattern:RegExp)=>typeof v==="string"&&v.length<=100&&pattern.test(v)?v:"unknown";
 async function stripeRequest(c:StripeTestConfig,path:string,method:"GET"|"POST",send:typeof fetch,body?:URLSearchParams,key?:string){
  assertConfig(c);
  const headers:Record<string,string>={Authorization:"Bearer "+c.secret,"Stripe-Version":STRIPE_API_VERSION,Accept:"application/json"};
  if(body){headers["Content-Type"]="application/x-www-form-urlencoded";if(!key)throw Error("PH_STRIPE_KEY_REQUIRED");headers["Idempotency-Key"]=key;}
  const response=await send("https://api.stripe.com/v1/checkout/sessions"+path,{method,headers,body,cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
- if(!response.ok)throw Error("PH_STRIPE_REQUEST_UNCERTAIN");
+ if(!response.ok){
+  let e:{code?:unknown;param?:unknown}|undefined;
+  try{e=(await response.json())?.error;}catch{/* non-JSON upstream */}
+  throw new StripeCheckoutError(response.status,safeIdentifier(e?.code,/^[a-z0-9_]+$/),safeIdentifier(e?.param,/^[a-zA-Z0-9_\[\].]+$/),safeIdentifier(response.headers.get("request-id"),/^req_[A-Za-z0-9]+$/));
+ }
  return response.json();
 }
 export async function createTestSession(c:StripeTestConfig,q:TestQuote,nowSeconds:number,send:typeof fetch=fetch){

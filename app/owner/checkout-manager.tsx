@@ -21,7 +21,7 @@ export default function CheckoutManager({drops,refresh}:{drops:Drop[];refresh:()
     sessionStorage.setItem(storageKey,JSON.stringify(request));setPending(request);
    }
    const res=await fetch("/api/owner/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(request)}),b=await res.json();
-   if(!res.ok||!b.ok)throw Error(b.code==="PH_CHECKOUT_DISABLED"?"Sandbox checkout is disabled. No payment was started by this response.":b.code??"Checkout uncertain; retain the same request.");
+   if(!res.ok||!b.ok)throw Error(b.code==="PH_CHECKOUT_DISABLED"?"Sandbox checkout is disabled. No payment was started by this response.":b.code==="PH_CHECKOUT_REVIEW"&&b.diagnostic?"Checkout needs review ("+b.diagnostic.stage+" / "+b.diagnostic.reason+(b.diagnostic.stripeCode?" / "+b.diagnostic.stripeCode:"")+(b.diagnostic.parameter&&b.diagnostic.parameter!=="unknown"?" / "+b.diagnostic.parameter:"")+"). Keep the saved request.":b.code??"Checkout uncertain; retain the same request.");
    if(b.result.reservationId!==request.key)throw Error("Checkout response did not match saved request.");
    if(b.result.url){const u=new URL(b.result.url);if(u.origin!=="https://checkout.stripe.com"||!u.pathname.startsWith("/c/pay/"))throw Error("Unexpected checkout URL.");setUrl(u.href);setMsg("Test checkout is reserved. Open Stripe to complete a sandbox payment. Return here to check payment status.");}
    else setMsg("Reservation status: "+b.result.state+". Check Payments for the verified outcome.");
