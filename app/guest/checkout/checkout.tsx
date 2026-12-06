@@ -1,6 +1,7 @@
 "use client";
 import {useRef,useState} from "react";
 import {useRouter} from "next/navigation";
+import {isTestCheckoutUrl} from "../../../lib/payment-contract";
 import type {CheckoutInput} from "../../../lib/owner-checkout";
 type Drop={id:string;label:string;status:string;remaining:number;items:{id:string;name:string;price_cents:number;remaining:number}[];slots:{id:string;starts_at:string;remaining:number}[]};
 const storageKey="pothead-owner-test-checkout-v1";
@@ -25,7 +26,7 @@ export default function CheckoutManager({drops}:{drops:Drop[]}){
    const res=await fetch("/api/guest/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(request)}),b=await res.json();
    if(!res.ok||!b.ok)throw Error(b.code==="PH_CHECKOUT_DISABLED"?"Sandbox checkout is disabled. No payment was started by this response.":b.code==="PH_CHECKOUT_REVIEW"&&b.diagnostic?"Checkout needs review ("+b.diagnostic.stage+" / "+b.diagnostic.reason+(b.diagnostic.stripeCode?" / "+b.diagnostic.stripeCode:"")+(b.diagnostic.parameter&&b.diagnostic.parameter!=="unknown"?" / "+b.diagnostic.parameter:"")+"). Keep the saved request.":b.code??"Checkout uncertain; retain the same request.");
    if(b.result.reservationId!==request.key)throw Error("Checkout response did not match saved request.");
-   if(b.result.url){const u=new URL(b.result.url);if(u.origin!=="https://checkout.stripe.com"||!u.pathname.startsWith("/c/pay/"))throw Error("Unexpected checkout URL.");setUrl(u.href);setMsg("Test checkout is reserved. Open Stripe to complete a sandbox payment. Return here after paying; the payment report will confirm the verified outcome.");}
+   if(b.result.url){if(!isTestCheckoutUrl(b.result.url))throw Error("Unexpected checkout URL.");setUrl(b.result.url);setMsg("Test checkout is reserved. Open Stripe to complete a sandbox payment. Return here after paying; the payment report will confirm the verified outcome.");}
    else setMsg("Reservation status: "+b.result.state+". Check Payments for the verified outcome.");
    router.refresh();
   }catch(e){setMsg(e instanceof Error?e.message:"Checkout unavailable; retain the same request.");}finally{guard.current=false;setBusy(false);}
@@ -38,6 +39,6 @@ export default function CheckoutManager({drops}:{drops:Drop[]}){
  {pending&&<p className="owner-order-id">Saved reservation key: {pending.key}</p>}
  <button className="cta" disabled={busy||(!pending&&(!drop||!slot||!total))} onClick={submit}>{pending?"Resume exact sandbox checkout":"Continue to secure checkout"}</button>
  {!pending&&<button className="owner-secondary" disabled={busy} onClick={restore}>Restore saved checkout</button>}{pending&&<button className="owner-secondary" disabled={busy} onClick={clear}>Clear saved request</button>}
- {url&&<a className="owner-secondary owner-link" href={url} target="_blank" rel="noopener noreferrer">Open Stripe sandbox checkout</a>}<p role="status">{msg}</p>
+ {url&&<a className="owner-secondary owner-link" href={url} rel="noreferrer">Open Stripe sandbox checkout</a>}<p role="status">{msg}</p>
  <p className="muted">The return page does not confirm payment. Verify the reservation or order in Payments. Session storage is limited to this browser tab; the database remains authoritative.</p></section>;
 }

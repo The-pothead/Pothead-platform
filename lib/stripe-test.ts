@@ -1,6 +1,6 @@
 // Server-only candidate. No route imports this module until transactional holds
 // and signed webhook verification are implemented. No live keys accepted.
-import {STRIPE_API_VERSION,PREVIEW_ORIGIN,checkoutParameters,type TestQuote,type SessionFacts} from "./payment-contract.ts";
+import {STRIPE_API_VERSION,PREVIEW_ORIGIN,checkoutParameters,isTestCheckoutUrl,type TestQuote,type SessionFacts} from "./payment-contract.ts";
 type Env=Record<string,string|undefined>;
 export type StripeTestConfig={secret:string};
 export function stripeTestConfig(env:Env=process.env):StripeTestConfig|null{
@@ -36,7 +36,7 @@ export async function createTestSession(c:StripeTestConfig,q:TestQuote,nowSecond
 }
 function validateOpenSession(q:TestQuote,r:Partial<SessionFacts>&{url?:string}){
  if(!r||r.livemode!==false||typeof r.id!=="string"||!/^cs_test_[A-Za-z0-9]+$/.test(r.id)||r.client_reference_id!==q.reservationId||r.amount_subtotal!==q.subtotalCents||r.amount_total!==q.subtotalCents||r.currency!=="usd"||r.expires_at!==q.expiresAt||r.status!=="open"||r.payment_status!=="unpaid"||r.mode!=="payment"||r.metadata?.reservation_id!==q.reservationId||r.metadata?.environment!=="pothead-test"||r.total_details?.amount_tax!==0||r.total_details?.amount_discount!==0||r.total_details?.amount_shipping!==0||typeof r.url!=="string")throw Error("PH_STRIPE_RECONCILIATION_REQUIRED");
- const u=new URL(r.url);if(u.origin!=="https://checkout.stripe.com"||u.username||u.password||!u.pathname.startsWith("/c/pay/"))throw Error("PH_STRIPE_RECONCILIATION_REQUIRED");
+ if(!isTestCheckoutUrl(r.url,r.id))throw Error("PH_STRIPE_RECONCILIATION_REQUIRED");
  return {sessionId:r.id as string,url:r.url as string};
 }
 export async function retrieveTestSession(c:StripeTestConfig,id:string,send:typeof fetch=fetch):Promise<SessionFacts>{

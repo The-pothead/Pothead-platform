@@ -45,3 +45,14 @@ export function decidePayment(record:PaymentRecord,session:SessionFacts):Reconci
  if((session.status==="open"||session.status==="complete")&&session.payment_status==="unpaid"&&record.hold==="held"&&!record.confirmedPaymentIntent)return "wait";
  return "manual_review";
 }
+
+// Stripe currently returns both /c/pay/ and /g/pay/ hosted test links.
+// Require the exact Stripe origin and a single test-session path segment.
+export function isTestCheckoutUrl(value:unknown,sessionId?:string):value is string{
+ if(typeof value!=="string"||value.length>8192)return false;
+ try{
+  const u=new URL(value);
+  const match=/^\/(?:c|g)\/pay\/(cs_test_[A-Za-z0-9]+)$/.exec(u.pathname);
+  return u.origin==="https://checkout.stripe.com"&&!u.username&&!u.password&&!!match&&(sessionId===undefined||match[1]===sessionId);
+ }catch{return false;}
+}

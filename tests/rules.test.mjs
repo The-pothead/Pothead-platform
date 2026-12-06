@@ -118,3 +118,10 @@ test("PH-033D checkout rejection retains only redacted diagnostic fields",async(
 
 import {LEGACY_CHECKOUT_RESERVATION} from "../lib/payment-contract.ts";
 test("PH-033D current Stripe card filter and storefront return; legacy payload preserved",()=>{const p=checkoutParameters(quote);assert.equal(p.get("allowed_payment_method_types[0]"),"card");assert.equal(p.has("payment_method_types[0]"),false);assert.equal(p.get("success_url"),PREVIEW_ORIGIN+"/guest/checkout?checkout=returned");const legacy=checkoutParameters({...quote,reservationId:LEGACY_CHECKOUT_RESERVATION});assert.equal(legacy.get("payment_method_types[0]"),"card");assert.equal(legacy.get("success_url"),PREVIEW_ORIGIN+"/owner?checkout=returned");});
+
+import {isTestCheckoutUrl} from "../lib/payment-contract.ts";
+import {resumeTestSession} from "../lib/stripe-test.ts";
+test("PH-033D real hosted Checkout path variants, session binding and same-session resume",async()=>{
+ for(const prefix of ["c","g"]){const url="https://checkout.stripe.com/"+prefix+"/pay/"+facts.id+"#fixture";assert.equal(isTestCheckoutUrl(url,facts.id),true);assert.deepEqual(await createTestSession(cfg,quote,now,async()=>Response.json({...facts,url})),{sessionId:facts.id,url});assert.deepEqual(await resumeTestSession(cfg,quote,facts.id,async()=>Response.json({...facts,url})),{sessionId:facts.id,url});}
+ for(const url of ["https://checkout.stripe.com.evil.test/g/pay/"+facts.id,"https://user@checkout.stripe.com/g/pay/"+facts.id,"https://checkout.stripe.com/g/pay/cs_live_fixture","https://checkout.stripe.com/g/pay/cs_test_other","https://checkout.stripe.com/g/pay/"+facts.id+"/extra","https://checkout.stripe.com/other/pay/"+facts.id]){assert.equal(isTestCheckoutUrl(url,facts.id),false);await assert.rejects(()=>createTestSession(cfg,quote,now,async()=>Response.json({...facts,url})),/RECONCILIATION/);}
+});
