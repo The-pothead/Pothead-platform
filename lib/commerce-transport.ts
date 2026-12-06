@@ -1,5 +1,6 @@
 // Server-only, isolated preview. Never import into a client component.
 import {timingSafeEqual} from "node:crypto";
+import {Buffer} from "node:buffer";
 import {webhookConfig,type JobStore} from "./payment-worker.ts";
 import {PREVIEW_ORIGIN,STRIPE_API_VERSION} from "./payment-contract.ts";
 import {stripeTestConfig,type StripeTestConfig} from "./stripe-test.ts";

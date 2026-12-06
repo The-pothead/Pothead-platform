@@ -13,6 +13,7 @@ begin
  if p_action='probe' then return true;end if;
  if not c.edge_scheduler_enabled then return false;end if;
  if p_action='tick' then return true;end if;
+ if p_action='refund' then return c.refund_worker_enabled;end if;
  if p_action='work' then
  return exists(select 1 from pothead_private.payment_jobs j where j.state='queued' and j.due_at<=clock_timestamp() or j.state='running' and j.lease_until<=clock_timestamp())
  or exists(select 1 from pothead_private.payment_holds h where h.state='held' and (h.phase='attached' or h.expires_epoch<=extract(epoch from clock_timestamp())) and not exists(select 1 from pothead_private.payment_jobs j where j.hold_id=h.id and j.state in ('queued','running','review')))

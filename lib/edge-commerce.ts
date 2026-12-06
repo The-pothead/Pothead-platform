@@ -50,7 +50,8 @@ export async function edgeCommerce(req:Request,env:Env,send:typeof fetch=fetch,n
   if(!c.stripe||!c.signingSecret)return reply({ok:false},503);
   if(!await authorized("work",digest))return reply({ok:true,idle:true});
   if(!await verifySandboxAccount(c.stripe,send))return reply({ok:false},503);
-  const results=await Promise.allSettled([payments(),runRefundBatch(c.stripe,refundStore(c.key,send),now,(s,q,t)=>submitTestRefund(s,q,t,send),(s,q,id)=>retrieveTestRefund(s,q,id,send))]);
+  const refundEnabled=await authorized("refund",digest);
+  const results=await Promise.allSettled([payments(),refundEnabled?runRefundBatch(c.stripe,refundStore(c.key,send),now,(s,q,t)=>submitTestRefund(s,q,t,send),(s,q,id)=>retrieveTestRefund(s,q,id,send)):Promise.resolve({processed:0,state:"disabled"})]);
   return reply({ok:results.every(r=>r.status==="fulfilled"),payments:results[0].status==="fulfilled"?results[0].value:null,refunds:results[1].status==="fulfilled"?results[1].value:null},results.every(r=>r.status==="fulfilled")?200:503);
  }catch{return reply({ok:false},503);}
 }

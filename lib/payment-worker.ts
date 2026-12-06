@@ -1,5 +1,6 @@
 // PH-031C: server-side candidate; no public endpoint or configured scheduler.
 import {createHmac,timingSafeEqual} from "node:crypto";
+import {Buffer} from "node:buffer";
 import {stripeTestConfig,retrieveTestSession,type StripeTestConfig} from "./stripe-test.ts";
 import type {SessionFacts} from "./payment-contract.ts";
 const maxBody=256*1024;
