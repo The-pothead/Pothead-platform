@@ -19,7 +19,7 @@ export async function POST(req:Request){
   // No owner cookie or secret key forwarded. The database validates the scoped pass.
   const r=await fetch(cfg.url+"/rest/v1/rpc/pothead_guest_"+endpoint,{method:"POST",headers:{apikey:cfg.key,"Content-Type":"application/json"},body:JSON.stringify(payload),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
   const data=await r.json();
-  if(!r.ok){const allowed=["PH_INVALID_PASS","PH_PREVIEW_DISABLED","PH_IDEMPOTENCY_CONFLICT","PH_INVALID_CART","PH_INVALID_SLOT","PH_DROP_CLOSED","PH_STALE_PRICE","PH_ITEM_UNAVAILABLE","PH_CAPACITY_DROP","PH_CAPACITY_SLOT","PH_CAPACITY_ITEM"];return reply({ok:false,code:allowed.includes(data?.message)?data.message:"PH_REQUEST_FAILED"},409);}
+  if(!r.ok){const allowed=["PH_INVALID_PASS","PH_PREVIEW_DISABLED","PH_IDEMPOTENCY_CONFLICT","PH_INVALID_CART","PH_INVALID_SLOT","PH_DROP_CLOSED","PH_STALE_PRICE","PH_ITEM_UNAVAILABLE","PH_CAPACITY_DROP","PH_CAPACITY_SLOT","PH_CAPACITY_ITEM","PH_STOCK_SHORTAGE"];return reply({ok:false,code:allowed.includes(data?.message)?data.message:"PH_REQUEST_FAILED"},409);}
   return reply({ok:true,result:data});
  }catch{return reply({ok:false,code:"PH_REQUEST_FAILED"},503);}finally{reader.releaseLock();}
 }
