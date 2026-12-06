@@ -1,0 +1,17 @@
+import Link from "next/link";
+import {authConfig} from "../lib/owner-auth";
+
+export default function SiteNav({ownerPage=false}:{ownerPage?:boolean}){
+  const config=authConfig();
+  const ownerHref=config?new URL("/owner",config.origin).href:"/owner";
+  const homeHref=config?new URL("/",config.origin).href:"/";
+  return <header className="site-header">
+    <Link href={homeHref} className="brand" aria-label="The Pothead home">THE POTHEAD<span>.</span></Link>
+    <nav className="site-nav" aria-label="Main navigation">
+      <Link href={homeHref} aria-current={ownerPage?undefined:"page"} className="nav-link">Home</Link>
+      <Link href={homeHref+"#order"} className="nav-link">Order</Link>
+      <a href={ownerHref} className="nav-owner" aria-current={ownerPage?"page":undefined}>Owner Sign In</a>
+    </nav>
+    <span className="tag site-preview-tag">PRIVATE DEVELOPMENT PREVIEW</span>
+  </header>;
+}
