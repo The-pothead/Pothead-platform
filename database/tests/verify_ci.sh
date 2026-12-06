@@ -56,3 +56,6 @@ psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/stock_ledger.test.s
 
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/009_order_stock.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/order_stock.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/010_kitchen_snapshot.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/kitchen_snapshot.test.sql
