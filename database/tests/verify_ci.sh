@@ -80,3 +80,6 @@ psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/refund_ledger.test.
 
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/016_owner_payments.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/owner_payments.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/017_commerce_worker.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/commerce_worker.test.sql
