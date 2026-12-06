@@ -53,3 +53,6 @@ psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/recipe_versions.tes
 
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/008_stock_ledger.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/stock_ledger.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/009_order_stock.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/order_stock.test.sql
