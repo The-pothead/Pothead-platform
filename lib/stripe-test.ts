@@ -9,7 +9,8 @@ export function stripeTestConfig(env:Env=process.env):StripeTestConfig|null{
 }
 function assertConfig(c:StripeTestConfig){if(!/^sk_test_[A-Za-z0-9]+$/.test(c.secret))throw Error("PH_STRIPE_TEST_ONLY");}
 export class StripeCheckoutError extends Error {
- constructor(public readonly status:number,public readonly stripeCode:string,public readonly parameter:string,public readonly requestId:string){super("PH_STRIPE_REQUEST_UNCERTAIN");this.name="StripeCheckoutError";}
+ readonly status:number;readonly stripeCode:string;readonly parameter:string;readonly requestId:string;
+ constructor(status:number,stripeCode:string,parameter:string,requestId:string){super("PH_STRIPE_REQUEST_UNCERTAIN");this.name="StripeCheckoutError";this.status=status;this.stripeCode=stripeCode;this.parameter=parameter;this.requestId=requestId;}
 }
 // Never retain raw error messages, payloads, headers, URLs or customer details.
 const safeIdentifier=(v:unknown,pattern:RegExp)=>typeof v==="string"&&v.length<=100&&pattern.test(v)?v:"unknown";

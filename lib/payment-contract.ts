@@ -2,6 +2,8 @@
 export const STRIPE_API_VERSION="2026-11-18.endive";
 export const PREVIEW_ORIGIN="https://the-pothead-git-ph-011-application-foundation-v-and-l.vercel.app";
 export const CHECKOUT_WINDOW_SECONDS=35*60;
+// Preserve the exact previously submitted payload for the sole legacy sandbox hold.
+export const LEGACY_CHECKOUT_RESERVATION="96c8a882-ba76-4d90-89dc-a1d62fa6b044";
 export type QuoteLine={menuId:string;name:string;quantity:number;unitCents:number};
 export type TestQuote={reservationId:string;lines:QuoteLine[];subtotalCents:number;taxMode:"fictional-no-tax";currency:"usd";expiresAt:number;createdAt:number};
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
@@ -20,7 +22,8 @@ export function checkoutParameters(q:TestQuote){
  // Build only from trusted, stored, immutable quote. Never pass raw browser cart.
  const validated=quoteFromStoredLines(q.reservationId,q.lines,q.createdAt,q.expiresAt);
  if(q.taxMode!=="fictional-no-tax"||q.currency!=="usd"||q.subtotalCents!==validated.subtotalCents||q.expiresAt!==validated.expiresAt)throw Error("PH_INVALID_PAYMENT_QUOTE");
- const p=new URLSearchParams({mode:"payment",client_reference_id:q.reservationId,"metadata[reservation_id]":q.reservationId,"metadata[environment]":"pothead-test","payment_intent_data[metadata][reservation_id]":q.reservationId,"payment_method_types[0]":"card","automatic_tax[enabled]":"false","adaptive_pricing[enabled]":"false",allow_promotion_codes:"false",expires_at:String(q.expiresAt),success_url:PREVIEW_ORIGIN+"/owner?checkout=returned",cancel_url:PREVIEW_ORIGIN+"/owner?checkout=cancelled"});
+ const legacy=q.reservationId===LEGACY_CHECKOUT_RESERVATION;
+ const p=new URLSearchParams({mode:"payment",client_reference_id:q.reservationId,"metadata[reservation_id]":q.reservationId,"metadata[environment]":"pothead-test","payment_intent_data[metadata][reservation_id]":q.reservationId,[legacy?"payment_method_types[0]":"allowed_payment_method_types[0]"]:"card","automatic_tax[enabled]":"false","adaptive_pricing[enabled]":"false",allow_promotion_codes:"false",expires_at:String(q.expiresAt),success_url:PREVIEW_ORIGIN+(legacy?"/owner":"/guest/checkout")+"?checkout=returned",cancel_url:PREVIEW_ORIGIN+(legacy?"/owner":"/guest/checkout")+"?checkout=cancelled"});
  validated.lines.forEach((l,i)=>{p.set("line_items["+i+"][quantity]",String(l.quantity));p.set("line_items["+i+"][price_data][currency]","usd");p.set("line_items["+i+"][price_data][unit_amount]",String(l.unitCents));p.set("line_items["+i+"][price_data][product_data][name]","TEST — "+l.name);});
  return p;
 }

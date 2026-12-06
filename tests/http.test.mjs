@@ -24,6 +24,8 @@ test("guest route fails closed without isolated preview",async()=>{const r=await
 
 test("unauthorized owner response does not render protected workspace navigation",async()=>{const r=await fetch(origin+"/owner");const body=await r.text();assert.equal(r.status,200);assert.ok(!body.includes('aria-label="Owner workspace"'));assert.ok(!body.includes("Booked demo value"));});
 
-test("commerce endpoints remain disabled without preview secrets",async()=>{for(const path of ["/api/owner/checkout","/api/stripe/webhook","/api/commerce/recover","/api/commerce/refunds/recover"]){const r=await fetch(origin+path,{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:"{}"});assert.equal(r.status,503);}});
+test("commerce endpoints remain disabled without preview secrets",async()=>{for(const path of ["/api/guest/checkout","/api/stripe/webhook","/api/commerce/recover","/api/commerce/refunds/recover"]){const r=await fetch(origin+path,{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:"{}"});assert.equal(r.status,503);}});
 
 test("sandbox preflight and manual recovery fail closed without preview owner",async()=>{assert.equal((await fetch(origin+"/api/owner/sandbox")).status,503);assert.equal((await fetch(origin+"/api/owner/sandbox",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:'{"action":"payment"}'})).status,503);});
+
+test("retired owner checkout returns 410",async()=>{assert.equal((await fetch(origin+"/api/owner/checkout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).status,410);});
