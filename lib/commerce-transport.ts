@@ -29,3 +29,12 @@ export async function boundedRaw(req:Request,limit=256*1024):Promise<Uint8Array|
  const out=new Uint8Array(size);let offset=0;for(const chunk of chunks){out.set(chunk,offset);offset+=chunk.byteLength;}return out;
  }catch{return null;}finally{reader.releaseLock();}
 }
+
+export function checkoutStore(key:string,send:typeof fetch=fetch){
+ if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key))throw Error("PH_COMMERCE_DISABLED");
+ async function call(action:"begin"|"attach",hold:string,session:string|null){
+  const r=await send(url+"/rest/v1/rpc/pothead_checkout_worker",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_action:action,p_hold:hold,p_session:session}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+  if(!r.ok)throw Error("PH_CHECKOUT_REVIEW");return r.json();
+ }
+ return {begin:(id:string)=>call("begin",id,null),attach:(id:string,session:string)=>call("attach",id,session)};
+}

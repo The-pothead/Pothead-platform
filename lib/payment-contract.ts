@@ -20,7 +20,7 @@ export function checkoutParameters(q:TestQuote){
  // Build only from trusted, stored, immutable quote. Never pass raw browser cart.
  const validated=quoteFromStoredLines(q.reservationId,q.lines,q.createdAt,q.expiresAt);
  if(q.taxMode!=="fictional-no-tax"||q.currency!=="usd"||q.subtotalCents!==validated.subtotalCents||q.expiresAt!==validated.expiresAt)throw Error("PH_INVALID_PAYMENT_QUOTE");
- const p=new URLSearchParams({mode:"payment",client_reference_id:q.reservationId,"metadata[reservation_id]":q.reservationId,"metadata[environment]":"pothead-test","payment_intent_data[metadata][reservation_id]":q.reservationId,"payment_method_types[0]":"card","automatic_tax[enabled]":"false","adaptive_pricing[enabled]":"false",allow_promotion_codes:"false",expires_at:String(q.expiresAt),success_url:PREVIEW_ORIGIN+"/guest?checkout=returned",cancel_url:PREVIEW_ORIGIN+"/guest?checkout=cancelled"});
+ const p=new URLSearchParams({mode:"payment",client_reference_id:q.reservationId,"metadata[reservation_id]":q.reservationId,"metadata[environment]":"pothead-test","payment_intent_data[metadata][reservation_id]":q.reservationId,"payment_method_types[0]":"card","automatic_tax[enabled]":"false","adaptive_pricing[enabled]":"false",allow_promotion_codes:"false",expires_at:String(q.expiresAt),success_url:PREVIEW_ORIGIN+"/owner?checkout=returned",cancel_url:PREVIEW_ORIGIN+"/owner?checkout=cancelled"});
  validated.lines.forEach((l,i)=>{p.set("line_items["+i+"][quantity]",String(l.quantity));p.set("line_items["+i+"][price_data][currency]","usd");p.set("line_items["+i+"][price_data][unit_amount]",String(l.unitCents));p.set("line_items["+i+"][price_data][product_data][name]","TEST — "+l.name);});
  return p;
 }

@@ -22,6 +22,9 @@ export async function createTestSession(c:StripeTestConfig,q:TestQuote,nowSecond
  // Never create/retry with a new key after the session deadline or after Stripe's retention window.
  if(!Number.isSafeInteger(nowSeconds)||nowSeconds<q.createdAt||q.expiresAt-nowSeconds<30*60)throw Error("PH_STRIPE_RECONCILIATION_REQUIRED");
  const r=await stripeRequest(c,"","POST",send,body,"pothead-test-checkout:"+q.reservationId);
+ return validateOpenSession(q,r);
+}
+function validateOpenSession(q:TestQuote,r:Partial<SessionFacts>&{url?:string}){
  if(!r||r.livemode!==false||typeof r.id!=="string"||!/^cs_test_[A-Za-z0-9]+$/.test(r.id)||r.client_reference_id!==q.reservationId||r.amount_subtotal!==q.subtotalCents||r.amount_total!==q.subtotalCents||r.currency!=="usd"||r.expires_at!==q.expiresAt||r.status!=="open"||r.payment_status!=="unpaid"||r.mode!=="payment"||r.metadata?.reservation_id!==q.reservationId||r.metadata?.environment!=="pothead-test"||r.total_details?.amount_tax!==0||r.total_details?.amount_discount!==0||r.total_details?.amount_shipping!==0||typeof r.url!=="string")throw Error("PH_STRIPE_RECONCILIATION_REQUIRED");
  const u=new URL(r.url);if(u.origin!=="https://checkout.stripe.com"||u.username||u.password||!u.pathname.startsWith("/c/pay/"))throw Error("PH_STRIPE_RECONCILIATION_REQUIRED");
  return {sessionId:r.id as string,url:r.url as string};
@@ -32,4 +35,11 @@ export async function retrieveTestSession(c:StripeTestConfig,id:string,send:type
  if(!r||r.id!==id||r.livemode!==false||r.object!=="checkout.session")throw Error("PH_STRIPE_RECONCILIATION_REQUIRED");
  // Explicit allowlist. Do not return Stripe's customer data, payment details or raw event.
  return {id:r.id,livemode:r.livemode,mode:r.mode,status:r.status,payment_status:r.payment_status,currency:r.currency,amount_subtotal:r.amount_subtotal,amount_total:r.amount_total,client_reference_id:r.client_reference_id,metadata:{reservation_id:r.metadata?.reservation_id,environment:r.metadata?.environment},expires_at:r.expires_at,payment_intent:r.payment_intent,total_details:{amount_tax:r.total_details?.amount_tax,amount_discount:r.total_details?.amount_discount,amount_shipping:r.total_details?.amount_shipping}};
+}
+
+export async function resumeTestSession(c:StripeTestConfig,q:TestQuote,id:string,send:typeof fetch=fetch){
+ if(!/^cs_test_[A-Za-z0-9]+$/.test(id))throw Error('PH_STRIPE_TEST_ONLY');
+ const r=await stripeRequest(c,'/'+encodeURIComponent(id),'GET',send);
+ if(!r||r.id!==id||r.object!=='checkout.session')throw Error('PH_STRIPE_RECONCILIATION_REQUIRED');
+ return validateOpenSession(q,r);
 }

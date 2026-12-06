@@ -23,3 +23,5 @@ test("same-origin referrer policy permits secure native login form submission",a
 test("guest route fails closed without isolated preview",async()=>{const r=await fetch(origin+"/guest");assert.equal(r.status,200);assert.ok((await r.text()).includes("Guest testing is not enabled."));const w=await fetch(origin+"/api/guest/demo",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:"{}"});assert.equal(w.status,503);});
 
 test("unauthorized owner response does not render protected workspace navigation",async()=>{const r=await fetch(origin+"/owner");const body=await r.text();assert.equal(r.status,200);assert.ok(!body.includes('aria-label="Owner workspace"'));assert.ok(!body.includes("Booked demo value"));});
+
+test("commerce endpoints remain disabled without preview secrets",async()=>{for(const path of ["/api/owner/checkout","/api/stripe/webhook","/api/commerce/recover"]){const r=await fetch(origin+path,{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:"{}"});assert.equal(r.status,503);}});
