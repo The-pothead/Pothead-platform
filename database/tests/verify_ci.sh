@@ -47,3 +47,6 @@ psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/guest_pass.test.sql
 
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/006_drop_management.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/drop_management.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/007_recipe_versions.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/recipe_versions.test.sql

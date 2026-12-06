@@ -27,8 +27,8 @@ Status: DONE = verified for the stated environment; PARTIAL = code exists but ga
 | PH-013 | 0.2 | Supabase Auth + owner authorization | PARTIAL | Owner real sign-in and sign-out passed, zero remaining owner sessions; simulated negative tests passed. Hosted nonowner/expired-token and production hardening remain open. |
 | PH-014 | 0.2 | Transactional demo checkout and capacity | PARTIAL | Engine concurrency and retry tests passed; real owner-gated checkout, collection and cancellation verified. Anonymous guest endpoint and full stock ledger remain outstanding. |
 | PH-015 | 0.2 | Cloud preview regression | PARTIAL | Owner mobile 13/13 passed; guest user reported good; hosted pass-backed order persisted; cross-deployment persistence verified. Drop create/publish/close candidate; remaining negative/desktop/parity checks. |
-| PH-020 | 0.3 | Menu/recipe editor and Munchies | OPEN | Editable recipes, unit quantities, allergen notes, draft/publish, historical snapshots |
-| PH-021 | 0.3 | Drop editor, templates and duplicate | PARTIAL | Initial preview draft creation from template, slot generation, publish and close; draft edits, location editor and full acceptance pending. |
+| PH-020 | 0.3 | Menu/recipe editor and Munchies | PARTIAL | Initial owner-only ingredient/packaging definitions, new recipe drafts, publishing and draft-only menu refresh candidate. Munchies and complete browser acceptance pending. |
+| PH-021 | 0.3 | Drop editor, templates and duplicate | PARTIAL | Initial hosted draft creation, publish and close verified; owner reported good, 3 drops persisted. Independent location creation and draft editing pending. |
 | PH-022 | 0.3 | Ingredient ledger and purchasing | OPEN | On-hand and reserved stock; yield and unit conversions; purchase/adjustment transactions; no negative availability |
 | PH-023 | 0.3 | Prep lists, kitchen and pickup mode | OPEN | Counts/recipes by slot; labels; ready/collected state transitions; owner can reconcile cancellations and no-shows |
 | PH-024 | 0.3 | Costing, expenses and sales reports | OPEN | Food/packaging, fees, discounts, tax, refunds, gross margin, operating surplus and CSV exports separated |

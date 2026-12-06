@@ -18,7 +18,7 @@ export async function POST(req:Request){
  if(req.headers.get("content-type")?.split(";")[0].trim()!=="application/json"||!req.body)return respond({ok:false},415);
  const reader=req.body.getReader();let raw="",size=0;const decoder=new TextDecoder("utf-8",{fatal:true});
  try{
-  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>8192){await reader.cancel();return respond({ok:false},413);}raw+=decoder.decode(value,{stream:true});}
+  while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>24576){await reader.cancel();return respond({ok:false},413);}raw+=decoder.decode(value,{stream:true});}
   raw+=decoder.decode();
   const b=JSON.parse(raw);if(!b||typeof b!=="object"||Array.isArray(b))return respond({ok:false},400);
   const token=(await cookies()).get(COOKIE)?.value;
@@ -31,6 +31,11 @@ export async function POST(req:Request){
   if(b.action==="drop_status"&&Object.keys(b).length===3&&uuid(b.drop)&&["published","closed"].includes(b.target)){
    const r=await ownerRpc(cfg,token,"drop_status",{p_drop:b.drop,p_target:b.target});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);
   }
+  if(b.action==="menu"&&Object.keys(b).length===1){const r=await ownerRpc(cfg,token,"menu");return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+  if(b.action==="inventory_definition"&&Object.keys(b).length===6&&uuid(b.id)&&[b.sku,b.name,b.kind,b.unit].every(v=>typeof v==="string")){const r=await ownerRpc(cfg,token,"inventory_definition",{p_id:b.id,p_sku:b.sku,p_name:b.name,p_kind:b.kind,p_unit:b.unit});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+  if(b.action==="save_recipe"&&Object.keys(b).length===7&&uuid(b.id)&&typeof b.menu==="string"&&Number.isInteger(b.price)&&typeof b.description==="string"&&typeof b.allergens==="string"&&Array.isArray(b.components)){const r=await ownerRpc(cfg,token,"save_recipe",{p_id:b.id,p_menu:b.menu,p_price:b.price,p_description:b.description,p_allergens:b.allergens,p_components:b.components});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+  if(b.action==="publish_recipe"&&Object.keys(b).length===2&&uuid(b.id)){const r=await ownerRpc(cfg,token,"publish_recipe",{p_id:b.id});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+  if(b.action==="refresh_draft_menu"&&Object.keys(b).length===2&&uuid(b.drop)){const r=await ownerRpc(cfg,token,"refresh_draft_menu",{p_drop:b.drop});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
   if(b.action==="place"&&Object.keys(b).length===5&&uuid(b.drop)&&uuid(b.slot)&&uuid(b.key)&&Array.isArray(b.lines)){
    const r=await ownerRpc(cfg,token,"place",{p_drop:b.drop,p_slot:b.slot,p_key:b.key,p_lines:b.lines});
    return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);
