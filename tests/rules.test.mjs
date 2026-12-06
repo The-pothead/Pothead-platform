@@ -98,3 +98,14 @@ test("PH-033D sandbox identity and supervised polling do not require webhook sig
  assert.equal(await verifySandboxAccount(cfg,async()=>Response.json({object:"account",id:"acct_wrong"})),false);
  assert.equal(await verifySandboxAccount({secret:"sk_live_fixture"},async()=>{throw Error("unexpected fetch");}),false);
 });
+
+import {verifySandboxDatabase} from "../lib/commerce-transport.ts";
+test("PH-033D read-only database permission probe never invokes a mutation",async()=>{
+ const key="sb_secret_fixtureOnly1234567890";
+ const send=async(url,init)=>{assert.equal(url,"https://yozgttytfcfornpsxcie.supabase.co/rest/v1/rpc/pothead_commerce_worker");assert.equal(init.headers.apikey,key);assert.deepEqual(JSON.parse(init.body),{p_action:"preflight_read_only",p_payload:{}});return Response.json({code:"P0001",message:"PH_COMMERCE_WORKER_DISABLED"},{status:400});};
+ assert.equal(await verifySandboxDatabase(key,send),true);
+ assert.equal(await verifySandboxDatabase(key,async()=>Response.json({code:"P0001",message:"PH_INVALID_WORKER_REQUEST"},{status:400})),true);
+ assert.equal(await verifySandboxDatabase(key,async()=>Response.json({code:"42501",message:"permission denied"},{status:403})),false);
+ assert.equal(await verifySandboxDatabase(key,async()=>Response.json({ok:true})),false);
+ assert.equal(await verifySandboxDatabase("sb_publishable_fixture",send),false);
+});

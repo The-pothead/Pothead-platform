@@ -70,3 +70,17 @@ export async function verifySandboxAccount(c:StripeTestConfig,send:typeof fetch=
   return account?.object==="account"&&account.id===SANDBOX_ACCOUNT_ID;
  }catch{return false;}
 }
+
+/** Read-only permission probe: an intentionally unsupported worker action
+ * cannot claim jobs, schedule, reserve, or apply any observation. The exact
+ * private gate/dispatcher error proves the secret can reach the preview RPC.
+ */
+export async function verifySandboxDatabase(key:string,send:typeof fetch=fetch):Promise<boolean>{
+ if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key))return false;
+ try{
+  const r=await send(url+"/rest/v1/rpc/pothead_commerce_worker",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_action:"preflight_read_only",p_payload:{}}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(7000)});
+  if(r.ok)return false;
+  const e=await r.json();
+  return e?.code==="P0001"&&["PH_COMMERCE_WORKER_DISABLED","PH_INVALID_WORKER_REQUEST"].includes(e.message);
+ }catch{return false;}
+}

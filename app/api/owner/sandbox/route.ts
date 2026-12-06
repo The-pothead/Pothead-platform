@@ -1,7 +1,7 @@
 import {cookies} from "next/headers";
 import {COOKIE,isOwner,sameOrigin} from "../../../../lib/owner-auth";
 import {previewAuth} from "../../../../lib/preview-api";
-import {boundedRaw,canonicalCommerceRequest,supervisedCommerceConfig,sandboxCredentials,verifySandboxAccount,commerceStore,refundStore} from "../../../../lib/commerce-transport";
+import {boundedRaw,canonicalCommerceRequest,supervisedCommerceConfig,sandboxCredentials,verifySandboxAccount,verifySandboxDatabase,commerceStore,refundStore} from "../../../../lib/commerce-transport";
 import {runRecoveryBatch} from "../../../../lib/payment-worker";
 import {runRefundBatch} from "../../../../lib/refund-worker";
 import {sandboxReadiness} from "../../../../lib/sandbox-readiness";
@@ -28,7 +28,8 @@ export async function POST(req:Request){
  try{const b=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));if(!b||Object.keys(b).length!==1||!["verify","payment","refund"].includes(b.action))return reply({ok:false},400);action=b.action;}catch{return reply({ok:false},400);}
  if(action==="verify"){
   const credentials=sandboxCredentials();
-  return reply({ok:true,result:{stripeAccountVerified:credentials?await verifySandboxAccount(credentials.stripe):false}});
+  const [stripeAccountVerified,databaseVerified]=credentials?await Promise.all([verifySandboxAccount(credentials.stripe),verifySandboxDatabase(credentials.key)]):[false,false];
+  return reply({ok:true,result:{stripeAccountVerified,databaseVerified}});
  }
  const c=supervisedCommerceConfig();
  if(!c)return reply({ok:false,code:"PH_MANUAL_RECOVERY_DISABLED"},503);
