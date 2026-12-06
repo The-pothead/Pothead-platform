@@ -62,3 +62,6 @@ psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/kitchen_snapshot.te
 
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/011_finance_preview.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/finance_preview.test.sql
+
+# Cross-module lifecycle and shared-stock race: last, because fixtures commit.
+bash database/tests/operations_race_ci.sh

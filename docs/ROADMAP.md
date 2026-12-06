@@ -92,3 +92,6 @@ Loyalty, gift cards, customer accounts, referrals, public Munchies voting, cater
 
 ## Operations workspace refinement (PH-025 working)
 Eight dedicated responsive owner sections, automatic initial catalog/queue load, bounded overview metrics with explicit scope, order search/filter, persistent form state across section navigation, separate settings/guest testing, refresh and session controls, exact order retry snapshot. No database migration or production change. Browser acceptance including mobile navigation/print, session expiry and unknown-outcome retry remains required. All 0.2/0.3 release gates remain open until evidence supports closure.
+
+## PH-026 stabilization candidate
+Cross-drop stock concurrency and end-to-end stock/kitchen/finance reconciliation added to disposable CI. No hosted test stock or production writes. Release acceptance remains separate from automated coverage.
