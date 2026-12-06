@@ -54,7 +54,7 @@ language sql volatile security invoker set search_path='' as $$
  select coalesce((select sum(quantity_base) from pothead_private.stock_movements where inventory_item_id=p_item),0)
  -coalesce((select sum(quantity_base) from pothead_private.stock_order_events where inventory_item_id=p_item and kind='consume'),0),
  coalesce((select sum(case when kind='reserve' then quantity_base else -quantity_base end) from pothead_private.stock_order_events where inventory_item_id=p_item),0)+coalesce((select sum(i.quantity_base) from pothead_private.payment_hold_requirements i join pothead_private.payment_holds h on h.id=i.hold_id where i.inventory_item_id=p_item and h.state='held'),0);
-$;
+$$;
 
 create or replace function pothead_private.place_demo_order(
   p_drop uuid, p_slot uuid, p_key uuid, p_lines jsonb
