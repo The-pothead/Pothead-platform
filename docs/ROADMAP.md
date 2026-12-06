@@ -32,8 +32,8 @@ Status: DONE = verified for the stated environment; PARTIAL = code exists but ga
 | PH-022 | 0.3 | Ingredient ledger and purchasing | PARTIAL | 008–009 installed in preview, CI 47589240953 and hosted rollback lifecycle passed; opening balances and enforcement intentionally disabled. Yield/cost valuation and cross-drop concurrency remain open. |
 | PH-023 | 0.3 | Prep lists, kitchen and pickup counts | PARTIAL | 010 installed, CI 47589691748 passed, hosted production reconciliation passed. Labels, no-show policy and browser/print acceptance pending. |
 | PH-024 | 0.3 | Financial management | PARTIAL | 011 installed, hosted reconciliation and CI 47590068479 passed; cost valuation, payment reconciliation, full export and browser acceptance remain. |
-| PH-030 | 0.4 | Stripe test checkout | PARTIAL | Test-only contract, server quote validation, fixed idempotent Stripe adapter and reconciliation decision tests; no active route, credentials or real sandbox calls. Tax, holds, signed webhook and browser acceptance pending. |
-| PH-031 | 0.4 | Reservation expiry + payment reconciliation | OPEN | Hold item/drop/slot stock atomically; retry-safe expiry; late payment/refund exception; duplicate/out-of-order events handled |
+| PH-030 | 0.4 | Stripe test checkout | PARTIAL | Test adapter and mocked contract CI 47591773702 passed. No active endpoint or credentials. |
+| PH-031 | 0.4 | Reservation expiry + payment reconciliation | PARTIAL | Private dormant immutable holds candidate, shared capacity/stock and safe unsent expiry. Verified Stripe expiry, payment conversion, durable event worker and concurrent hold tests pending. |
 | PH-032 | 0.4 | Cancellation and refund controls | OPEN | Owner approval; partial/full refund ledger; no double refund or stock restoration; failure and retry paths tested |
 | PH-033 | 0.4 | Payment failure/concurrency regression | OPEN | Declines, abandoned sessions, concurrent final item, webhook replay, timeout after payment, refund failures |
 | PH-040 | 0.5 | Customer email + pickup communication | OPEN | Receipt, reminders, ready notice, cancellation/refund; outbox/retry/dedup; real sender verified |
