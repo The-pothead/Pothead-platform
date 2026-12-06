@@ -35,7 +35,7 @@ Status: DONE = verified for the stated environment; PARTIAL = code exists but ga
 | PH-030 | 0.4 | Stripe test checkout | PARTIAL | Test adapter and mocked contract CI 47591773702 passed. No active endpoint or credentials. |
 | PH-031 | 0.4 | Reservation expiry + payment reconciliation | PARTIAL | 012–014 CI 47592810139 passed; private webhook and recovery contract. DB transport, active webhook/scheduler and actual sandbox acceptance pending. |
 | PH-032 | 0.4 | Cancellation and refund controls | PARTIAL | 015 regression 47593505456 passed; 016 owner-only payment reports and gated refund approvals candidate. Hosted migrations, trusted refund worker, external reconciliation and sandbox acceptance remain. |
-| PH-033 | 0.4 | Payment failure/concurrency regression | PARTIAL | 017 service-only worker RPC, disabled webhook/recovery HTTP routes and transport tests. Refund worker, guest checkout transport, hosted migrations, protected endpoint reachability and sandbox tests pending. |
+| PH-033 | 0.4 | Payment failure/concurrency regression | PARTIAL | 012–017 hosted in isolated preview, CI 47595156529 passed, worker/refund gates off; hosted owner read and disabled worker verified. Checkout transport, refund worker, credentials, endpoint reachability and sandbox regression pending. |
 | PH-040 | 0.5 | Customer email + pickup communication | OPEN | Receipt, reminders, ready notice, cancellation/refund; outbox/retry/dedup; real sender verified |
 | PH-041 | 0.5 | SMS, consent and waitlist | OPEN | Separate marketing opt-in; unsubscribe; consent evidence; failed text does not break orders; sold-out waitlist |
 | PH-042 | 0.5 | Pickup lookup and optional QR | OPEN | Opaque order token; owner-only lookup; no PII in QR; duplicate scan safe |
