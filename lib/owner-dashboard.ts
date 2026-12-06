@@ -1,0 +1,21 @@
+export const OWNER_SECTIONS=[
+ {id:"overview",label:"Overview",description:"A snapshot of your test operations",icon:"grid"},
+ {id:"orders",label:"Orders",description:"Create fictional orders and manage fulfillment",icon:"orders"},
+ {id:"drops",label:"Drops",description:"Plan and publish your sales and pickup schedule",icon:"calendar"},
+ {id:"menu",label:"Menu & recipes",description:"Manage prices, recipe versions and ingredient definitions",icon:"menu"},
+ {id:"inventory",label:"Inventory",description:"Purchases, stock movements and availability",icon:"inventory"},
+ {id:"kitchen",label:"Kitchen & pickup",description:"Preparation requirements and pickup queues",icon:"kitchen"},
+ {id:"finances",label:"Finances",description:"Estimate costs, margins and drop contribution",icon:"finance"},
+ {id:"settings",label:"Settings",description:"Preview access and guest checkout testing",icon:"settings"}
+] as const;
+export type Section=typeof OWNER_SECTIONS[number]["id"];
+type OrderSummary={id:string;drop:string;status:string;quantity:number;subtotal_cents:number;pickup:string;items:{name:string;quantity:number}[]};
+type DropSummary={id:string;label:string;status:string;capacity:number;remaining:number};
+export function overviewMetrics(orders:OrderSummary[],drops:DropSummary[]){
+ const booked=orders.filter(o=>o.status!=="cancelled");
+ return {bookedCents:booked.reduce((n,o)=>n+o.subtotal_cents,0),bookedPotatoes:booked.reduce((n,o)=>n+o.quantity,0),awaitingPrep:orders.filter(o=>o.status==="confirmed").reduce((n,o)=>n+o.quantity,0),readyOrders:orders.filter(o=>o.status==="ready").length,collectedCents:orders.filter(o=>o.status==="collected").reduce((n,o)=>n+o.subtotal_cents,0),publishedDrops:drops.filter(d=>d.status==="published").length};
+}
+export function filterOrders<T extends OrderSummary>(orders:T[],status:string,query:string){
+ const q=query.trim().toLowerCase();
+ return orders.filter(o=>(status==="all"||o.status===status)&&(!q||[o.id,o.drop,...o.items.map(i=>i.name)].some(s=>s.toLowerCase().includes(q)))).sort((a,b)=>a.pickup.localeCompare(b.pickup)||a.id.localeCompare(b.id));
+}

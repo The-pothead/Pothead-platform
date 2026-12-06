@@ -9,10 +9,10 @@ export default async function Owner({searchParams}:{searchParams:Promise<{state?
   const requestHost=(await headers()).get("host");
   const canonical=config&&requestHost===new URL(config.origin).host;
   const authorized=canonical&&config?await isOwner(config,(await cookies()).get(COOKIE)?.value):false;
+  if(authorized)return <main className="owner-app"><DemoOperations/></main>;
   return <main className="wrap"><SiteNav ownerPage/>
     <section className="hero"><p className="eyebrow">OWNER ACCESS · DEVELOPMENT PREVIEW</p><h1>Operations.</h1>
-    {!config?<div className="notice">Owner authentication is not enabled yet. No operational or customer data is available here.</div>:!canonical?<div className="notice">Open the protected owner portal using its permanent preview address. <a href={config.origin+"/owner"} style={{textDecoration:"underline"}}>Continue to owner sign in</a></div>:authorized?
-    <><div className="notice">Authorized owner session. Fictional test operations only.</div><form method="post" action="/api/owner/logout"><button className="cta" type="submit">Sign out</button></form><DemoOperations/></>:
+    {!config?<div className="notice">Owner authentication is not enabled yet. No operational or customer data is available here.</div>:!canonical?<div className="notice">Open the protected owner portal using its permanent preview address. <a href={config.origin+"/owner"} style={{textDecoration:"underline"}}>Continue to owner sign in</a></div>:
     <div className="checkout"><h2>Owner sign in</h2>
       {state==="denied"&&<p role="alert" className="notice">Unable to sign in. Check your email and password and try again.</p>}
       {state==="origin"&&<p role="alert" className="notice">Sign-in request rejected by the site security check. Refresh this page and try again. If this persists, report error PH-AUTH-ORIGIN.</p>}

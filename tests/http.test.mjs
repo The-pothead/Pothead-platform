@@ -21,3 +21,5 @@ test("storefront and owner portal share accessible navigation",async()=>{for(con
 test("same-origin referrer policy permits secure native login form submission",async()=>{for(const path of ["/","/owner"]){const r=await fetch(origin+path);assert.equal(r.headers.get("referrer-policy"),"same-origin");}});
 
 test("guest route fails closed without isolated preview",async()=>{const r=await fetch(origin+"/guest");assert.equal(r.status,200);assert.ok((await r.text()).includes("Guest testing is not enabled."));const w=await fetch(origin+"/api/guest/demo",{method:"POST",headers:{"Content-Type":"application/json",Origin:origin},body:"{}"});assert.equal(w.status,503);});
+
+test("unauthorized owner response does not render protected workspace navigation",async()=>{const r=await fetch(origin+"/owner");const body=await r.text();assert.equal(r.status,200);assert.ok(!body.includes('aria-label="Owner workspace"'));assert.ok(!body.includes("Booked demo value"));});
