@@ -1,5 +1,5 @@
 import {NextResponse} from "next/server";
-import {ownerPaymentQuery} from "../../../../lib/owner-payment-navigation";
+import {ownerWorkspaceQuery} from "../../../../lib/owner-payment-navigation";
 import {authConfig,COOKIE,login,readCredentials,sameOriginForm} from "../../../../lib/owner-auth";
 export const dynamic="force-dynamic";
 export async function POST(request:Request){
@@ -12,7 +12,7 @@ export async function POST(request:Request){
     return result;
   }
   const params=new URL(request.url).searchParams;
-  const query=ownerPaymentQuery({section:params.get("section"),drop:params.get("drop"),order:params.get("order")});
+  const query=ownerWorkspaceQuery({section:params.get("section"),drop:params.get("drop"),order:params.get("order")});
   const credentials=await readCredentials(request);
   const session=credentials?await login(config,credentials.email,credentials.password):null;
   if(!credentials)console.warn("PH_AUTH_INVALID_FORM");
