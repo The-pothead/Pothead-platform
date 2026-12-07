@@ -18,3 +18,11 @@ export function parseSavedRefund(raw:string|null):SavedRefundApproval|null{
   return {drop:v.drop,request:{action:r.action,id:r.id,order:r.order,amount:r.amount,cancel:r.cancel,reason:r.reason}};
  }catch{return null;}
 }
+
+import {isOwnerSection} from "./owner-dashboard.ts";
+// Preserve only known sections and validated payment identifiers across authentication.
+export function ownerWorkspaceQuery(p:{section?:unknown;drop?:unknown;order?:unknown}){
+ if(!isOwnerSection(p.section)||p.section==="overview")return "";
+ if(p.section==="payments")return ownerPaymentQuery(p)||"?section=payments";
+ return "?section="+p.section;
+}
