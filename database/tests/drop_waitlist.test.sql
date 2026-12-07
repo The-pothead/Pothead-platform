@@ -19,8 +19,10 @@ end $$;
 reset role;
 -- An actual existing demo order fixture is preferred to fabricated payment state.
 do $$ declare d uuid:='41000000-0000-4000-8000-000000000001';s uuid;begin
+ -- Prior committed race fixture may contain a collected order; fill relative to actual booked count.
  select id into s from pothead_private.pickup_slots where drop_id=d order by starts_at limit 1;
- update pothead_private.drops set capacity_potatoes=1 where id=d;
+ insert into pothead_private.stock_movements(id,inventory_item_id,kind,quantity_base,purchase_cost_cents,note,actor_user_id) values(gen_random_uuid(),'20000000-0000-4000-8000-000000000002','purchase',1,50,'CI waitlist fixture','00000000-0000-4000-8000-000000000001');
+ update pothead_private.drops set capacity_potatoes=1+(select coalesce(sum(quantity_potatoes),0) from pothead_private.orders where drop_id=d and status<>'cancelled') where id=d;
  perform pothead_private.place_demo_order(d,s,gen_random_uuid(),'[{"menu_id":"classic","quantity":1,"quoted_price_cents":1000}]');
  if not pothead_private.waitlist_capacity_full(d,clock_timestamp()) then raise exception 'fixture not full';end if;
  perform set_config('pothead.wait_orders',(select count(*)::text from pothead_private.orders),true);
