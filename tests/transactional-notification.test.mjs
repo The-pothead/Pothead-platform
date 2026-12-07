@@ -267,3 +267,29 @@ test("recovery credentials are random, purpose separated, and omitted from HTTP 
  assert.equal(url.origin,"https://the-pothead-git-ph-011-application-foundation-v-and-l.vercel.app");
  assert.throws(()=>receiptRecoveryLink("bad"));assert.throws(()=>recoveryDigest(a.token,"other"));
 });
+
+import {RECOVERY_COOKIE,readRecoveryCookie,recoveryCookie} from "../lib/receipt-recovery.ts";
+import {receiptRecoveryRpc} from "../lib/commerce-transport.ts";
+test("recovery cookie is separate from checkout and only stored as host-only secure HTTP-only session",()=>{
+ const {token}=newRecoveryCredential("receipt");
+ const cookie=recoveryCookie(token);
+ assert.match(cookie,/^__Host-pothead-receipt=/);assert.match(cookie,/Max-Age=604800/);assert.match(cookie,/HttpOnly; Secure; SameSite=Lax/);assert.doesNotMatch(cookie,/Domain=/);
+ const req=new Request("https://example.invalid",{headers:{cookie:RECOVERY_COOKIE+"="+token}});
+ assert.equal(readRecoveryCookie(req),token);assert.equal(readGuestCookie(req),null);
+ assert.equal(readRecoveryCookie(new Request("https://example.invalid",{headers:{cookie:RECOVERY_COOKIE+"="+token+"; "+RECOVERY_COOKIE+"="+token}})),null);
+ assert.match(recoveryCookie(null),/Max-Age=0/);
+});
+test("receipt recovery transport sends only purpose-separated digests to fixed preview RPC",async()=>{
+ const challenge=newRecoveryCredential("challenge"),session=newRecoveryCredential("receipt"),calls=[];
+ const send=async(url,init)=>{calls.push({url,body:JSON.parse(init.body),cache:init.cache,redirect:init.redirect});return Response.json(true);};
+ const key="sb_secret_fixtureOnly_1234567890";
+ assert.equal(await receiptRecoveryRpc(key,"redeem",challenge.digest,session.digest,send),true);
+ assert.equal(await receiptRecoveryRpc(key,"read",session.digest,undefined,send),true);
+ assert.deepEqual(calls[0].body,{p_digest:challenge.digest,p_session_digest:session.digest});
+ assert.deepEqual(calls[1].body,{p_session_digest:session.digest});
+ assert.ok(calls[0].url.endsWith("/rpc/pothead_redeem_receipt_recovery"));assert.ok(calls[1].url.endsWith("/rpc/pothead_read_recovered_receipt"));
+ assert.ok(calls.every(c=>c.cache==="no-store"&&c.redirect==="error"));
+ await assert.rejects(()=>receiptRecoveryRpc("bad","read",session.digest,undefined,send));
+ await assert.rejects(()=>receiptRecoveryRpc(key,"redeem",challenge.digest,undefined,send));
+ assert.equal(calls.length,2);
+});
