@@ -1,9 +1,9 @@
 \set ON_ERROR_STOP on
 begin;
-do $ begin
+do $$ begin
  if (select notification_capture_enabled from pothead_private.commerce_control where singleton) then raise exception 'notification capture must default off';end if;
  if has_table_privilege('anon','pothead_private.notification_intents','SELECT') or has_table_privilege('authenticated','pothead_private.notification_intents','SELECT') or has_table_privilege('service_role','pothead_private.notification_intents','INSERT') or has_function_privilege('authenticated','pothead_private.capture_order_notification()','EXECUTE') then raise exception 'notification grants leaked';end if;
-end $;
+end $$;
 update pothead_private.commerce_control set notification_capture_enabled=true where singleton;
 do $$
 declare d uuid:='41000000-0000-4000-8000-000000000001';s uuid;k uuid:=gen_random_uuid();k2 uuid:=gen_random_uuid();p uuid:='20000000-0000-4000-8000-000000000002';q jsonb;facts jsonb;cart jsonb:='[{"menu_id":"classic","quantity":1,"quoted_price_cents":1000}]';r jsonb;
