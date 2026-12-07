@@ -131,3 +131,11 @@ export async function guestWaitlist(key:string,code:string,action:"status"|"join
  if(!r.ok){const allowed=["PH_WAITLIST_DISABLED","PH_WAITLIST_UNAVAILABLE","PH_INVALID_WAITLIST","PH_WAITLIST_LIMIT","PH_INVALID_PASS"];throw Error(allowed.includes(b?.message)?b.message:"PH_WAITLIST_UNAVAILABLE");}
  return b;
 }
+
+export async function guestPickupVehicle(key:string,code:string,action:"status"|"update",revision:number|null,vehicle:import("./checkout-contact.ts").PickupVehicle|null,send:typeof fetch=fetch){
+ if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key)||!/^[a-f0-9]{64}$/.test(code))throw Error("PH_PICKUP_UNAVAILABLE");
+ const r=await send(url+"/rest/v1/rpc/pothead_guest_pickup_vehicle",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_code:code,p_action:action,p_revision:revision,p_vehicle:vehicle}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+ const b=await r.json();
+ if(!r.ok){const allowed=["PH_PICKUP_UNAVAILABLE","PH_INVALID_PASS","PH_INVALID_VEHICLE","PH_VEHICLE_CONFLICT","PH_VEHICLE_LIMIT"];throw Error(allowed.includes(b?.message)?b.message:"PH_PICKUP_UNAVAILABLE");}
+ return b;
+}
