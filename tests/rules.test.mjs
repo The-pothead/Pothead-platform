@@ -260,3 +260,14 @@ test("PH-050F refund form retains cancellation and review constraints",()=>{
  assert.deepEqual(filterPaidOrders(rows,"blocked","FIXTURE-b").map(x=>x.order_id),["fixture-B"]);
  assert.deepEqual(filterPaidOrders(rows,"all","fixture-c").map(x=>x.order_id),["fixture-C"]);
 });
+
+import {reconcileBag} from "../lib/order-presentation.ts";
+test("PH-050I catalog refresh preserves valid bag, never silently adopts a changed quote",()=>{
+ const before={remaining:4,items:[{id:"a",price_cents:1400,remaining:3},{id:"b",price_cents:1500,remaining:3}],slots:[{id:"s",remaining:4}]};
+ assert.deepEqual(reconcileBag(before,before,{a:2,b:1},"s"),{qty:{a:2,b:1},slot:"s",changed:false});
+ const changed={...before,items:[{...before.items[0],price_cents:1600},before.items[1]]};
+ assert.deepEqual(reconcileBag(before,changed,{a:2,b:1},"s"),{qty:{b:1},slot:"s",changed:true});
+ const limited={...before,remaining:2,slots:[{id:"s",remaining:1},{id:"t",remaining:2}]};
+ assert.deepEqual(reconcileBag(before,limited,{a:2,b:1},"s"),{qty:{a:2},slot:"",changed:true});
+ assert.deepEqual(reconcileBag(before,{...before,remaining:0},{a:1},"s"),{qty:{},slot:"",changed:true});
+});
