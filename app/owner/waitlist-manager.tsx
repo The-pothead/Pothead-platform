@@ -1,0 +1,8 @@
+"use client";
+import {useState} from "react";
+type Counts={total:number;waiting:number;withdrawn:number;expired:number};
+export default function WaitlistManager({drops}:{drops:{id:string;label:string}[]}){
+ const [drop,setDrop]=useState(""),[counts,setCounts]=useState<Counts|null>(null),[busy,setBusy]=useState(false),[msg,setMsg]=useState("");
+ async function load(){if(!drop||busy)return;setBusy(true);setCounts(null);setMsg("");try{const r=await fetch("/api/owner/demo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"waitlist",drop})});const b=await r.json();if(!r.ok||!b.ok||!["total","waiting","withdrawn","expired"].every(k=>Number.isSafeInteger(b.result?.[k])))throw Error();setCounts(b.result);}catch{setMsg("Waitlist report unavailable.");}finally{setBusy(false);}}
+ return <section className="owner-card"><h2>Drop waitlist</h2><p className="muted">Interest only. These entries do not reserve stock, create orders or promise pickup. No availability emails are sent in preview.</p><label>Drop<select disabled={busy} value={drop} onChange={e=>{setDrop(e.target.value);setCounts(null);setMsg("");}}><option value="">Choose a drop</option>{drops.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label><button disabled={busy||!drop} onClick={load}>Load waitlist counts</button>{counts&&<div className="owner-metrics">{([["Waiting",counts.waiting],["Withdrawn",counts.withdrawn],["Expired",counts.expired],["Total",counts.total]] as const).map(([label,value])=><article key={label} className="owner-metric"><p>{label}</p><strong>{value}</strong></article>)}</div>}<p role="status">{msg}</p></section>;
+}
