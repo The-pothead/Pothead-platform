@@ -64,7 +64,7 @@ export async function edgeCommerce(req:Request,env:Env,send:typeof fetch=fetch,n
      else stripeDiagnostic=r.status===401?"key_rejected":r.status===403?"permission_denied":"stripe_http_error";
     }catch{stripeDiagnostic="network_or_runtime_error";}
    }
-   return reply({ok:true,stripeAccountVerified,stripeDiagnostic,stripeHttpStatus,databaseVerified:await verifySandboxDatabase(c.key,send),signingSecretConfigured:!!c.signingSecret,resendTestKeyConfigured:/^re_[A-Za-z0-9_-]{10,200}$/.test(env.POTHEAD_RESEND_TEST_API_KEY??"")});
+   return reply({ok:true,stripeAccountVerified,stripeDiagnostic,stripeHttpStatus,databaseVerified:await verifySandboxDatabase(c.key,send),signingSecretConfigured:!!c.signingSecret,resendTestKeyConfigured:/^re_[A-Za-z0-9_-]{10,200}$/.test(env.POTHEAD_RESEND_TEST_API_KEY??""),resendTestKeyDiagnostic:env.POTHEAD_RESEND_TEST_API_KEY===undefined?"missing":env.POTHEAD_RESEND_TEST_API_KEY.length===0?"empty":/^re_[A-Za-z0-9_-]{10,200}$/.test(env.POTHEAD_RESEND_TEST_API_KEY)?"format_valid":env.POTHEAD_RESEND_TEST_API_KEY.trim()!==env.POTHEAD_RESEND_TEST_API_KEY?"surrounding_whitespace":"invalid_format"});
   }
   if(!c.stripe||!c.signingSecret)return reply({ok:false},503);
   const discovery=unknownCreationStore(c.key,send),candidate=await discovery.next();
