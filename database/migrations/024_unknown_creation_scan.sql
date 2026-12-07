@@ -23,13 +23,13 @@ declare j pothead_private.payment_jobs%rowtype;h pothead_private.payment_holds%r
 begin
  if not exists(select 1 from pothead_private.preview_gate where enabled) or not exists(select 1 from pothead_private.commerce_control where singleton and worker_enabled and edge_scheduler_enabled) then raise exception 'PH_COMMERCE_WORKER_DISABLED';end if;
  if p_action='next' and p_job is null and p_scan is null then
-  select jsonb_build_object('jobId',j.id,'holdId',h.id,'windowStart',greatest(0,h.created_epoch-60),'windowEnd',h.expires_epoch+60) into v
-  from pothead_private.payment_jobs j join pothead_private.payment_holds h on h.id=j.hold_id
-  where j.kind='unknown_create' and j.state='review' and j.result_code='uncertain_session_creation'
-    and h.state='held' and h.phase='creating' and h.session_id is null and h.expires_epoch+300<=extract(epoch from clock_timestamp())
-    and not exists(select 1 from pothead_private.unknown_creation_scans s where s.job_id=j.id)
-    and not exists(select 1 from pothead_private.payment_jobs other where other.hold_id=h.id and other.state in ('queued','running'))
-  order by h.expires_epoch,j.id limit 1;
+  select jsonb_build_object('jobId',pj.id,'holdId',ph.id,'windowStart',greatest(0,ph.created_epoch-60),'windowEnd',ph.expires_epoch+60) into v
+  from pothead_private.payment_jobs pj join pothead_private.payment_holds ph on ph.id=pj.hold_id
+  where pj.kind='unknown_create' and pj.state='review' and pj.result_code='uncertain_session_creation'
+    and ph.state='held' and ph.phase='creating' and ph.session_id is null and ph.expires_epoch+300<=extract(epoch from clock_timestamp())
+    and not exists(select 1 from pothead_private.unknown_creation_scans s where s.job_id=pj.id)
+    and not exists(select 1 from pothead_private.payment_jobs other where other.hold_id=ph.id and other.state in ('queued','running'))
+  order by ph.expires_epoch,pj.id limit 1;
   return v;
  end if;
  if p_action is distinct from 'record' or p_job is null or length(p_job)>160 or p_scan is null or jsonb_typeof(p_scan)<>'object' or pg_column_size(p_scan)>2048 or not(p_scan ?& array['windowStart','windowEnd','pages','scanned','matches','complete','sessionId']) or (select count(*) from jsonb_object_keys(p_scan))<>7 then raise exception 'PH_INVALID_WORKER_REQUEST';end if;
