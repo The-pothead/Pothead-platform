@@ -32,7 +32,7 @@ export default function PaidGuest({orderView=false}:{orderView?:boolean}){
   try{
    let legacy:string|null=null;try{legacy=sessionStorage.getItem(storage);}catch{/* optional legacy migration */}
    const r=await fetch("/api/guest/session",{method:"POST",headers:{"Content-Type":"application/json","X-Pothead-Session":tag.current},body:JSON.stringify({action,...(legacy&&/^[a-f0-9]{64}$/.test(legacy)?{legacy}:{})})});
-   const b=await r.json();if(!r.ok||!b.ok)throw Error(b.code??"PH_GUEST_CHECKOUT_UNAVAILABLE");
+   const b=await r.json();if(typeof b.sessionTag==="string"&&/^[a-f0-9]{64}$/.test(b.sessionTag))tag.current=b.sessionTag;if(!r.ok||!b.ok)throw Error(b.code??"PH_GUEST_CHECKOUT_UNAVAILABLE");
    if(!b.result){setLoaded(false);return;}
    if(typeof b.sessionTag!=="string"||!/^[a-f0-9]{64}$/.test(b.sessionTag))throw Error("PH_GUEST_CHECKOUT_UNAVAILABLE");tag.current=b.sessionTag;
    if(action==="new")resetView();
