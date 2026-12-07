@@ -59,7 +59,7 @@ do $$ declare d uuid:='41000000-0000-4000-8000-000000000001';o uuid;r jsonb;begi
  perform pothead_private.transition_demo_order(o,'cancelled');
  if not pothead_private.waitlist_can_order(d,clock_timestamp()) then raise exception 'cancelled inventory not available';end if;
  -- Stock unavailable despite an open capacity slot.
- insert into pothead_private.stock_movements(id,inventory_item_id,kind,quantity_base,note,actor_user_id) values(gen_random_uuid(),'20000000-0000-4000-8000-000000000002','waste',1,'CI waitlist stock check','00000000-0000-4000-8000-000000000001');
+ insert into pothead_private.stock_movements(id,inventory_item_id,kind,quantity_base,note,actor_user_id) values(gen_random_uuid(),'20000000-0000-4000-8000-000000000002','waste',-1,'CI waitlist stock check','00000000-0000-4000-8000-000000000001');
  if pothead_private.waitlist_can_order(d,clock_timestamp()) then raise exception 'missing packaging ignored';end if;
  if public.pothead_waitlist_rehearsal_tick()->>'rendered'<>'0' then raise exception 'stock shortage alerted';end if;
  insert into pothead_private.stock_movements(id,inventory_item_id,kind,quantity_base,purchase_cost_cents,note,actor_user_id) values(gen_random_uuid(),'20000000-0000-4000-8000-000000000002','purchase',1,50,'CI waitlist restore','00000000-0000-4000-8000-000000000001');
