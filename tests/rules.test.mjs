@@ -204,3 +204,13 @@ test("owner navigation preserves known sections after sign in without accepting 
  assert.equal(ownerWorkspaceQuery({section:"payments",drop:"invalid"}),"?section=payments");
  for(const section of ["overview","https://evil.test","//evil.test","orders&state=denied",null])assert.equal(ownerWorkspaceQuery({section}),"");
 });
+
+import {availableBagLimit} from "../lib/order-presentation.ts";
+test("PH-050G bag must fit a single available pickup interval and available menu items",()=>{
+ const drop=(remaining,items,slots)=>({remaining,items:items.map(remaining=>({remaining})),slots:slots.map(remaining=>({remaining}))});
+ assert.equal(availableBagLimit(drop(20,[10,10],[2,3])),3);
+ assert.equal(availableBagLimit(drop(20,[1,1],[10])),2);
+ assert.equal(availableBagLimit(drop(1,[10],[10])),1);
+ assert.equal(availableBagLimit(drop(20,[10],[20])),4);
+ for(const d of [drop(0,[10],[10]),drop(20,[0],[10]),drop(20,[10],[0,0]),drop(20,[10],[]),drop(20,[],[10]),drop(NaN,[10],[10]),drop(20,[10],[-2,1.5])])assert.equal(availableBagLimit(d),0);
+});
