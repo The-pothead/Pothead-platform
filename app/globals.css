@@ -66,3 +66,45 @@
 @media print{.kitchen-prep-view,.kitchen-queue-view{display:block!important}.kitchen-order-reference{display:none!important}}
 
 .kitchen-print-reference{display:none}@media print{.kitchen-print-reference{display:block;overflow-wrap:anywhere;font-size:11px}}
+
+/* PH-050G — owner workspace accessibility and responsive consistency. */
+.owner-skip{position:fixed;top:10px;left:10px;z-index:100;transform:translateY(-150%);background:#f1c66b;color:#161612;font-weight:800;padding:12px 16px;border-radius:8px}
+.owner-skip:focus{transform:translateY(0)}
+.owner-app :is(button,a,input,select,textarea,summary):focus-visible,.owner-app #owner-heading:focus-visible{outline:3px solid var(--owner-accent);outline-offset:3px}
+.owner-app #owner-heading{scroll-margin-top:18px}
+.owner-app :is(.owner-card,.owner-metric,.item,.checkout,.notice,.owner-topbar)>*{min-width:0}
+.owner-app :is(.owner-card,.owner-metric,.item,.checkout,.notice,.owner-topbar) :is(h1,h2,h3,h4,p,small,summary){overflow-wrap:anywhere}
+.owner-panel :is(.checkout,.item,.owner-card,.notice) button{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.owner-panel summary{cursor:pointer;min-height:44px;padding:10px 0;line-height:1.5}
+.owner-panel details>summary{color:#e6decc;font-weight:700}
+.owner-panel details[open]>summary{margin-bottom:8px}
+.owner-panel .owner-metric-action .owner-metric-label{display:block;font-size:12px;color:var(--owner-muted);margin:0 0 12px;line-height:1.4}
+.owner-panel .owner-metric strong,.owner-overview-finance strong{overflow-wrap:anywhere}
+.owner-panel .owner-metrics{margin:14px 0}
+.owner-panel .item button{align-self:flex-start}
+.owner-panel .item .cta{align-self:stretch}
+.owner-panel .kitchen-table{max-width:100%;overscroll-behavior-x:contain}
+.owner-panel .notice a{text-decoration:underline;text-underline-offset:3px}
+.owner-panel .checkout input[type=checkbox]{width:20px;height:20px;min-height:20px;flex:none;accent-color:var(--owner-accent)}
+@media screen and (max-width:700px){
+ .owner-app .owner-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .owner-app .owner-mobile-quick button{min-height:52px}
+ .owner-app .owner-side-footer .owner-secondary{min-height:44px}
+ .owner-app .owner-panel .menu:not(.kitchen-counts){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .owner-app .owner-panel .item button{min-height:44px}
+ .owner-app .owner-panel .item .cta{margin:8px 0}
+}
+@media screen and (max-width:480px){
+ .owner-app .owner-topbar{flex-direction:column;align-items:stretch}
+ .owner-app .owner-top-actions{max-width:none;align-items:flex-start}
+ .owner-app .owner-top-actions button{min-height:44px;font-size:13px;width:100%}
+ .owner-app .owner-top-actions small{font-size:12px}
+ .owner-app .owner-panel .menu:not(.kitchen-counts){grid-template-columns:minmax(0,1fr)}
+ .owner-app .owner-brand{flex-wrap:wrap}
+ .owner-app .owner-side-footer{flex-wrap:wrap}
+ .owner-app .kitchen-scope{grid-template-columns:minmax(0,1fr)}
+ .owner-app .owner-panel .checkout{padding:12px}
+ .owner-app .owner-panel .owner-metric-action .owner-metric-label{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.owner-app *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+@media print{.owner-skip{display:none!important}}
