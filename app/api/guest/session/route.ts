@@ -2,7 +2,7 @@ import {randomBytes} from "node:crypto";
 import {previewAuth} from "../../../../lib/preview-api";
 import {sameOrigin} from "../../../../lib/owner-auth";
 import {boundedRaw,canonicalCommerceRequest,supervisedCommerceConfig,paidGuestWorker,issueBrowserCheckout} from "../../../../lib/commerce-transport";
-import {readGuestCookie,validGuestCode,guestCookie} from "../../../../lib/browser-checkout";
+import {readGuestCookie,validGuestCode,guestCookie,sessionTag} from "../../../../lib/browser-checkout";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const reply=(b:unknown,status=200,code?:string)=>Response.json(b,{status,headers:{"Cache-Control":"no-store",...(code?{"Set-Cookie":guestCookie(code)}:{})}});
@@ -26,7 +26,7 @@ export async function POST(req:Request){
   }
   if(!code)return reply({ok:true,result:null});
   const result=await paidGuestWorker(c.key,code,"catalog");
-  return reply({ok:true,result},200,code);
+  return reply({ok:true,result,sessionTag:sessionTag(code)},200,code);
  }catch(e){
   const allowed=["PH_INVALID_PASS","PH_CHECKOUT_DISABLED","PH_PASS_LIMIT","PH_EXISTING_ORDER","PH_EXISTING_SESSION"];
   return reply({ok:false,code:e instanceof Error&&allowed.includes(e.message)?e.message:"PH_GUEST_CHECKOUT_UNAVAILABLE"},409,issued);
