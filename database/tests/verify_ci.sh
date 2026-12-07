@@ -133,5 +133,8 @@ psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/checkout_contacts.t
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/034_notification_test_outbox.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/notification_test_outbox.test.sql
 
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/035_notification_scheduler_gate.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/notification_scheduler_gate.test.sql
+
 # Persistent final race fixtures must run after every rollback-only suite.
 bash database/tests/commerce_race_ci.sh
