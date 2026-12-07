@@ -271,3 +271,17 @@ test("PH-050I catalog refresh preserves valid bag, never silently adopts a chang
  assert.deepEqual(reconcileBag(before,limited,{a:2,b:1},"s"),{qty:{a:2},slot:"",changed:true});
  assert.deepEqual(reconcileBag(before,{...before,remaining:0},{a:1},"s"),{qty:{},slot:"",changed:true});
 });
+
+import {parseBagDraft,restoreBagDraft} from "../lib/order-presentation.ts";
+test("PH-050L bag drafts are bounded, non-personal and revalidated on restoration",()=>{
+ const drop="11111111-1111-4111-8111-111111111111",item="22222222-2222-4222-8222-222222222222",slot="33333333-3333-4333-8333-333333333333",now=10000000;
+ const draft={drop,slot,step:"details",savedAt:now,lines:[{id:item,quantity:2,price_cents:1400}]};
+ const raw=JSON.stringify(draft);
+ assert.deepEqual(parseBagDraft(raw,now),draft);
+ for(const invalid of [{...draft,savedAt:now-7200001},{...draft,savedAt:now+1},{...draft,email:"test@example.invalid"},{...draft,lines:[{...draft.lines[0],quantity:5}]},{...draft,lines:[draft.lines[0],draft.lines[0]]},{...draft,lines:[{...draft.lines[0],price_cents:-1}]}])assert.equal(parseBagDraft(JSON.stringify(invalid),now),null);
+ assert.equal(parseBagDraft("not json",now),null);
+ const catalog={remaining:4,items:[{id:item,price_cents:1400,remaining:4}],slots:[{id:slot,remaining:4}]};
+ assert.deepEqual(restoreBagDraft(draft,catalog),{qty:{[item]:2},slot,changed:false,step:"details"});
+ assert.deepEqual(restoreBagDraft(draft,{...catalog,items:[{...catalog.items[0],price_cents:1500}]}),{qty:{},slot:"",changed:true,step:"bag"});
+ assert.deepEqual(restoreBagDraft(draft,{...catalog,slots:[{id:slot,remaining:1}]}),{qty:{[item]:1},slot,changed:true,step:"bag"});
+});
