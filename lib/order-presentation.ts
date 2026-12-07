@@ -20,3 +20,9 @@ export function pickupWindow(starts:string,ends:string){
  const time=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",hour:"numeric",minute:"2-digit",timeZoneName:"short"});
  return {day:day.format(a),time:day.format(a)===day.format(b)?time.format(a)+" – "+time.format(b):day.format(a)+" "+time.format(a)+" – "+day.format(b)+" "+time.format(b)};
 }
+
+// Presentation-only limit from the last catalog snapshot. Reservation remains server-authoritative.
+export function availableBagLimit(drop:{remaining:number;items:readonly {remaining:number}[];slots:readonly {remaining:number}[]}){
+ const capacity=(n:number)=>Number.isSafeInteger(n)&&n>0?Math.min(n,4):0;
+ return Math.min(4,capacity(drop.remaining),drop.slots.reduce((max,s)=>Math.max(max,capacity(s.remaining)),0),drop.items.reduce((sum,i)=>Math.min(4,sum+capacity(i.remaining)),0));
+}
