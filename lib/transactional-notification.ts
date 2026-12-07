@@ -7,7 +7,7 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const money=(n:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n/100);
 const time=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"});
 const cents=(x:number)=>Number.isSafeInteger(x)&&x>0&&x<=4000000;
-function safeLine(s:string,max:number){if(typeof s!=="string"||!s.trim()||s.length>max||/[\x00-\x1f\x7f-\x9f\u2028\u2029]/.test(s))throw Error("PH_NOTIFICATION_INVALID_QUOTE");return s.trim();}
+function safeLine(s:string,max:number){if(typeof s!=="string"||!s.trim()||s.length>max||[...s].some(c=>{const n=c.charCodeAt(0);return n<32||(n>=127&&n<=159)||n===8232||n===8233;}))throw Error("PH_NOTIFICATION_INVALID_QUOTE");return s.trim();}
 export function renderNotification(q:NotificationQuote,now:number){
  if(!uuid.test(q.orderId)||!cents(q.grossCents)||!Number.isFinite(now)||!["confirmed","preparing","ready","collected","cancelled"].includes(q.orderStatus)||!Array.isArray(q.items)||q.items.length<1||q.items.length>4)throw Error("PH_NOTIFICATION_INVALID_QUOTE");
  const starts=Date.parse(q.pickupStartsAt),ends=Date.parse(q.pickupEndsAt);
