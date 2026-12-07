@@ -180,3 +180,17 @@
 .ph-history-body{border-top:1px solid var(--ph-line);margin-top:12px;padding-top:8px}
 .ph-history-body p{display:flex;justify-content:space-between;gap:10px;align-items:start;font-size:14px}
 .ph-history-body strong{white-space:nowrap}
+
+/* PH-050G: readable checkout fields and consent controls. */
+.ph-contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;min-width:0}
+.ph-contact-grid .ph-contact-wide{grid-column:1/-1}
+.storefront-shell .ph-contact-grid label{min-width:0;margin:8px 0;gap:6px}
+.storefront-shell .ph-contact-grid input{width:100%;min-width:0;font-size:16px}
+.storefront-shell .ph-contact-grid input[aria-invalid=true]{border-color:#ff9b9e}
+.ph-field-error{color:#ffb4b6;font-size:13px;font-weight:500;line-height:1.4}
+.ph-consent-fields{min-width:0;border:1px solid var(--ph-line);border-radius:10px;padding:12px;margin:20px 0 12px}
+.ph-consent-fields legend{padding:0 6px;font-weight:700}
+.storefront-shell .ph-consent-fields label{display:flex;flex-direction:row;align-items:flex-start;gap:12px;min-height:44px;cursor:pointer;margin:8px 0;padding:6px 0;line-height:1.45}
+.storefront-shell .ph-consent-fields input[type=checkbox]{width:20px;height:20px;min-height:0;flex:0 0 20px;margin:2px 0 0;accent-color:var(--ph-yellow)}
+.ph-consent-fields span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px){.ph-contact-grid{grid-template-columns:minmax(0,1fr)}.ph-contact-form.checkout{padding:14px;margin:16px 0}.ph-order-has-bag{padding-bottom:calc(120px + env(safe-area-inset-bottom))}}
