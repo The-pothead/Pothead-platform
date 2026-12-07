@@ -266,3 +266,9 @@
 .storefront-shell .ph-bag .ph-bag-next{white-space:normal}
 .storefront-shell .ph-contact-form input,.storefront-shell #pickup-choice{scroll-margin-top:24px;scroll-margin-bottom:155px}
 @media(max-width:800px){.ph-order-has-bag .ph-inline-checkout{display:none}.ph-bag .ph-bag-next{min-height:48px}}
+
+/* PH-050J — keep pickup status and details visually connected. */
+.ph-tracking-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
+.ph-tracking-meta>span{font-size:12px;color:var(--ph-muted);line-height:1.5}
+.ph-order-summary>.checkout{margin:12px 0 20px}
+@media(max-width:480px){.ph-tracking-meta{align-items:stretch;flex-direction:column}.ph-tracking-meta .ph-status-refresh{width:100%}}
