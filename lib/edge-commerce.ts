@@ -1,5 +1,6 @@
 // Shared server-only Supabase Edge ingress. Stripe signatures and a separate
 // scheduler capability are the only entry points; no owner or guest data API.
+import {runSmsRehearsal,smsRehearsalStore} from "./sms-rehearsal.ts";
 import {runNotificationRehearsal,notificationRehearsalStore} from "./notification-rehearsal.ts";
 import {runNotificationTestSend,notificationTestSendStore} from "./notification-test-send.ts";
 import {runExternalAudit,externalAuditStore} from "./external-audit-worker.ts";
@@ -70,7 +71,7 @@ export async function edgeCommerce(req:Request,env:Env,send:typeof fetch=fetch,n
   const discovery=unknownCreationStore(c.key,send),candidate=await discovery.next();
   const work=await authorized("work",digest),auditEnabled=await authorized("audit",digest);
   // Notification faults cannot abort payment reconciliation or acknowledge an email as sent.
-  const notifications=async()=>{
+  const emailNotifications=async()=>{
    try{
     const rehearsal=await authorized("notification_rehearsal",digest),reminders=await authorized("notification_reminders",digest),testSend=await authorized("notification_test_send",digest);
     let reminderCount:number|null=null;
@@ -83,6 +84,12 @@ export async function edgeCommerce(req:Request,env:Env,send:typeof fetch=fetch,n
     const testResult=testSend?(/^re_[A-Za-z0-9_-]{10,200}$/.test(key)?await runNotificationTestSend(key,notificationTestSendStore(c.key,send),send):{state:"missing_key"}):null;
     return {reminderCount,rehearsal:rehearsalResult,testSend:testResult};
    }catch{return {state:"review"};}
+  };
+  const notifications=async()=>{
+   const email=await emailNotifications();
+   let smsRehearsal:Awaited<ReturnType<typeof runSmsRehearsal>>|{state:string}|null=null;
+   try{if(await authorized("sms_rehearsal",digest))smsRehearsal=await runSmsRehearsal(smsRehearsalStore(c.key,send),()=>now()*1000);}catch{smsRehearsal={state:"review"};}
+   return {...email,smsRehearsal};
   };
   if(!work&&!candidate&&!auditEnabled)return reply({ok:true,idle:true,notifications:await notifications()});
   if(!await verifySandboxAccount(c.stripe,send))return reply({ok:false},503);
