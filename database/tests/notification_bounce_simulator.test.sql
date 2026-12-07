@@ -88,12 +88,12 @@ begin
  r:=public.pothead_preview_notifications(d,0);
  if not exists(select 1 from jsonb_array_elements(r->'rows') x where x->>'id'=i::text and x->>'delivery'='accepted') then raise exception 'acceptance treated as delivered';end if;
  update pothead_private.commerce_control set notification_webhook_enabled=true where singleton;
- if public.pothead_record_notification_provider_event(evt,p,'email.delivered',stamp)<>'recorded' or public.pothead_record_notification_provider_event(evt,p,'email.delivered',stamp)<>'duplicate' then raise exception 'event replay not idempotent';end if;
- begin perform public.pothead_record_notification_provider_event(evt,p,'email.bounced',stamp);raise exception 'conflicting replay accepted';exception when raise_exception then if sqlerrm<>'PH_PROVIDER_EVENT_CONFLICT' then raise;end if;end;
+ if public.pothead_record_notification_provider_event(evt,p,'email.bounced',stamp)<>'recorded' or public.pothead_record_notification_provider_event(evt,p,'email.bounced',stamp)<>'duplicate' then raise exception 'bounce replay not idempotent';end if;
+ begin perform public.pothead_record_notification_provider_event(evt,p,'email.delivered',stamp);raise exception 'conflicting replay accepted';exception when raise_exception then if sqlerrm<>'PH_PROVIDER_EVENT_CONFLICT' then raise;end if;end;
  perform public.pothead_record_notification_provider_event(evt||'_sent',p,'email.sent',stamp-interval '1 minute');
  r:=public.pothead_preview_notifications(d,0);
- if not exists(select 1 from jsonb_array_elements(r->'rows') x where x->>'id'=i::text and x->>'delivery'='delivered' and not(x?'payload') and not(x?'email')) then raise exception 'delivery projection regressed or leaked data';end if;
- perform public.pothead_record_notification_provider_event(evt||'_bounce',p,'email.bounced',stamp);
+ if not exists(select 1 from jsonb_array_elements(r->'rows') x where x->>'id'=i::text and x->>'delivery'='failed' and not(x?'payload') and not(x?'email')) then raise exception 'bounce not reported failed or leaked data';end if;
+ perform public.pothead_record_notification_provider_event(evt||'_delivered',p,'email.delivered',stamp);
  r:=public.pothead_preview_notifications(d,0);
  if not exists(select 1 from jsonb_array_elements(r->'rows') x where x->>'id'=i::text and x->>'delivery'='review') then raise exception 'contradictory terminal events not flagged';end if;
  if (select count(*) from pothead_private.notification_provider_events where provider_id=p)<>3 or (select count(*) from pothead_private.notification_test_outbox where state='accepted')<>1 then raise exception 'provider event mutated send state';end if;
