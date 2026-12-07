@@ -89,3 +89,24 @@ test("PH-034C authorized idle scheduler processes one audit without payment/refu
  assert.deepEqual((await r.json()).audit,{processed:1,decision:"matched"});
  assert.equal(claimed,1);assert.equal(finished,1);
 });
+
+import {preflightRefund} from "../lib/external-commerce-audit.ts";
+const current={requestId:"00000000-0000-4000-8000-000000000002",orderId:"00000000-0000-4000-8000-000000000003",paymentIntent:pi,amountCents:200,currency:"usd",cancelOrder:false,state:"submitting",refundId:null,firstSubmitEpoch:100};
+const lost={...fact,id:"re_Lost",amount:200,metadata:{refund_request_id:current.requestId,environment:"pothead-test"}};
+test("PH-034D preflight allows only a complete matched snapshot and sufficient remainder",async()=>{
+ assert.deepEqual(await preflightRefund(config,current,quote,fake()),{decision:"submit"});
+ assert.deepEqual(await preflightRefund(config,{...current,amountCents:801},quote,fake()),{decision:"review"});
+ assert.deepEqual(await preflightRefund(config,current,quote,fake({refunds:[fact,external]})),{decision:"review"});
+ assert.deepEqual(await preflightRefund(config,current,quote,fake({disputes:[dispute]})),{decision:"review"});
+ assert.deepEqual(await preflightRefund(config,current,quote,fake({refunds:[]})),{decision:"review"});
+ await assert.rejects(preflightRefund(config,current,quote,fake({account:"acct_Wrong"})),/SANDBOX_REQUIRED/);
+});
+test("PH-034D lost submission is retrieved, never another POST; ambiguous matches require review",async()=>{
+ assert.deepEqual(await preflightRefund(config,current,quote,fake({refunds:[fact,lost]})),{decision:"recover",refundId:lost.id});
+ for(const patch of [{amount:201},{metadata:{...lost.metadata,environment:"wrong"}}]){
+  assert.deepEqual(await preflightRefund(config,current,quote,fake({refunds:[fact,{...lost,...patch}]})),{decision:"review"});
+ }
+ assert.deepEqual(await preflightRefund(config,current,quote,fake({refunds:[fact,lost,{...lost,id:"re_Other"}]})),{decision:"review"});
+ assert.deepEqual(await preflightRefund(config,current,quote,fake({refunds:[fact,lost,external]})),{decision:"review"});
+ await assert.rejects(preflightRefund(config,current,quote,fake({pages:cursor=>({object:"list",has_more:true,data:[{...fact,id:cursor?cursor+"X":"re_A"}]})})),/INCOMPLETE/);
+});
