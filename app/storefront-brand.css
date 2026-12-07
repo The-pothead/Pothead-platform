@@ -260,3 +260,9 @@
  .owner-sunset{flex-basis:24px;width:24px}
  .owner-app .owner-brand-label{font-size:8px;padding:4px}
 }
+
+/* PH-050I — one mobile continuation action, always points forward. */
+.ph-bag-next{line-height:1.3}
+.storefront-shell .ph-bag .ph-bag-next{white-space:normal}
+.storefront-shell .ph-contact-form input,.storefront-shell #pickup-choice{scroll-margin-top:24px;scroll-margin-bottom:155px}
+@media(max-width:800px){.ph-order-has-bag .ph-inline-checkout{display:none}.ph-bag .ph-bag-next{min-height:48px}}
