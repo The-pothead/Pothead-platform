@@ -1,5 +1,7 @@
 // Shared server-only Supabase Edge ingress. Stripe signatures and a separate
 // scheduler capability are the only entry points; no owner or guest data API.
+import {runNotificationRehearsal,notificationRehearsalStore} from "./notification-rehearsal.ts";
+import {runNotificationTestSend,notificationTestSendStore} from "./notification-test-send.ts";
 import {runExternalAudit,externalAuditStore} from "./external-audit-worker.ts";
 import {preflightRefund} from "./external-commerce-audit.ts";
 import {createHash} from "node:crypto";
@@ -62,18 +64,33 @@ export async function edgeCommerce(req:Request,env:Env,send:typeof fetch=fetch,n
      else stripeDiagnostic=r.status===401?"key_rejected":r.status===403?"permission_denied":"stripe_http_error";
     }catch{stripeDiagnostic="network_or_runtime_error";}
    }
-   return reply({ok:true,stripeAccountVerified,stripeDiagnostic,stripeHttpStatus,databaseVerified:await verifySandboxDatabase(c.key,send),signingSecretConfigured:!!c.signingSecret});
+   return reply({ok:true,stripeAccountVerified,stripeDiagnostic,stripeHttpStatus,databaseVerified:await verifySandboxDatabase(c.key,send),signingSecretConfigured:!!c.signingSecret,resendTestKeyConfigured:/^re_[A-Za-z0-9_-]{10,200}$/.test(env.POTHEAD_RESEND_TEST_API_KEY??"")});
   }
   if(!c.stripe||!c.signingSecret)return reply({ok:false},503);
   const discovery=unknownCreationStore(c.key,send),candidate=await discovery.next();
   const work=await authorized("work",digest),auditEnabled=await authorized("audit",digest);
-  if(!work&&!candidate&&!auditEnabled)return reply({ok:true,idle:true});
+  // Notification faults cannot abort payment reconciliation or acknowledge an email as sent.
+  const notifications=async()=>{
+   try{
+    const rehearsal=await authorized("notification_rehearsal",digest),reminders=await authorized("notification_reminders",digest),testSend=await authorized("notification_test_send",digest);
+    let reminderCount:number|null=null;
+    if(reminders){
+     const r=await send(url+"/rest/v1/rpc/pothead_notification_reminder_tick",{method:"POST",headers:{apikey:c.key,"Content-Type":"application/json",Accept:"application/json"},body:"{}",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(7000)});
+     if(!r.ok)throw Error("PH_NOTIFICATION_REMINDER_UNAVAILABLE");reminderCount=await r.json();
+    }
+    const rehearsalResult=rehearsal?await runNotificationRehearsal(notificationRehearsalStore(c.key,send),()=>now()*1000):null;
+    const key=env.POTHEAD_RESEND_TEST_API_KEY??"";
+    const testResult=testSend?(/^re_[A-Za-z0-9_-]{10,200}$/.test(key)?await runNotificationTestSend(key,notificationTestSendStore(c.key,send),send):{state:"missing_key"}):null;
+    return {reminderCount,rehearsal:rehearsalResult,testSend:testResult};
+   }catch{return {state:"review"};}
+  };
+  if(!work&&!candidate&&!auditEnabled)return reply({ok:true,idle:true,notifications:await notifications()});
   if(!await verifySandboxAccount(c.stripe,send))return reply({ok:false},503);
   let discoveryResult:string|null=null;
   // One bounded scan per tick, separate from normal leased worker processing.
   if(candidate){try{const r=await discovery.record(candidate.jobId,await discoverUnknownSession(c.stripe,candidate,send));discoveryResult=r.outcome;}catch{discoveryResult="retryable_failure";}}
   const refundEnabled=await authorized("refund",digest);
   const results=await Promise.allSettled([work?payments():Promise.resolve({scheduled:0,completed:0,reviews:0,failed:0}),work&&refundEnabled?runRefundBatch(c.stripe,refundStore(c.key,send),now,(s,q,t)=>submitTestRefund(s,q,t,send),(s,q,id)=>retrieveTestRefund(s,q,id,send),(s,q,a)=>preflightRefund(s,q,a,send)):Promise.resolve({processed:0,state:"disabled"}),auditEnabled?runExternalAudit(c.stripe,externalAuditStore(c.key,send),send):Promise.resolve({processed:0,decision:"disabled"})]);
-  return reply({ok:results.every(r=>r.status==="fulfilled"),discovery:discoveryResult,audit:results[2].status==="fulfilled"?results[2].value:null,payments:results[0].status==="fulfilled"?results[0].value:null,refunds:results[1].status==="fulfilled"?results[1].value:null},results.every(r=>r.status==="fulfilled")?200:503);
+  return reply({ok:results.every(r=>r.status==="fulfilled"),discovery:discoveryResult,audit:results[2].status==="fulfilled"?results[2].value:null,payments:results[0].status==="fulfilled"?results[0].value:null,refunds:results[1].status==="fulfilled"?results[1].value:null,notifications:await notifications()},results.every(r=>r.status==="fulfilled")?200:503);
  }catch{return reply({ok:false},503);}
 }
