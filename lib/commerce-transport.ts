@@ -154,3 +154,12 @@ export async function browserOrderHistory(key:string,code:string,send:typeof fet
  if(!Array.isArray(b?.receipts)||b.receipts.length>20)throw Error("PH_HISTORY_UNAVAILABLE");
  return {receipts:b.receipts};
 }
+
+export async function receiptRecoveryRpc(key:string,action:"redeem"|"read",digest:string,sessionDigest?:string,send:typeof fetch=fetch){
+ if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key)||!/^[a-f0-9]{64}$/.test(digest)||!["redeem","read"].includes(action)||(action==="redeem"&&!/^[a-f0-9]{64}$/.test(sessionDigest??"")))throw Error("PH_RECOVERY_UNAVAILABLE");
+ const name=action==="redeem"?"pothead_redeem_receipt_recovery":"pothead_read_recovered_receipt";
+ const body=action==="redeem"?{p_digest:digest,p_session_digest:sessionDigest}:{p_session_digest:digest};
+ const r=await send(url+"/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(body),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+ if(!r.ok)throw Error("PH_RECOVERY_UNAVAILABLE");
+ return r.json();
+}
