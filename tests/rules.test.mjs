@@ -296,3 +296,16 @@ test("PH-050M pickup choices group by Central date and respect capacity",()=>{
  assert.match(groups[1].label,/Dec 8/);
  assert.equal(pickupChoices(slots,0).flatMap(g=>g.choices).some(c=>c.available),false);
 });
+
+import {validQueueOffset} from "../lib/owner-dashboard.ts";
+test("PH-050N queue paging preserves position and clamps shrinking results",()=>{
+ assert.equal(validQueueOffset(50,120,50),50);
+ assert.equal(validQueueOffset(100,100,50),50);
+ assert.equal(validQueueOffset(100,50,50),0);
+ assert.equal(validQueueOffset(20,21,20),20);
+ assert.equal(validQueueOffset(20,20,20),0);
+ assert.equal(validQueueOffset(37,100,20),20);
+ for(const n of [0,-1,NaN])assert.equal(validQueueOffset(50,n,50),0);
+ assert.equal(validQueueOffset(-20,100,20),0);
+ assert.equal(validQueueOffset(20,100,0),0);
+});
