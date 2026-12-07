@@ -109,3 +109,17 @@ export async function reservePaidGuestWithContact(key:string,code:string,input:{
  if(!r.ok){const allowed=["PH_INVALID_CONTACT","PH_CONTACT_CONFLICT","PH_INVALID_PASS","PH_CHECKOUT_DISABLED","PH_INVALID_CART","PH_INVALID_SLOT","PH_DROP_CLOSED","PH_STALE_PRICE","PH_ITEM_UNAVAILABLE","PH_CAPACITY_DROP","PH_CAPACITY_SLOT","PH_CAPACITY_ITEM","PH_STOCK_SHORTAGE","PH_IDEMPOTENCY_CONFLICT","PH_RESERVATION_WINDOW","PH_STOCK_REQUIRED"];throw Error(allowed.includes(b?.message)?b.message:"PH_GUEST_CHECKOUT_UNAVAILABLE");}
  return b;
 }
+
+// Preference withdrawal does not require checkout, Stripe, or the payment worker to be enabled.
+export function smsPreferencesConfig(env:Record<string,string|undefined>=process.env){
+ const key=env.POTHEAD_COMMERCE_DB_SECRET;
+ return env.VERCEL_ENV==="preview"&&env.POTHEAD_AUTH_ENABLED==="true"&&env.POTHEAD_AUTH_PROJECT_REF==="yozgttytfcfornpsxcie"&&env.POTHEAD_AUTH_URL===url&&env.POTHEAD_AUTH_ORIGIN===PREVIEW_ORIGIN&&key&&/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key)?{key}:null;
+}
+export async function guestSmsPreferences(key:string,code:string,action:"status"|"withdraw",send:typeof fetch=fetch){
+ if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key)||!/^[a-f0-9]{64}$/.test(code)||!["status","withdraw"].includes(action))throw Error("PH_SMS_PREFERENCES_UNAVAILABLE");
+ const r=await send(url+"/rest/v1/rpc/pothead_guest_sms_preferences",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_code:code,p_action:action}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+ if(!r.ok)throw Error("PH_SMS_PREFERENCES_UNAVAILABLE");
+ const b=await r.json();
+ if(typeof b?.enabled!=="boolean")throw Error("PH_SMS_PREFERENCES_UNAVAILABLE");
+ return {enabled:b.enabled};
+}
