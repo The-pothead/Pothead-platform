@@ -26,3 +26,14 @@ export function ownerWorkspaceQuery(p:{section?:unknown;drop?:unknown;order?:unk
  if(p.section==="payments")return ownerPaymentQuery(p)||"?section=payments";
  return "?section="+p.section;
 }
+
+export type RefundableOrder={order_id:string;status:string;blocked:boolean;refundable_cents:number};
+export function canApproveRefund(order:RefundableOrder|undefined,amount:number,cancel:boolean,reason:string){
+ if(!order||order.blocked||order.status==="cancelled"||!Number.isSafeInteger(amount)||amount<1||amount>order.refundable_cents||!reason.trim()||reason.trim().length>200)return false;
+ if(cancel)return order.status==="confirmed"&&amount===order.refundable_cents;
+ return order.status!=="confirmed"||amount<order.refundable_cents;
+}
+export function filterPaidOrders<T extends RefundableOrder>(orders:readonly T[],filter:string,search:string){
+ const query=search.trim().toLowerCase();
+ return orders.filter(p=>(!query||p.order_id.toLowerCase().includes(query))&&(filter==="all"||(filter==="blocked"&&p.blocked)||(filter==="refundable"&&!p.blocked&&p.refundable_cents>0&&p.status!=="cancelled")));
+}
