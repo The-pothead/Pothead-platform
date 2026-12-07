@@ -32,7 +32,7 @@ begin
 end $$;
 revoke all on function pothead_private.refund_preflight_context(uuid,uuid),pothead_private.block_refund_preflight(uuid,uuid) from public,anon,authenticated,service_role;
 create or replace function pothead_private.refund_worker(p_action text,p_payload jsonb) returns jsonb
-language plpgsql volatile security definer set search_path='' as $
+language plpgsql volatile security definer set search_path='' as $$
 declare j jsonb; c jsonb;
 begin
  perform pothead_private.require_refund_worker();
