@@ -166,3 +166,5 @@
 .ph-net-paid dt{font-size:17px;color:var(--ph-cream)}
 .ph-order-reference summary{cursor:pointer;color:var(--ph-muted);font-size:13px;padding:8px 0}
 @media(max-width:480px){.ph-status-panel,.ph-pickup-card,.ph-receipt{padding:14px}.ph-fulfillment-track{gap:4px}.ph-fulfillment-track li{font-size:10px}.ph-track-dot{width:26px;height:26px}}
+
+.ph-vehicle-display{font-size:20px;font-weight:800;color:var(--ph-cream);margin:12px 0;overflow-wrap:anywhere}
