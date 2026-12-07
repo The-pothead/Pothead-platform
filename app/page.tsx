@@ -13,7 +13,7 @@ export default function Home(){
    <div><p className="eyebrow">LIMITED DROPS · EAST TEXAS</p>
     <h1 id="brand-headline">Get baked.<span>Get loaded.</span></h1>
     <p className="ph-hero-copy">Fully loaded baked potatoes. Small batches, big flavor, and scheduled curbside pickup.</p>
-    <div className="ph-actions"><Link className="ph-primary" href={preview?"/guest/checkout":"#order"}>{preview?"Start test order":"Explore sample ordering"}</Link><a className="ph-secondary" href="#how-it-works">How it works</a></div>
+    <div className="ph-actions"><Link className="ph-primary" href={preview?new URL("/guest/checkout",preview.origin).href:"#order"}>{preview?"Start test order":"Explore sample ordering"}</Link><a className="ph-secondary" href="#how-it-works">How it works</a></div>
    </div>
    <div className="ph-sunset" aria-hidden="true"><div className="ph-sunset-mark"><small>The</small>Pothead</div><p className="ph-sunset-caption">GET BAKED. GET LOADED.</p></div>
   </section>
@@ -23,8 +23,8 @@ export default function Home(){
    <article><span className="ph-step">02 / GET LOADED</span><strong>Choose your potatoes</strong><p>Review your bag before heading to checkout.</p></article>
    <article><span className="ph-step">03 / PULL UP</span><strong>Curbside pickup</strong><p>Provide your vehicle details so we can identify your order.</p></article>
   </section>
-  {preview&&<div className="notice"><Link href="/guest/checkout">Protected storefront payment test</Link> · <Link href="/guest">Fictional guest order test</Link></div>}
-  <div id="order"><Demo/></div>
+  {preview&&<div className="notice"><Link href={new URL("/guest/checkout",preview.origin).href}>Recover a saved test order</Link> · <Link href={new URL("/guest",preview.origin).href}>Fictional guest order test</Link></div>}
+  <div id="order">{preview?<details className="ph-demo-disclosure"><summary>Explore the non-payment sample ordering demo</summary><Demo/></details>:<Demo/>}</div>
   <footer className="ph-footer"><strong>THE POTHEAD · Get Baked. Get Loaded.</strong><span>Development preview · Ordering closed</span></footer>
  </main></div>;
 }
