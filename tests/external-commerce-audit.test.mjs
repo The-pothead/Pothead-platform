@@ -110,3 +110,24 @@ test("PH-034D lost submission is retrieved, never another POST; ambiguous matche
  assert.deepEqual(await preflightRefund(config,current,quote,fake({refunds:[fact,lost,external]})),{decision:"review"});
  await assert.rejects(preflightRefund(config,current,quote,fake({pages:cursor=>({object:"list",has_more:true,data:[{...fact,id:cursor?cursor+"X":"re_A"}]})})),/INCOMPLETE/);
 });
+
+import {runRefundBatch} from "../lib/refund-worker.ts";
+test("PH-034D worker never submits on review, recovery, stale authorization or missing context",async()=>{
+ const calls=[];
+ const job={requestId:current.requestId,lease:"fixture-lease",quote:current,preflight:{blocked:false,audit:quote,quote:current}};
+ const store={schedule:async()=>1,claim:async()=>job,finish:async(j,f)=>{calls.push("finish");assert.equal(f.id,lost.id);return {state:"done",code:"succeeded"};},fail:async()=>{calls.push("fail");return "queued";},authorizeSubmit:async()=>{calls.push("authorize");return false;},review:async()=>{calls.push("review");return {state:"review",code:"external_preflight_review"};}};
+ const submit=async()=>{calls.push("submit");throw Error("unexpected POST");};
+ const retrieve=async(c,q,id)=>{calls.push("retrieve");assert.equal(id,lost.id);return lost;};
+ await runRefundBatch(config,store,()=>100,submit,retrieve,async()=>({decision:"recover",refundId:lost.id}));
+ assert.deepEqual(calls.splice(0),["retrieve","finish"]);
+ await runRefundBatch(config,store,()=>100,submit,retrieve,async()=>({decision:"review"}));
+ assert.deepEqual(calls.splice(0),["review"]);
+ await runRefundBatch(config,store,()=>100,submit,retrieve,async()=>({decision:"submit"}));
+ assert.deepEqual(calls.splice(0),["authorize","fail"]);
+ job.preflight.blocked=true;
+ await runRefundBatch(config,store,()=>100,submit,retrieve,async()=>{throw Error("unexpected scan");});
+ assert.deepEqual(calls.splice(0),["review"]);
+ delete job.preflight;
+ await runRefundBatch(config,store,()=>100,submit,retrieve,async()=>({decision:"submit"}));
+ assert.deepEqual(calls.splice(0),["fail"]);
+});
