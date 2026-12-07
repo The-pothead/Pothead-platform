@@ -72,3 +72,28 @@ test("guest contact requirements and vehicle validation",()=>{
  assert.throws(()=>parseCheckoutContact({...c,emailMarketingOptIn:"true"}));
  assert.throws(()=>parseCheckoutContact({...c,unapprovedField:"x"}));
 });
+
+import {sandboxEmail,submitSandboxEmail} from "../lib/resend-sandbox.ts";
+import {runNotificationTestSend} from "../lib/notification-test-send.ts";
+test("Resend simulator transport is fixed recipient and exact bounded idempotency",async()=>{
+ const key="re_fixtureOnly1234567890",id="10000000-0000-4000-8000-000000000003",provider="10000000-0000-4000-8000-000000000004",payload=sandboxEmail("Fixture","Message"),calls=[];
+ const send=async(url,init)=>{calls.push({url,idempotency:init.headers["Idempotency-Key"],body:init.body});return Response.json({id:provider});};
+ assert.deepEqual(await submitSandboxEmail(key,id,payload,now,now,send),{state:"accepted",providerId:provider});
+ assert.deepEqual(await submitSandboxEmail(key,id,payload,now,now+1000,send),{state:"accepted",providerId:provider});
+ assert.deepEqual(calls[0],calls[1]);
+ assert.equal(calls[0].url,"https://api.resend.com/emails");
+ assert.equal(calls[0].idempotency,"pothead-preview/"+id);
+ assert.equal((await submitSandboxEmail(key,id,{...payload,to:["other@example.invalid"]},now,now,send)).state,"review");
+ assert.equal((await submitSandboxEmail(key,id,payload,now,now+20*3600000,send)).state,"review");
+ assert.equal(calls.length,2);
+ assert.equal((await submitSandboxEmail(key,id,payload,now,now,async()=>new Response("",{status:429}))).state,"retry");
+ assert.equal((await submitSandboxEmail(key,id,payload,now,now,async()=>new Response("",{status:403}))).state,"review");
+ assert.equal((await submitSandboxEmail(key,id,payload,now,now,async()=>{throw Error("lost response");})).state,"retry");
+});
+test("no provider request before persisted authorization",async()=>{
+ const job={intentId:"10000000-0000-4000-8000-000000000003",lease:"fixture",quote:q,payload:null,firstSubmitAt:null};
+ const store={schedule:async()=>1,claim:async()=>job,authorize:async()=>null,finish:async()=>{throw Error("unexpected finish");}};
+ let sent=0;
+ const r=await runNotificationTestSend("re_fixtureOnly1234567890",store,async()=>{sent++;throw Error("unexpected send");},()=>now);
+ assert.equal(r.state,"deferred");assert.equal(sent,0);
+});
