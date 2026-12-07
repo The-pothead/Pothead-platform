@@ -163,3 +163,11 @@ export async function receiptRecoveryRpc(key:string,action:"redeem"|"read",diges
  if(!r.ok)throw Error("PH_RECOVERY_UNAVAILABLE");
  return r.json();
 }
+
+ // Owner-authenticated rehearsal caller only; database repeats the fictional contact restriction.
+export async function prepareFictionalRecovery(key:string,order:string,email:string,digest:string,send:typeof fetch=fetch){
+ if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key)||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(order)||email.length>254||!/^[A-Za-z0-9._+-]+@example\.invalid$/.test(email)||!/^[a-f0-9]{64}$/.test(digest))throw Error("PH_RECOVERY_UNAVAILABLE");
+ const r=await send(url+"/rest/v1/rpc/pothead_prepare_receipt_recovery",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_order:order,p_email:email,p_digest:digest}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+ if(!r.ok)throw Error("PH_RECOVERY_UNAVAILABLE");
+ return (await r.json())===true;
+}
