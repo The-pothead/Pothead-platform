@@ -218,3 +218,10 @@ test("waitlist simulator validates exact destination and payload before provider
  permit=true;tamper=true;assert.equal((await runWaitlistTestSend(key,store,send,()=>now)).state,"review");
  tamper=false;recipient="bounced@resend.dev";assert.equal((await runWaitlistTestSend(key,store,send,()=>now)).state,"review");assert.equal(sends,1);
 });
+
+import {parsePickupVehicle} from "../lib/checkout-contact.ts";
+test("vehicle corrections accept only normalized make/model/color",()=>{
+ const v={vehicleMake:" Honda ",vehicleModel:"Civic",vehicleColor:"Black"};
+ assert.deepEqual(parsePickupVehicle(v),{vehicleMake:"Honda",vehicleModel:"Civic",vehicleColor:"Black"});
+ for(const x of [{...v,phone:"123"},{...v,vehicleModel:""},{...v,vehicleColor:"\nblack"},{...v,vehicleMake:"x".repeat(61)},{...v,vehicleModel:null}])assert.throws(()=>parsePickupVehicle(x));
+});
