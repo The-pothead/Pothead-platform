@@ -42,3 +42,25 @@ export function reconcileBag(previous:BagDrop,next:BagDrop,quantity:Record<strin
  const changed=Object.entries(quantity).some(([id,n])=>n!==(qty[id]??0))||pickup!==slot;
  return {qty,slot:pickup,changed};
 }
+
+export const BAG_DRAFT_STORAGE="pothead-bag-draft-v1";
+const routeId=(s:unknown):s is string=>typeof s==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
+export type BagDraft={drop:string;slot:string;step:"drop"|"bag"|"details";savedAt:number;lines:{id:string;quantity:number;price_cents:number}[]};
+// Only unreserved item IDs, quoted prices, quantities and pickup selection. Never contact or payment data.
+export function parseBagDraft(raw:string|null,now=Date.now()):BagDraft|null{
+ if(!raw||raw.length>2048)return null;
+ try{
+  const v=JSON.parse(raw);
+  if(!v||Object.keys(v).length!==5||!routeId(v.drop)||!(v.slot===""||routeId(v.slot))||!["drop","bag","details"].includes(v.step)||!Number.isSafeInteger(v.savedAt)||v.savedAt>now||now-v.savedAt>2*60*60*1000||!Array.isArray(v.lines)||v.lines.length<1||v.lines.length>4)return null;
+  const ids=new Set<string>();let total=0;
+  for(const line of v.lines){if(!line||Object.keys(line).length!==3||!routeId(line.id)||ids.has(line.id)||!Number.isSafeInteger(line.quantity)||line.quantity<1||line.quantity>4||!Number.isSafeInteger(line.price_cents)||line.price_cents<0)return null;ids.add(line.id);total+=line.quantity;}
+  if(total>4)return null;
+  return v as BagDraft;
+ }catch{return null;}
+}
+export function restoreBagDraft(draft:BagDraft,next:BagDrop){
+ const previous={remaining:4,items:draft.lines.map(l=>({id:l.id,price_cents:l.price_cents,remaining:l.quantity})),slots:[]};
+ const quantities=Object.fromEntries(draft.lines.map(l=>[l.id,l.quantity]));
+ const result=reconcileBag(previous,next,quantities,draft.slot);
+ return {...result,step:result.changed||!Object.keys(result.qty).length?"bag":draft.step} as const;
+}
