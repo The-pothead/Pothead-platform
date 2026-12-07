@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import {ownerPaymentQuery} from "../../../../lib/owner-payment-navigation";
 import {authConfig,COOKIE,login,readCredentials,sameOriginForm} from "../../../../lib/owner-auth";
 export const dynamic="force-dynamic";
 export async function POST(request:Request){
@@ -10,12 +11,14 @@ export async function POST(request:Request){
     result.headers.set("Cache-Control","no-store");
     return result;
   }
+  const params=new URL(request.url).searchParams;
+  const query=ownerPaymentQuery({section:params.get("section"),drop:params.get("drop"),order:params.get("order")});
   const credentials=await readCredentials(request);
   const session=credentials?await login(config,credentials.email,credentials.password):null;
   if(!credentials)console.warn("PH_AUTH_INVALID_FORM");
   else if(!session)console.warn("PH_AUTH_LOGIN_DENIED");
   else console.info("PH_AUTH_LOGIN_OK");
-  const result=NextResponse.redirect(new URL(session?"/owner":"/owner?state=denied",config.origin),303);
+  const result=NextResponse.redirect(new URL(session?"/owner"+query:"/owner"+(query?query+"&state=denied":"?state=denied"),config.origin),303);
   result.headers.set("Cache-Control","no-store");
   if(session)result.cookies.set(COOKIE,session.token,{httpOnly:true,secure:true,sameSite:"strict",path:"/",maxAge:session.maxAge});
   else result.cookies.set(COOKIE,"",{httpOnly:true,secure:true,sameSite:"strict",path:"/",maxAge:0});

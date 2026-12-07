@@ -1,4 +1,5 @@
 import SiteNav from "../site-nav";
+import {ownerPaymentQuery,isOwnerRouteId} from "../../lib/owner-payment-navigation";
 import DemoOperations from "./demo-operations";
 import {cookies,headers} from "next/headers";
 import {ownerRpc,previewAuth} from "../../lib/preview-api";
@@ -9,27 +10,27 @@ export default async function Owner({searchParams}:{searchParams:Promise<{state?
   const config=authConfig();
   const params=await searchParams;
   const state=params.state;
+  const paymentQuery=ownerPaymentQuery(params);
   const requestHost=(await headers()).get("host");
   const canonical=config&&requestHost===new URL(config.origin).host;
   const authorized=canonical&&config?await isOwner(config,(await cookies()).get(COOKIE)?.value):false;
   if(authorized){
-    const uuid=(s:unknown):s is string=>typeof s==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(s);
     const initialSection=params.section==="payments"?"payments":"overview";
-    const initialDrop=initialSection==="payments"&&uuid(params.drop)?params.drop:"";
+    const initialDrop=initialSection==="payments"&&isOwnerRouteId(params.drop)?params.drop:"";
     const cfg=previewAuth();
     const report=initialDrop&&cfg?await ownerRpc(cfg,(await cookies()).get(COOKIE)?.value,"payments",{p_drop:initialDrop,p_offset:0}):null;
     const initialData=report?.ok?report.data as Snapshot:null;
-    return <main className="owner-app"><DemoOperations initialSection={initialSection} initialPaymentDrop={initialDrop} initialPaymentData={initialData} initialPaymentOrder={uuid(params.order)?params.order:""}/></main>;
+    return <main className="owner-app"><DemoOperations initialSection={initialSection} initialPaymentDrop={initialDrop} initialPaymentData={initialData} initialPaymentOrder={isOwnerRouteId(params.order)?params.order:""}/></main>;
   }
   return <main className="wrap"><SiteNav ownerPage/>
     <section className="hero"><p className="eyebrow">OWNER ACCESS · DEVELOPMENT PREVIEW</p><h1>Operations.</h1>
-    {!config?<div className="notice">Owner authentication is not enabled yet. No operational or customer data is available here.</div>:!canonical?<div className="notice">Open the protected owner portal using its permanent preview address. <a href={config.origin+"/owner"} style={{textDecoration:"underline"}}>Continue to owner sign in</a></div>:
+    {!config?<div className="notice">Owner authentication is not enabled yet. No operational or customer data is available here.</div>:!canonical?<div className="notice">Open the protected owner portal using its permanent preview address. <a href={config.origin+"/owner"+paymentQuery} style={{textDecoration:"underline"}}>Continue to owner sign in</a></div>:
     <div className="checkout"><h2>Owner sign in</h2>
       {state==="denied"&&<p role="alert" className="notice">Unable to sign in. Check your email and password and try again.</p>}
       {state==="origin"&&<p role="alert" className="notice">Sign-in request rejected by the site security check. Refresh this page and try again. If this persists, report error PH-AUTH-ORIGIN.</p>}
       {state==="revocation-unverified"&&<p role="alert" className="notice">Browser session cleared; remote sign-out could not be verified.</p>}
       {state==="signed-out"&&<p role="status">Signed out.</p>}
-      <form method="post" action="/api/owner/login"><label>Email<input name="email" type="email" autoComplete="username" maxLength={254} required/></label><label>Password<input name="password" type="password" autoComplete="current-password" maxLength={1024} required/></label><button className="cta" type="submit">Sign in</button></form>
+      <form method="post" action={"/api/owner/login"+paymentQuery}><label>Email<input name="email" type="email" autoComplete="username" maxLength={254} required/></label><label>Password<input name="password" type="password" autoComplete="current-password" maxLength={1024} required/></label><button className="cta" type="submit">Sign in</button></form>
       <p className="muted">No public account registration. This is an isolated test environment only.</p></div>}
     </section></main>
 }

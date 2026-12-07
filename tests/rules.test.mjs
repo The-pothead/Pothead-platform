@@ -169,3 +169,18 @@ test("PH-033F2 bounded unknown creation discovery requires complete unique resul
  calls=0;const truncated=await discoverUnknownSession(cfg,q,async()=>list([item("cs_test_page"+(++calls),reservationId)],true));assert.equal(truncated.complete,false);assert.equal(truncated.sessionId,null);assert.equal(calls,3);
  await assert.rejects(()=>discoverUnknownSession(cfg,q,async()=>list([{...item("cs_test_live",reservationId),livemode:true}])),/INVALID_LIST/);
 });
+
+import {ownerPaymentQuery,parseSavedRefund} from "../lib/owner-payment-navigation.ts";
+test("PH-033F3 owner login target is fixed and only valid payment IDs survive",()=>{
+ const drop="033d0000-0000-4000-8000-000000000001",order="67a2ca6f-b7ae-4599-ab33-6efcc03106a5";
+ assert.equal(ownerPaymentQuery({section:"payments",drop,order}),"?section=payments&drop="+drop+"&order="+order);
+ assert.equal(ownerPaymentQuery({section:"https://evil.test",drop,order}),"");
+ assert.equal(ownerPaymentQuery({section:"payments",drop:"//evil.test",order}),"");
+ assert.equal(ownerPaymentQuery({section:"payments",drop,order:"https://evil.test"}),"?section=payments&drop="+drop);
+});
+test("PH-033F3 reload preserves exact test refund approval; invalid storage rejected",()=>{
+ const drop="033d0000-0000-4000-8000-000000000001",order="67a2ca6f-b7ae-4599-ab33-6efcc03106a5",request={action:"approve_refund",id:"12345678-1234-4234-8234-123456789abc",order,amount:300,cancel:false,reason:"Partial refund test"};
+ const saved={drop,request};assert.deepEqual(parseSavedRefund(JSON.stringify(saved)),saved);
+ for(const invalid of [{...saved,drop:"other"},{...saved,request:{...request,amount:3.5}},{...saved,request:{...request,cancel:"false"}},{...saved,request:{...request,reason:""}},{...saved,request:{...request,token:"secret"}}])assert.equal(parseSavedRefund(JSON.stringify(invalid)),null);
+ assert.equal(parseSavedRefund("not json"),null);
+});
