@@ -285,3 +285,14 @@ test("PH-050L bag drafts are bounded, non-personal and revalidated on restoratio
  assert.deepEqual(restoreBagDraft(draft,{...catalog,items:[{...catalog.items[0],price_cents:1500}]}),{qty:{},slot:"",changed:true,step:"bag"});
  assert.deepEqual(restoreBagDraft(draft,{...catalog,slots:[{id:slot,remaining:1}]}),{qty:{[item]:1},slot,changed:true,step:"bag"});
 });
+
+import {pickupChoices} from "../lib/order-presentation.ts";
+test("PH-050M pickup choices group by Central date and respect capacity",()=>{
+ const slots=[{id:"later",starts_at:"2026-12-08T06:30:00Z",remaining:4},{id:"earlier",starts_at:"2026-12-08T05:30:00Z",remaining:1},{id:"middle",starts_at:"2026-12-08T06:15:00Z",remaining:2},{id:"invalid",starts_at:"invalid",remaining:9}];
+ const groups=pickupChoices(slots,2);
+ assert.equal(groups.length,2);
+ assert.deepEqual(groups.map(g=>g.choices.map(c=>[c.id,c.available])),[[["earlier",false]],[["middle",true],["later",true]]]);
+ assert.match(groups[0].label,/Dec 7/);
+ assert.match(groups[1].label,/Dec 8/);
+ assert.equal(pickupChoices(slots,0).flatMap(g=>g.choices).some(c=>c.available),false);
+});
