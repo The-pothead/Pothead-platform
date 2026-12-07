@@ -1,6 +1,7 @@
 // Shared server-only Supabase Edge ingress. Stripe signatures and a separate
 // scheduler capability are the only entry points; no owner or guest data API.
 import {runExternalAudit,externalAuditStore} from "./external-audit-worker.ts";
+import {preflightRefund} from "./external-commerce-audit.ts";
 import {createHash} from "node:crypto";
 import {STRIPE_API_VERSION} from "./payment-contract.ts";
 import {discoverUnknownSession,unknownCreationStore} from "./unknown-creation.ts";
@@ -72,7 +73,7 @@ export async function edgeCommerce(req:Request,env:Env,send:typeof fetch=fetch,n
   // One bounded scan per tick, separate from normal leased worker processing.
   if(candidate){try{const r=await discovery.record(candidate.jobId,await discoverUnknownSession(c.stripe,candidate,send));discoveryResult=r.outcome;}catch{discoveryResult="retryable_failure";}}
   const refundEnabled=await authorized("refund",digest);
-  const results=await Promise.allSettled([work?payments():Promise.resolve({scheduled:0,completed:0,reviews:0,failed:0}),work&&refundEnabled?runRefundBatch(c.stripe,refundStore(c.key,send),now,(s,q,t)=>submitTestRefund(s,q,t,send),(s,q,id)=>retrieveTestRefund(s,q,id,send)):Promise.resolve({processed:0,state:"disabled"}),auditEnabled?runExternalAudit(c.stripe,externalAuditStore(c.key,send),send):Promise.resolve({processed:0,decision:"disabled"})]);
+  const results=await Promise.allSettled([work?payments():Promise.resolve({scheduled:0,completed:0,reviews:0,failed:0}),work&&refundEnabled?runRefundBatch(c.stripe,refundStore(c.key,send),now,(s,q,t)=>submitTestRefund(s,q,t,send),(s,q,id)=>retrieveTestRefund(s,q,id,send),(s,q,a)=>preflightRefund(s,q,a,send)):Promise.resolve({processed:0,state:"disabled"}),auditEnabled?runExternalAudit(c.stripe,externalAuditStore(c.key,send),send):Promise.resolve({processed:0,decision:"disabled"})]);
   return reply({ok:results.every(r=>r.status==="fulfilled"),discovery:discoveryResult,audit:results[2].status==="fulfilled"?results[2].value:null,payments:results[0].status==="fulfilled"?results[0].value:null,refunds:results[1].status==="fulfilled"?results[1].value:null},results.every(r=>r.status==="fulfilled")?200:503);
  }catch{return reply({ok:false},503);}
 }
