@@ -195,3 +195,12 @@ test("owner service board counts and sorts unfinished orders without terminal or
  assert.equal(orderStatusLabel("unknown"),"Unknown status");
  assert.equal(new Set(OWNER_NAV_GROUPS.flatMap(g=>g.ids)).size,9);
 });
+
+import {ownerWorkspaceQuery} from "../lib/owner-payment-navigation.ts";
+test("owner navigation preserves known sections after sign in without accepting external redirects",()=>{
+ const drop="033d0000-0000-4000-8000-000000000001",order="67a2ca6f-b7ae-4599-ab33-6efcc03106a5";
+ for(const section of ["orders","drops","menu","inventory","kitchen","finances","settings"])assert.equal(ownerWorkspaceQuery({section,drop,order}),"?section="+section);
+ assert.equal(ownerWorkspaceQuery({section:"payments",drop,order}),"?section=payments&drop="+drop+"&order="+order);
+ assert.equal(ownerWorkspaceQuery({section:"payments",drop:"invalid"}),"?section=payments");
+ for(const section of ["overview","https://evil.test","//evil.test","orders&state=denied",null])assert.equal(ownerWorkspaceQuery({section}),"");
+});
