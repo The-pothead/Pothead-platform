@@ -307,3 +307,26 @@
  .owner-data-scope[open] summary::before{content:"−"}
  .owner-data-scope p{margin:4px 0 12px}
 }
+
+/* PH-050M — browse pickup times without a long native select. */
+.ph-pickup-options{border:0;margin:20px 0;padding:0;min-width:0}
+.ph-pickup-options legend{font-weight:800;font-size:17px;color:var(--ph-cream)}
+.ph-pickup-day{margin:16px 0}
+.ph-pickup-day h4{font-size:14px;margin:0 0 8px;color:var(--ph-cream)}
+.ph-pickup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.storefront-shell label.ph-time-choice{margin:0;display:flex;flex-direction:row;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;min-height:48px;padding:10px 8px;border:1px solid var(--ph-line);border-radius:8px;background:var(--ph-raised);cursor:pointer}
+.storefront-shell .ph-time-choice input{width:18px;height:18px;accent-color:var(--ph-yellow);flex:none}
+.ph-time-choice span{font-size:13px;font-weight:800}
+.ph-time-choice small{font-size:11px;flex-basis:100%;text-align:center;color:var(--ph-muted)}
+.storefront-shell label.ph-time-choice[data-selected=true]{border-color:var(--ph-yellow);box-shadow:inset 0 0 0 1px var(--ph-yellow)}
+.storefront-shell label.ph-time-choice[data-available=false]{cursor:not-allowed;background:var(--ph-bg);color:var(--ph-muted)}
+.ph-time-choice:focus-within{outline:2px solid var(--ph-yellow);outline-offset:2px}
+#pickup-choice:focus-visible{outline:2px solid var(--ph-yellow);outline-offset:5px}
+@media(max-width:400px){.ph-pickup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Keep daily service navigation reachable while scrolling on a phone. */
+@media screen and (max-width:700px){
+ .owner-app .owner-mobile-quick{position:fixed;bottom:0;left:0;right:0;z-index:30;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));background:var(--ph-charcoal);border-top:1px solid var(--ph-line);box-shadow:0 -5px 20px #0008}
+ .owner-app .owner-mobile-quick button{min-height:48px;font-size:11px}
+ .owner-app .owner-main{padding-bottom:calc(95px + env(safe-area-inset-bottom))}
+ .owner-app .owner-main :is(button,input,select,textarea,summary,a){scroll-margin-bottom:100px}
+}
