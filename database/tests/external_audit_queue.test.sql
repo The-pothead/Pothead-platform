@@ -46,6 +46,12 @@ do $$ declare k uuid:=current_setting('pothead.audit_hold')::uuid;o uuid;d uuid;
  begin perform pothead_private.approve_test_refund(gen_random_uuid(),o,100,false,'CI must block');raise exception 'review refund accepted';exception when raise_exception then if sqlerrm<>'PH_REFUND_REVIEW' then raise;end if;end;
  r:=public.pothead_preview_external_reviews(d,0);
  if r->>'review_count'<>'1' or r->'reviews'->0->>'order_id'<>o::text then raise exception 'owner review report missing';end if;
+ -- Before 026 the main report has no external_reviews field; after 026 assert integration.
+ r:=public.pothead_preview_payments(d,0);
+ if r ? 'external_reviews' then
+  if r->'external_reviews'->>'review_count'<>'1' or not exists(select 1 from jsonb_array_elements(r->'paid') x where x->>'order_id'=o::text and x->>'blocked'='true') then raise exception 'integrated owner report does not block refund';end if;
+  if not public.pothead_edge_authorize('audit',repeat('a',64)) or public.pothead_edge_authorize('audit',repeat('b',64)) then raise exception 'audit scheduler gate failed';end if;
+ end if;
 end $$;
 update pothead_private.external_audit_jobs set due_at=clock_timestamp();
 set local role service_role;
