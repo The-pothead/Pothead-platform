@@ -183,3 +183,25 @@ test("SMS rehearsal has no phone, provider, or send operation",async()=>{
  assert.deepEqual(Object.keys(result).sort(),["decision","digest","version"]);assert.match(result.digest,/^[0-9a-f]{64}$/);
  assert.throws(()=>smsRehearsalStore("invalid"));
 });
+
+import {twilioTestDiagnostic} from "../lib/twilio-test-diagnostic.ts";
+test("isolated Twilio diagnostic uses only fixed synthetic destinations, not customer contacts",async()=>{
+ const credentials={accountSid:"AC"+"a".repeat(32),authToken:"b".repeat(32)},messageSid="SM"+"c".repeat(32),calls=[];
+ const provider=async(url,init)=>{
+  const fields=new URLSearchParams(init.body);calls.push({url,from:fields.get("From"),to:fields.get("To"),keys:[...fields.keys()].sort()});
+  assert.equal(init.redirect,"error");
+  if(fields.get("To")==="+15005550001")return Response.json({code:21211},{status:400});
+  if(fields.get("To")==="+15005550002")return Response.json({code:21612},{status:400});
+  return Response.json({sid:messageSid,account_sid:credentials.accountSid,from:"+15005550006",to:fields.get("To"),status:"queued"});
+ };
+ assert.deepEqual(await twilioTestDiagnostic(credentials,"success",provider),{state:"simulated_accepted",messageSid});
+ assert.deepEqual(await twilioTestDiagnostic(credentials,"invalid",provider),{state:"simulated_rejected",code:21211});
+ assert.deepEqual(await twilioTestDiagnostic(credentials,"unroutable",provider),{state:"simulated_rejected",code:21612});
+ assert.equal((await twilioTestDiagnostic(credentials,"+19035550000",provider)).state,"review");
+ assert.equal((await twilioTestDiagnostic({...credentials,accountSid:"invalid"},"success",provider)).state,"review");
+ assert.equal(calls.length,3);
+ assert.ok(calls.every(c=>c.url==="https://api.twilio.com/2010-04-01/Accounts/"+credentials.accountSid+"/Messages.json"&&c.from==="+15005550006"&&c.keys.join(",")==="Body,From,To"));
+ assert.equal(calls[0].to,"+19035550123");
+ assert.equal((await twilioTestDiagnostic(credentials,"success",async()=>{throw Error("network");})).state,"review");
+ assert.equal((await twilioTestDiagnostic(credentials,"success",async()=>Response.json({sid:messageSid,account_sid:"AC"+"d".repeat(32),from:"+15005550006",to:"+19035550123",status:"queued"}))).state,"review");
+});
