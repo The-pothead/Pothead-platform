@@ -1,6 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {orderStatusLabel,kitchenOrderActions} from "../../lib/owner-dashboard";
+import {orderStatusLabel,kitchenOrderActions,validQueueOffset} from "../../lib/owner-dashboard";
 type Drop={id:string;label:string;status:string;slots:{id:string;starts_at:string;ends_at:string}[]};
 type Count={status:string;orders:number;potatoes:number};
 type Production={menu_item_id:string;name:string;to_prepare:number|null;preparing:number|null;ready:number|null;collected:number|null};
@@ -44,10 +44,10 @@ export default function KitchenManager({drops,refresh,active,openPayment,target}
    const seq=++readSequence.current;
    void (async()=>{
     try{
-     const result=await send({action:"kitchen",drop:dropId,slot:slot||null,status,offset},request.signal);
+     let result:Snapshot=await send({action:"kitchen",drop:dropId,slot:slot||null,status,offset},request.signal);const page=validQueueOffset(offset,result.queue_total,50);if(page!==offset)result=await send({action:"kitchen",drop:dropId,slot:slot||null,status,offset:page},request.signal);
      const matches=submittedQuery?await send({action:"pickup_search",drop:dropId,slot:slot||null,query:submittedQuery},request.signal):null;
      if(request.signal.aborted||seq!==readSequence.current)return;
-     setSnapshot(result);setSearch(matches);setUpdated(new Date().toISOString());setStale(false);setMsg("Kitchen snapshot refreshed.");
+     setSnapshot(result);setOffset(page);setSearch(matches);setUpdated(new Date().toISOString());setStale(false);
     }catch(e){if(!request.signal.aborted&&seq===readSequence.current){setStale(true);setMsg(e instanceof Error?e.message:"Kitchen refresh failed.");}}
     finally{if(controller===request)controller=null;}
    })();
@@ -56,12 +56,12 @@ export default function KitchenManager({drops,refresh,active,openPayment,target}
   window.addEventListener("focus",update);document.addEventListener("visibilitychange",update);
   return ()=>{window.clearInterval(timer);window.removeEventListener("focus",update);document.removeEventListener("visibilitychange",update);controller?.abort();};
  },[active,dropId,scopeAvailable,slot,status,offset,submittedQuery]);
- async function fetchPage(nextOffset:number,selection={drop:dropId,slot,status}){const request=(page:number)=>send({action:"kitchen",drop:selection.drop,slot:selection.slot||null,status:selection.status,offset:page});let result:Snapshot=await request(nextOffset);if(nextOffset>0&&nextOffset>=result.queue_total){nextOffset=Math.max(0,Math.floor((result.queue_total-1)/50)*50);result=await request(nextOffset);}setSnapshot(result);setOffset(nextOffset);setUpdated(new Date().toISOString());setStale(false);}
+ async function fetchPage(nextOffset:number,selection={drop:dropId,slot,status}){const request=(page:number)=>send({action:"kitchen",drop:selection.drop,slot:selection.slot||null,status:selection.status,offset:page});let result:Snapshot=await request(nextOffset);if(nextOffset>0&&nextOffset>=result.queue_total){nextOffset=validQueueOffset(nextOffset,result.queue_total,50);result=await request(nextOffset);}setSnapshot(result);setOffset(nextOffset);setUpdated(new Date().toISOString());setStale(false);}
  async function work(fn:()=>Promise<void>){if(guard.current)return;guard.current=true;++readSequence.current;setBusy(true);try{await fn();}catch(e){setStale(true);setMsg(e instanceof Error?e.message:"Kitchen request failed");}finally{guard.current=false;setBusy(false);}}
  async function fetchSearch(q:string){const r=await send({action:"pickup_search",drop:dropId,slot:slot||null,query:q});setSearch(r);setSubmittedQuery(q);setUpdated(new Date().toISOString());}
  function findPickup(){return work(async()=>{setSearch(null);setSubmittedQuery("");setView("pickup");await fetchSearch(query.trim());setMsg("Pickup search refreshed.");});}
  function load(nextOffset=offset){return work(async()=>{setMsg("Refreshing workspace…");await fetchPage(nextOffset);if(submittedQuery)await fetchSearch(submittedQuery);setMsg("Kitchen snapshot refreshed.");});}
- async function advance(o:Order,target:string){if(stale||!active||!scopeAvailable)return;if(target==="collected"&&!window.confirm("Confirm the customer and vehicle or order reference match before marking this order collected."))return;if(target==="cancelled"&&!window.confirm("Cancel this unstarted test order and release its allocation?"))return;await work(async()=>{setWorkingOrder(o.id);setMsg("Updating order…");try{await send({action:"transition",order:o.id,target});try{await fetchPage(offset);if(submittedQuery)await fetchSearch(submittedQuery);}catch{setStale(true);setMsg("Order update accepted. Queue refresh failed; refresh before continuing.");return;}setMsg("Order updated.");try{await refresh();}catch{setMsg("Order updated. Refresh the main dashboard separately.");}}finally{setWorkingOrder("");}}); }
+ async function advance(o:Order,target:string){if(guard.current||stale||!active||!scopeAvailable||!kitchenOrderActions(o.status,o.mode).includes(target))return;if(target==="collected"&&!window.confirm("Confirm the customer and vehicle or order reference match before marking this order collected."))return;if(target==="cancelled"&&!window.confirm("Cancel this unstarted test order and release its allocation?"))return;await work(async()=>{setWorkingOrder(o.id);setMsg("Updating order…");try{await send({action:"transition",order:o.id,target});try{await fetchPage(offset);if(submittedQuery)await fetchSearch(submittedQuery);}catch{setStale(true);setMsg("Order update accepted. Queue refresh failed; refresh before continuing.");return;}setMsg("Order updated.");try{await refresh();}catch{setMsg("Order updated. Refresh the main dashboard separately.");}}finally{setWorkingOrder("");}}); }
  function invalidate(){++readSequence.current;setSearch(null);setQuery("");setSubmittedQuery("");setSnapshot(null);setOffset(0);setMsg("");setUpdated("");setStale(false);}
  function selectScope(nextDrop:string,nextSlot:string,nextStatus:string){if(guard.current)return;setDropId(nextDrop);setSlot(nextSlot);setStatus(nextStatus);invalidate();if(nextDrop)void work(async()=>{await fetchPage(0,{drop:nextDrop,slot:nextSlot,status:nextStatus});setMsg("Kitchen snapshot loaded.");});}
  function print(){window.print();}
