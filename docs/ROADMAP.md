@@ -107,3 +107,7 @@ Two paid $11 test orders reconciled ($22 gross); two verified expired unpaid hol
 
 ## PH-033F2 verification
 First scheduled worker invocation succeeded at 20:00 Chicago, HTTP 200 idle (Dec 6). Three legacy unknown creations remain review. Bounded Stripe discovery candidate 024 provides audit and positive-match recovery without negative-evidence stock release; pending CI/deployment. Actual Stripe delivery/refund acceptance still required.
+
+
+### Dec 6 sandbox acceptance evidence
+Migration 024 installed after corrected CI 47733730597 passed both suites. Edge v6 active; all three legacy unknown creations scanned with complete no-match review results; inventory retained. Actual Stripe event evt_1UjrWB6fw1yRX0kQx6331WMu matched the new $10 Po-Taco test checkout, independently read Stripe complete/paid/livemode=false; durable webhook job done/confirm_once, linked order aaf620fb-de24-48f5-8c05-faceeda9a81b confirmed, exactly one linked hold and two stock reserve events. Stripe pending_webhooks=0. Three paid sandbox orders totaling $32. Owner reports checkout flows better. Actual signed webhook acceptance passed; partial/full refund acceptance, guest browser acceptance, legacy review disposition and final commerce gate remain open. No production changes.
