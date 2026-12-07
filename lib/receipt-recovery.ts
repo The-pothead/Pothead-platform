@@ -19,3 +19,13 @@ export function receiptRecoveryLink(token:string){
  target.hash="token="+token;
  return target.href;
 }
+
+export const RECOVERY_COOKIE="__Host-pothead-receipt";
+export function readRecoveryCookie(req:Request){
+ const values=(req.headers.get("cookie")??"").split(";").map(x=>x.trim()).filter(x=>x.startsWith(RECOVERY_COOKIE+"=")).map(x=>x.slice(RECOVERY_COOKIE.length+1));
+ return values.length===1&&/^[a-f0-9]{64}$/.test(values[0])?values[0]:null;
+}
+export function recoveryCookie(token:string|null){
+ if(token!==null)recoveryDigest(token,"receipt");
+ return RECOVERY_COOKIE+"="+(token??"")+"; Path=/; Max-Age="+(token===null?0:604800)+"; HttpOnly; Secure; SameSite=Lax";
+}
