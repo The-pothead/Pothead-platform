@@ -91,7 +91,7 @@ test("Resend simulator transport is fixed recipient and exact bounded idempotenc
  assert.equal((await submitSandboxEmail(key,id,payload,now,now,async()=>{throw Error("lost response");})).state,"retry");
 });
 test("no provider request before persisted authorization",async()=>{
- const job={intentId:"10000000-0000-4000-8000-000000000003",lease:"fixture",quote:q,payload:null,firstSubmitAt:null};
+ const job={intentId:"10000000-0000-4000-8000-000000000003",lease:"fixture",quote:{...q,testRecipient:"delivered@resend.dev"},payload:null,firstSubmitAt:null};
  const store={schedule:async()=>1,claim:async()=>job,authorize:async()=>null,finish:async()=>{throw Error("unexpected finish");}};
  let sent=0;
  const r=await runNotificationTestSend("re_fixtureOnly1234567890",store,async()=>{sent++;throw Error("unexpected send");},()=>now);
@@ -140,4 +140,16 @@ test("signed Resend webhook verifies raw bytes, timestamp, destination and persi
  const foreign=Buffer.from(JSON.stringify({...event,data:{...event.data,to:["other@example.invalid"]}}));
  const foreignHeaders=new Headers(headers);foreignHeaders.set("svix-signature","v1,"+createHmac("sha256",sec).update(id+"."+stamp+".").update(foreign).digest("base64"));
  assert.equal(verifyResendEvent(foreign,foreignHeaders,secret,Number(stamp)),null);
+});
+
+test("bounce simulator is supported without allowing arbitrary destinations",async()=>{
+ const id="10000000-0000-4000-8000-000000000003",key="re_fixtureOnly1234567890",pid="10000000-0000-4000-8000-000000000004";
+ const payload=sandboxEmail("Fixture","Message","bounced@resend.dev");
+ assert.deepEqual(payload.to,["bounced@resend.dev"]);
+ assert.throws(()=>sandboxEmail("Fixture","Message","arbitrary@example.invalid"));
+ assert.equal((await submitSandboxEmail(key,id,payload,now,now,async(url,init)=>{assert.deepEqual(JSON.parse(init.body).to,["bounced@resend.dev"]);return Response.json({id:pid});})).state,"accepted");
+ const sec=Buffer.from("fixture-signing-secret-32-bytes!!"),stamp=String(Math.floor(now/1000)),eventId="msg_bounce_fixture";
+ const raw=Buffer.from(JSON.stringify({type:"email.bounced",created_at:new Date(now).toISOString(),data:{email_id:pid,from:"onboarding@resend.dev",to:["bounced@resend.dev"],subject:"[SANDBOX] Fixture"}}));
+ const headers=new Headers({"svix-id":eventId,"svix-timestamp":stamp,"svix-signature":"v1,"+createHmac("sha256",sec).update(eventId+"."+stamp+".").update(raw).digest("base64")});
+ assert.equal(verifyResendEvent(raw,headers,"whsec_"+sec.toString("base64"),Number(stamp)).p_kind,"email.bounced");
 });
