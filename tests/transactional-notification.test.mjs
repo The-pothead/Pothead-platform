@@ -237,3 +237,20 @@ test("automatic checkout cookie is host-only, HttpOnly, secure and rejects misma
  assert.equal(guestRequestCode(new Request("https://example.invalid",{headers:{"X-Pothead-Session":tag}}),{action:"status"}),null);
  assert.equal(guestRequestCode(new Request("https://example.invalid"),{code}),code);
 });
+
+import {orderPresentation,paymentPresentation,pickupWindow} from "../lib/order-presentation.ts";
+test("receipt progress reflects verified status only and never advances cancelled or unknown orders",()=>{
+ for(const [i,s] of ["confirmed","preparing","ready","collected"].entries()){const p=orderPresentation(s);assert.equal(p.index,i);assert.equal(p.active,i<3);}
+ for(const s of ["cancelled","held","unknown",""]){assert.equal(orderPresentation(s).index,-1);assert.equal(orderPresentation(s).active,false);}
+});
+test("payment review blocks resume, unknown and released states do not imply payment success",()=>{
+ assert.equal(paymentPresentation("held",false).resume,true);
+ for(const s of ["held","converted","released",""]){assert.equal(paymentPresentation(s,true).resume,false);}
+ for(const s of ["converted","released",""]){assert.equal(paymentPresentation(s,false).resume,false);}
+});
+test("pickup window uses Chicago timezone including overnight and invalid intervals",()=>{
+ assert.deepEqual(pickupWindow("2026-12-10T23:00:00Z","2026-12-10T23:20:00Z"),{day:"Thursday, Dec 10, 2026",time:"5:00 PM CST – 5:20 PM CST"});
+ assert.match(pickupWindow("2026-12-11T05:50:00Z","2026-12-11T06:10:00Z").time,/Dec 10.*Dec 11/);
+ assert.equal(pickupWindow("bad","bad"),null);
+ assert.equal(pickupWindow("2026-12-10T23:20:00Z","2026-12-10T23:00:00Z"),null);
+});
