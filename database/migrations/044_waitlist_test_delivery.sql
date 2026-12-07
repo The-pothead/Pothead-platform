@@ -64,6 +64,10 @@ begin
   m:=p_payload->'payload';
   perform 1 from pothead_private.drop_waitlist e where e.id=j.entry_id for update of e;
   q:=pothead_private.waitlist_test_quote(j.entry_id);
+  if q is null then
+   update pothead_private.waitlist_test_outbox set state=case when first_submit_at is null then 'suppressed' else 'review' end,lease_token=null,lease_until=null,quote=null,result_code=case when first_submit_at is null then 'suppressed' else 'stale' end where entry_id=j.entry_id;
+   return null;
+  end if;
   if j.lease_until<=clock_timestamp()+interval '15 seconds' then raise exception 'PH_JOB_LEASE_LOST';end if;
   if q is distinct from j.quote then
    update pothead_private.waitlist_test_outbox set state=case when first_submit_at is null then 'queued' else 'review' end,lease_token=null,lease_until=null,quote=null,result_code='stale',due_at=clock_timestamp()+interval '30 seconds' where entry_id=j.entry_id;
@@ -194,5 +198,30 @@ begin
 end $$;
 
 
+
+
+create or replace function pothead_private.preview_waitlist(p_drop uuid) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare d pothead_private.drops%rowtype;r jsonb;
+begin
+ perform pothead_private.preview_require_owner();
+ select * into d from pothead_private.drops where id=p_drop;
+ if not found then raise exception 'PH_INVALID_DROP';end if;
+ with scope as (
+ select e.id,e.withdrawn_at,e.expires_at,x.entry_id as rehearsal,b.state,
+ case when b.state='accepted' then
+  case when coalesce(p.failed,false) and coalesce(p.delivered,false) then 'review'
+       when coalesce(p.failed,false) then 'failed'
+       when coalesce(p.delivered,false) then 'delivered'
+       when coalesce(p.delayed,false) then 'delayed'
+       when coalesce(p.sent,false) then 'sent' else 'accepted' end
+  else b.state end as delivery
+ from pothead_private.drop_waitlist e left join pothead_private.waitlist_rehearsals x on x.entry_id=e.id
+ left join pothead_private.waitlist_test_outbox b on b.entry_id=e.id
+ left join lateral(select bool_or(kind in ('email.bounced','email.failed','email.suppressed','email.complained')) as failed,bool_or(kind='email.delivered') as delivered,bool_or(kind='email.sent') as sent,bool_or(kind='email.delivery_delayed') as delayed from pothead_private.notification_provider_events where provider_id=b.provider_id)p on true
+ where e.drop_id=p_drop)
+ select jsonb_build_object('total',count(*),'waiting',count(*) filter(where withdrawn_at is null and expires_at>clock_timestamp() and d.status='published' and d.sales_close_at>clock_timestamp()+interval '35 minutes'),'withdrawn',count(*) filter(where withdrawn_at is not null),'expired',count(*) filter(where withdrawn_at is null and (expires_at<=clock_timestamp() or d.status<>'published' or d.sales_close_at<=clock_timestamp()+interval '35 minutes')),'rehearsed',count(rehearsal),'simulator_accepted',count(*) filter(where state='accepted'),'simulator_delivered',count(*) filter(where delivery='delivered'),'simulator_review',count(*) filter(where delivery in ('review','failed')),'simulator_pending',count(*) filter(where delivery in ('queued','running','accepted','sent','delayed'))) into r from scope;
+ return r;
+end $$;
 
 commit;
