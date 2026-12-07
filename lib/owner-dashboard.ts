@@ -31,3 +31,11 @@ export function orderQueueCounts(orders:readonly OrderSummary[]){
 }
 export function activePickupOrders<T extends OrderSummary>(orders:T[]){return filterOrders(orders,"active","");}
 export function orderStatusLabel(status:string){return ({confirmed:"To prepare",preparing:"Preparing",ready:"Ready for pickup",collected:"Collected",cancelled:"Cancelled"} as Record<string,string>)[status]??"Unknown status";}
+
+ // Presentation-only actions; the server remains authoritative.
+export function kitchenOrderActions(status:string,mode?:string):string[]{
+ if(status==="confirmed")return mode==="demo"?["preparing","cancelled"]:["preparing"];
+ if(status==="preparing")return ["ready"];
+ if(status==="ready")return ["collected"];
+ return [];
+}
