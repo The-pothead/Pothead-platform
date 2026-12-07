@@ -28,3 +28,31 @@ test("verified refund only; cancellation is a separate fact",()=>{
 test("invalid amounts, injection and ambiguous timezone fail closed",()=>{
  for(const change of [{grossCents:1499},{location:"bad\nBcc: x"},{pickupStartsAt:"2027-01-05T18:00:00"},{items:[{name:"Bad\rName",quantity:1,unitCents:1500}]}])assert.throws(()=>renderNotification({...q,...change},now));
 });
+
+import {runNotificationRehearsal,notificationRehearsalStore} from "../lib/notification-rehearsal.ts";
+test("rehearsal records a digest only and never calls a mail transport",async()=>{
+ const job={intentId:"intent-fixture",lease:"lease-fixture",quote:q};
+ const results=[];
+ const store={schedule:async()=>1,claim:async()=>job,finish:async(j,r)=>{assert.equal(j,job);results.push(r);return {state:r.decision};},fail:async()=>{throw Error("unexpected fail");}};
+ const r=await runNotificationRehearsal(store,()=>now);
+ assert.deepEqual(r,{scheduled:1,processed:1,state:"rendered"});
+ assert.match(results[0].digest,/^[a-f0-9]{64}$/);
+ assert.deepEqual(Object.keys(results[0]).sort(),["decision","digest","version"]);
+ await runNotificationRehearsal(store,()=>now);
+ assert.deepEqual(results[0],results[1]);
+ job.quote={...q,orderStatus:"cancelled"};
+ await runNotificationRehearsal(store,()=>now);
+ assert.deepEqual(results[2],{decision:"suppressed",version:1,digest:null});
+});
+test("render errors use leased failure path; no guessed success",async()=>{
+ const job={intentId:"intent-fixture",lease:"lease-fixture",quote:{...q,grossCents:1}};
+ const store={schedule:async()=>1,claim:async()=>job,finish:async()=>{throw Error("unexpected finish");},fail:async(j)=>{assert.equal(j,job);return {state:"queued"};}};
+ assert.deepEqual(await runNotificationRehearsal(store,()=>now),{scheduled:1,processed:1,state:"queued"});
+});
+test("rehearsal transport pinned to preview and never accepts arbitrary destinations",async()=>{
+ const calls=[];
+ const store=notificationRehearsalStore("sb_secret_fixtureOnly1234567890",async(url,init)=>{calls.push({url,body:JSON.parse(init.body)});return Response.json(0);});
+ await store.schedule();
+ assert.deepEqual(calls,[{url:"https://yozgttytfcfornpsxcie.supabase.co/rest/v1/rpc/pothead_notification_rehearsal_worker",body:{p_action:"schedule",p_payload:{}}}]);
+ assert.throws(()=>notificationRehearsalStore("sb_publishable_fixture"));
+});
