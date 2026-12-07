@@ -167,3 +167,7 @@ CI 47836119148 passed, migrations 032/033 installed. CI 47837392253 passed, Verc
 
 ### PH-040E — actual simulator acceptance
 Preview key validated; controlled notification gates enabled. Browser $10 order outside simulator allowlist rendered only, no send. Separate $12 browser order with delivered@resend.dev confirmed once, actual Resend acceptance in tick 184, one attempt and provider ID recorded. Repeat tick 185 idle; exactly one accepted outbox, no duplicates or stock release. See docs/PH-040.md. Provider delivered-event verification, signed provider webhook, owner notification visibility and remaining lifecycle acceptance open. No real customer emails or production changes.
+
+
+### PH-040F1 — delivery evidence and owner monitoring
+CI 47844901341 passed, Vercel READY, migration 036 applied, dedicated signed Resend endpoint deployed to preview. Private append-only event evidence, duplicate protection, delayed/failed/contradictory delivery status and owner notification panel under Payments. Hosted owner report confirms accepted test message; RLS/grants verified. Capture gate remains off; no delivered evidence yet. Await owner Resend webhook registration and signing secret POTHEAD_RESEND_TEST_WEBHOOK_SECRET. Remaining hosted lifecycle acceptance and production sender readiness open. No production changes.
