@@ -1,3 +1,4 @@
+import {guestRequestCode} from "../../../../lib/browser-checkout";
 import {previewAuth} from "../../../../lib/preview-api";
 import {sameOrigin} from "../../../../lib/owner-auth";
 import {boundedRaw,canonicalCommerceRequest,smsPreferencesConfig,guestWaitlist} from "../../../../lib/commerce-transport";
@@ -13,9 +14,12 @@ export async function POST(req:Request){
  const raw=await boundedRaw(req,1024);if(!raw)return reply({ok:false},400);
  try{
   const b=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));
-  if(!b||typeof b.code!=="string"||!/^[a-f0-9]{64}$/.test(b.code)||!["status","join","withdraw"].includes(b.action))return reply({ok:false},400);
-  if(b.action==="status"?Object.keys(b).length!==2:b.action==="withdraw"?Object.keys(b).length!==3||!uuid(b.drop):Object.keys(b).length!==5||!uuid(b.drop)||typeof b.email!=="string"||b.email.length>254||b.consent!==true)return reply({ok:false},400);
+  const code=b&&typeof b==="object"&&!Array.isArray(b)?guestRequestCode(req,b):null;
+  if(b&&typeof b==="object"&&Object.keys(b).some(k=>!["code","action","drop","email","consent"].includes(k)))return reply({ok:false},400);
+  const count=b&&typeof b==="object"?Object.keys(b).length-(Object.hasOwn(b,"code")?1:0):0;
+  if(!b||!code||!["status","join","withdraw"].includes(b.action))return reply({ok:false},400);
+  if(b.action==="status"?count!==1:b.action==="withdraw"?count!==2||!uuid(b.drop):count!==4||!uuid(b.drop)||typeof b.email!=="string"||b.email.length>254||b.consent!==true)return reply({ok:false},400);
   const email=b.action==="join"?b.email.trim().toLowerCase():null;
-  return reply({ok:true,result:await guestWaitlist(c.key,b.code,b.action,b.drop??null,email,b.consent??null)});
+  return reply({ok:true,result:await guestWaitlist(c.key,code,b.action,b.drop??null,email,b.consent??null)});
  }catch(e){const allowed=["PH_WAITLIST_DISABLED","PH_WAITLIST_UNAVAILABLE","PH_INVALID_WAITLIST","PH_WAITLIST_LIMIT","PH_INVALID_PASS"];return reply({ok:false,code:e instanceof Error&&allowed.includes(e.message)?e.message:"PH_WAITLIST_UNAVAILABLE"},409);}
 }
