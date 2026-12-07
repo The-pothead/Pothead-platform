@@ -146,3 +146,11 @@ export async function issueBrowserCheckout(key:string,code:string,prior:string|n
  const b=await r.json();
  if(!r.ok||b!==true){const allowed=["PH_CHECKOUT_DISABLED","PH_INVALID_PASS","PH_PASS_LIMIT","PH_EXISTING_ORDER","PH_EXISTING_SESSION"];throw Error(allowed.includes(b?.message)?b.message:"PH_GUEST_CHECKOUT_UNAVAILABLE");}
 }
+
+export async function browserOrderHistory(key:string,code:string,send:typeof fetch=fetch){
+ if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key)||!/^[a-f0-9]{64}$/.test(code))throw Error("PH_INVALID_PASS");
+ const r=await send(url+"/rest/v1/rpc/pothead_browser_order_history",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_code:code}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+ const b=await r.json();if(!r.ok)throw Error(b?.message==="PH_INVALID_PASS"?"PH_INVALID_PASS":"PH_HISTORY_UNAVAILABLE");
+ if(!Array.isArray(b?.receipts)||b.receipts.length>20)throw Error("PH_HISTORY_UNAVAILABLE");
+ return {receipts:b.receipts};
+}
