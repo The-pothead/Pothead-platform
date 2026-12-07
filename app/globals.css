@@ -64,3 +64,5 @@
 @media(max-width:1050px){.kitchen-counts{grid-template-columns:repeat(3,minmax(0,1fr))}.owner-overview-finance{grid-template-columns:1fr 1fr}.owner-overview-finance>button{grid-column:1/-1}}
 @media(max-width:700px){.kitchen-scope{grid-template-columns:1fr 1fr}.kitchen-scope>label:first-child{grid-column:1/-1}.kitchen-scope>.cta{grid-column:1/-1}.kitchen-counts{grid-template-columns:repeat(2,minmax(0,1fr))}.owner-panel .owner-metric-action{padding:12px;min-height:92px}.owner-overview-finance strong{font-size:20px}.owner-panel .owner-queue-tabs button{padding:8px 10px;font-size:12px}.owner-queue-search{grid-template-columns:1fr}.owner-queue-search button{margin-bottom:0}}
 @media print{.kitchen-prep-view,.kitchen-queue-view{display:block!important}.kitchen-order-reference{display:none!important}}
+
+.kitchen-print-reference{display:none}@media print{.kitchen-print-reference{display:block;overflow-wrap:anywhere;font-size:11px}}
