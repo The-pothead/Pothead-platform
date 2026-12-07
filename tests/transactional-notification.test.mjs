@@ -225,3 +225,15 @@ test("vehicle corrections accept only normalized make/model/color",()=>{
  assert.deepEqual(parsePickupVehicle(v),{vehicleMake:"Honda",vehicleModel:"Civic",vehicleColor:"Black"});
  for(const x of [{...v,phone:"123"},{...v,vehicleModel:""},{...v,vehicleColor:"\nblack"},{...v,vehicleMake:"x".repeat(61)},{...v,vehicleModel:null}])assert.throws(()=>parsePickupVehicle(x));
 });
+
+import {guestCookie,guestRequestCode,readGuestCookie,sessionTag,GUEST_COOKIE} from "../lib/browser-checkout.ts";
+test("automatic checkout cookie is host-only, HttpOnly, secure and rejects mismatched session bindings",()=>{
+ const code="a".repeat(64),other="b".repeat(64),tag=sessionTag(code),cookie=guestCookie(code);
+ assert.match(cookie,/^__Host-pothead-checkout=/);assert.match(cookie,/Path=\//);assert.match(cookie,/HttpOnly/);assert.match(cookie,/Secure/);assert.match(cookie,/SameSite=Lax/);assert.doesNotMatch(cookie,/Domain=/);
+ const req=new Request("https://example.invalid",{headers:{cookie:GUEST_COOKIE+"="+code,"X-Pothead-Session":tag}});
+ assert.equal(readGuestCookie(req),code);assert.equal(guestRequestCode(req,{action:"status"}),code);assert.equal(guestRequestCode(req,{code:other}),null);
+ const stale=new Request("https://example.invalid",{headers:{cookie:GUEST_COOKIE+"="+other,"X-Pothead-Session":tag}});
+ assert.equal(guestRequestCode(stale,{action:"status"}),null);
+ assert.equal(guestRequestCode(new Request("https://example.invalid",{headers:{"X-Pothead-Session":tag}}),{action:"status"}),null);
+ assert.equal(guestRequestCode(new Request("https://example.invalid"),{code}),code);
+});
