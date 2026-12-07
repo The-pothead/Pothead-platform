@@ -1,4 +1,5 @@
 "use client";
+import WaitlistManager from "./waitlist-manager";
 import {useCallback,useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import DropManager from "./drop-manager";
@@ -66,7 +67,7 @@ export default function DemoOperations({initialSection="overview",initialPayment
     </section>
     <section className="owner-card"><div className="owner-card-heading"><h2>Order queue</h2><span className="owner-status">{visible.length} shown</span></div><div className="owner-filters"><label>Search orders<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Order ID, drop, potato"/></label><label>Status<select value={orderFilter} onChange={e=>setOrderFilter(e.target.value)}>{["all","confirmed","preparing","ready","collected","cancelled"].map(s=><option key={s}>{s}</option>)}</select></label></div><p className="owner-footnote">Latest 100 orders across drops. For the complete selected-drop queue, use Kitchen &amp; pickup.</p>{!visible.length&&<p>No matching demo orders.</p>}{visible.map(o=><article className="owner-order-row" key={o.id}><div className="owner-card-heading"><h3>{o.drop}</h3><span className="owner-status" data-status={o.status}>{o.status}</span></div><p>{time(o.pickup)} CT · {o.quantity} potatoes · {money(o.subtotal_cents)}</p><p className="owner-order-id">{o.id}</p>{o.items.map((i,j)=><p key={j}>{i.quantity} × {i.name}</p>)}<details><summary>Ingredient &amp; packaging requirements</summary>{o.requirements.map((r,j)=><p key={j}>{r.quantity} {r.unit} {r.name} · {r.state}</p>)}</details><div className="owner-order-actions">{(o.status==="confirmed"?["preparing","cancelled"]:o.status==="preparing"?["ready"]:o.status==="ready"?["collected"]:[]).map(target=><button key={target} className={target==="cancelled"?"owner-secondary":"cta"} disabled={busy} onClick={()=>transition(o.id,target)}>{target==="cancelled"?"Cancel order":target==="preparing"?"Start preparation":target==="ready"?"Mark ready":"Mark collected"}</button>)}</div></article>)}</section>
    </section>
-   <section className="owner-panel" hidden={section!=="drops"} aria-label="Drops"><DropManager drops={drops} refresh={refresh}/></section>
+   <section className="owner-panel" hidden={section!=="drops"} aria-label="Drops"><DropManager drops={drops} refresh={refresh}/><WaitlistManager drops={drops}/></section>
    <section className="owner-panel" hidden={section!=="menu"} aria-label="Menu and recipes"><MenuManager/></section>
    <section className="owner-panel" hidden={section!=="inventory"} aria-label="Inventory"><StockManager/></section>
    <section className="owner-panel" hidden={section!=="kitchen"} aria-label="Kitchen and pickup"><KitchenManager drops={drops} refresh={refresh}/></section>
