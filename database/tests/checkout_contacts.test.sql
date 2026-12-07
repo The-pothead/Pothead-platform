@@ -42,4 +42,20 @@ do $$ begin
  raise notice 'PH-040B PASS: required vehicle and contact, private grants, old reserve denied, exact retry, conflict and cross-pass denial';
 end $$;
 reset role;
+do $$ declare h uuid;q jsonb;facts jsonb;r jsonb;o uuid;report jsonb;begin
+ select order_key into h from pothead_private.guest_passes where digest=encode(sha256(convert_to(current_setting('pothead.paid_pass'),'UTF8')),'hex');
+ q:=pothead_private.hold_quote(h);
+ perform pothead_private.payment_begin_create(h);
+ perform pothead_private.payment_attach_session(h,'cs_test_'||replace(h::text,'-',''));
+ facts:=jsonb_build_object('id','cs_test_'||replace(h::text,'-',''),'livemode',false,'mode','payment','status','complete','payment_status','paid','currency','usd','amount_subtotal',1000,'amount_total',1000,'client_reference_id',h::text,'metadata',jsonb_build_object('reservation_id',h::text,'environment','pothead-test'),'expires_at',(q->>'expiresAt')::bigint,'payment_intent','pi_'||replace(h::text,'-',''),'total_details',jsonb_build_object('amount_tax',0,'amount_discount',0,'amount_shipping',0));
+ r:=pothead_private.apply_test_payment_observation(h,'evt_'||replace(h::text,'-',''),facts->>'id',facts);
+ if r->>'decision'<>'confirm_once' then raise exception 'contact paid fixture failed';end if;
+ select converted_order_id into o from pothead_private.payment_holds where id=h;
+ report:=pothead_private.preview_kitchen('41000000-0000-4000-8000-000000000001',null,'all',0);
+ if not exists(select 1 from jsonb_array_elements(report->'queue') x where x->>'id'=o::text and x->'pickup_contact'->>'vehicle_model'='F-150' and x->'pickup_contact'->>'first_name'='Test' and not(x->'pickup_contact'?'email') and not(x->'pickup_contact'?'email_marketing_opt_in')) then raise exception 'owner pickup data missing or leaked';end if;
+ perform pothead_private.transition_demo_order(o,'preparing');perform pothead_private.transition_demo_order(o,'ready');perform pothead_private.transition_demo_order(o,'collected');
+ report:=pothead_private.preview_kitchen('41000000-0000-4000-8000-000000000001',null,'all',0);
+ if exists(select 1 from jsonb_array_elements(report->'queue') x where x->>'id'=o::text and x->'pickup_contact' is distinct from 'null'::jsonb) then raise exception 'collected contact still exposed';end if;
+ raise notice 'PH-040B PASS: owner active pickup contact visible and omitted after collection';
+end $$;
 rollback;
