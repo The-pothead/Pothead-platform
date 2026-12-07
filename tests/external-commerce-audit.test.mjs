@@ -53,3 +53,39 @@ test("wrong account, live facts, invalid local input or excessive refunds fail s
  const a=await auditExternalCommerce(config,quote,fake({refunds:[fact,{...external,amount:1000}]}));
  assert.deepEqual(a.issues.map(x=>x.kind),["external_refund","refund_total_exceeds_gross"]);
 });
+
+import {runExternalAudit} from "../lib/external-audit-worker.ts";
+import {edgeCommerce} from "../lib/edge-commerce.ts";
+test("PH-034C worker records only complete results and idle is read-free",async()=>{
+ const job={holdId:requestId,lease:requestId,quote};
+ let saved=0;
+ const store={claim:async()=>job,finish:async(j,r)=>{assert.equal(j,job);assert.equal(r.decision,"review");saved++;return {decision:r.decision};}};
+ assert.deepEqual(await runExternalAudit(config,store,fake({refunds:[fact,external]})),{processed:1,decision:"review"});
+ await assert.rejects(runExternalAudit(config,store,fake({account:"acct_Wrong"})),/SANDBOX_REQUIRED/);
+ assert.equal(saved,1);
+ assert.deepEqual(await runExternalAudit(config,{...store,claim:async()=>null},async()=>{throw Error("unexpected network");}),{processed:0,decision:"idle"});
+});
+test("PH-034C authorized idle scheduler processes one audit without payment/refund writes",async()=>{
+ const env={SUPABASE_URL:"https://yozgttytfcfornpsxcie.supabase.co",SUPABASE_SECRET_KEYS:JSON.stringify({default:"sb_secret_FictionalOnly12345"}),POTHEAD_STRIPE_SECRET_KEY:config.secret,POTHEAD_STRIPE_WEBHOOK_SECRET:"whsec_fixture"};
+ const req=()=>new Request("https://edge.invalid",{method:"POST",headers:{"x-pothead-scheduler-key":"a".repeat(64)},body:JSON.stringify({action:"tick"})});
+ let enabled=false,claimed=0,finished=0;
+ const send=async(input,init)=>{
+  const u=new URL(input);
+  if(u.origin==="https://api.stripe.com")return fake()(input,init);
+  const b=JSON.parse(init.body);
+  if(u.pathname.endsWith("pothead_edge_authorize"))return Response.json(b.p_action==="tick"||(b.p_action==="audit"&&enabled));
+  if(u.pathname.endsWith("pothead_unknown_creation_worker"))return Response.json(null);
+  if(u.pathname.endsWith("pothead_external_audit_worker")){
+   if(b.p_action==="claim"){claimed++;return Response.json({holdId:requestId,lease:requestId,quote});}
+   if(b.p_action==="finish"){finished++;assert.equal(b.p_payload.result.decision,"matched");return Response.json({decision:"matched"});}
+  }
+  throw Error("unexpected endpoint");
+ };
+ assert.equal((await (await edgeCommerce(req(),env,send)).json()).idle,true);
+ assert.equal(claimed,0);
+ enabled=true;
+ const r=await edgeCommerce(req(),env,send);
+ assert.equal(r.status,200);
+ assert.deepEqual((await r.json()).audit,{processed:1,decision:"matched"});
+ assert.equal(claimed,1);assert.equal(finished,1);
+});
