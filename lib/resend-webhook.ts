@@ -14,7 +14,7 @@ export function verifyResendEvent(raw:Uint8Array,headers:Headers,secret:string,n
  const b=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));
  if(!kinds.has(b?.type))return null;
  const d=b.data;
- if(!d||!Array.isArray(d.to)||d.to.length!==1||d.to[0]!=="delivered@resend.dev"||typeof d.from!=="string"||!["The Pothead <onboarding@resend.dev>","onboarding@resend.dev"].includes(d.from)||typeof d.subject!=="string"||!d.subject.startsWith("[SANDBOX] "))return null;
+ if(!d||!Array.isArray(d.to)||d.to.length!==1||!["delivered@resend.dev","bounced@resend.dev"].includes(d.to[0])||typeof d.from!=="string"||!["The Pothead <onboarding@resend.dev>","onboarding@resend.dev"].includes(d.from)||typeof d.subject!=="string"||!d.subject.startsWith("[SANDBOX] "))return null;
  if(typeof d.email_id!=="string"||!uuid.test(d.email_id)||typeof b.created_at!=="string"||!Number.isFinite(Date.parse(b.created_at))||Date.parse(b.created_at)>now*1000+300000)throw Error("invalid event");
  return {p_event:id,p_provider:d.email_id,p_kind:b.type,p_occurred:new Date(b.created_at).toISOString()};
 }
