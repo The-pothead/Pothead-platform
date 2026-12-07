@@ -230,3 +230,14 @@ test("PH-050G checkout field errors align with authoritative contact parser",asy
   assert.throws(()=>parseCheckoutContact(invalid),/PH_INVALID_CONTACT/);
  }
 });
+
+import {kitchenOrderActions} from "../lib/owner-dashboard.ts";
+test("PH-050F kitchen cancellation requires explicit demo mode and confirmed state",()=>{
+ assert.deepEqual(kitchenOrderActions("confirmed","demo"),["preparing","cancelled"]);
+ for(const mode of ["stripe_test","unknown","",undefined])assert.deepEqual(kitchenOrderActions("confirmed",mode),["preparing"]);
+ for(const mode of ["demo","stripe_test",undefined]){
+  assert.deepEqual(kitchenOrderActions("preparing",mode),["ready"]);
+  assert.deepEqual(kitchenOrderActions("ready",mode),["collected"]);
+  for(const status of ["collected","cancelled","unknown"])assert.deepEqual(kitchenOrderActions(status,mode),[]);
+ }
+});
