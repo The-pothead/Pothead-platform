@@ -39,3 +39,10 @@ export function kitchenOrderActions(status:string,mode?:string):string[]{
  if(status==="ready")return ["collected"];
  return [];
 }
+
+ // Keep the current page when possible; return to the last valid page when a queue shrinks.
+export function validQueueOffset(offset:number,total:number,pageSize:number){
+ if(!Number.isSafeInteger(pageSize)||pageSize<1||!Number.isSafeInteger(total)||total<1)return 0;
+ const requested=Number.isSafeInteger(offset)&&offset>=0?Math.floor(offset/pageSize)*pageSize:0;
+ return Math.min(requested,Math.floor((total-1)/pageSize)*pageSize);
+}
