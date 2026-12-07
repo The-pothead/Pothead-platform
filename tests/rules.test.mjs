@@ -241,3 +241,22 @@ test("PH-050F kitchen cancellation requires explicit demo mode and confirmed sta
   for(const status of ["collected","cancelled","unknown"])assert.deepEqual(kitchenOrderActions(status,mode),[]);
  }
 });
+
+import {canApproveRefund,filterPaidOrders} from "../lib/owner-payment-navigation.ts";
+test("PH-050F refund form retains cancellation and review constraints",()=>{
+ const order={order_id:"fixture-A",status:"confirmed",blocked:false,refundable_cents:1100};
+ assert.equal(canApproveRefund(order,300,false,"test"),true);
+ assert.equal(canApproveRefund(order,1100,false,"test"),false);
+ assert.equal(canApproveRefund(order,1100,true,"test"),true);
+ assert.equal(canApproveRefund(order,300,true,"test"),false);
+ for(const amount of [0,-1,1101,1.5,NaN])assert.equal(canApproveRefund(order,amount,false,"test"),false);
+ assert.equal(canApproveRefund(order,300,false," "),false);
+ assert.equal(canApproveRefund({...order,blocked:true},300,false,"test"),false);
+ assert.equal(canApproveRefund({...order,status:"cancelled"},300,false,"test"),false);
+ assert.equal(canApproveRefund({...order,status:"ready"},1100,true,"test"),false);
+ assert.equal(canApproveRefund({...order,status:"ready"},1100,false,"test"),true);
+ const rows=[order,{...order,order_id:"fixture-B",blocked:true},{...order,order_id:"fixture-C",status:"cancelled"}];
+ assert.deepEqual(filterPaidOrders(rows,"refundable","").map(x=>x.order_id),["fixture-A"]);
+ assert.deepEqual(filterPaidOrders(rows,"blocked","FIXTURE-b").map(x=>x.order_id),["fixture-B"]);
+ assert.deepEqual(filterPaidOrders(rows,"all","fixture-c").map(x=>x.order_id),["fixture-C"]);
+});
