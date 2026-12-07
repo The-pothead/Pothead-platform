@@ -47,7 +47,7 @@ begin
  if p_payload is null or jsonb_typeof(p_payload)<>'object' or pg_column_size(p_payload)>262144 then raise exception 'PH_INVALID_WORKER_REQUEST';end if;
  if p_action='claim' and p_payload='{}'::jsonb then
   insert into pothead_private.external_audit_jobs(hold_id)
-  select h.id from pothead_private.payment_holds h where h.state='converted' and h.payment_intent_id is not null and not exists(select 1 from pothead_private.external_audit_jobs a where a.hold_id=h.id) order by h.created_epoch,h.id limit 100 on conflict do nothing;
+  select ph.id from pothead_private.payment_holds ph where ph.state='converted' and ph.payment_intent_id is not null and not exists(select 1 from pothead_private.external_audit_jobs a where a.hold_id=ph.id) order by ph.created_epoch,ph.id limit 100 on conflict do nothing;
   select a.* into j from pothead_private.external_audit_jobs a where a.due_at<=clock_timestamp() and (a.lease_until is null or a.lease_until<=clock_timestamp()) and pothead_private.external_audit_quote(a.hold_id) is not null order by a.due_at,a.hold_id limit 1 for update skip locked;
   if not found then return null;end if;
   q:=pothead_private.external_audit_quote(j.hold_id);
@@ -71,7 +71,7 @@ begin
  stripe_cents:=(r->>'stripeSucceededRefundCents')::bigint;local_cents:=(r->>'localSucceededRefundCents')::bigint;decision:=r->>'decision';
  select coalesce(sum((x->>'amountCents')::bigint) filter(where x->>'state'='succeeded'),0) into expected_local from jsonb_array_elements(q->'refunds') x;
  v_count:=jsonb_array_length(r->'issues');
- if stripe_cents not between 0 and 1200000000 or local_cents<>expected_local or v_count>901 or decision is distinct from case when v_count=0 then 'matched' else 'review' end or (decision='matched' and stripe_cents<>local_cents) then raise exception 'PH_INVALID_WORKER_REQUEST';end if;
+ if stripe_cents not between 0 and 1200000000 or local_cents<>expected_local or v_count>901 or decision is distinct from (case when v_count=0 then 'matched' else 'review' end) or (decision='matched' and stripe_cents<>local_cents) then raise exception 'PH_INVALID_WORKER_REQUEST';end if;
  for issue in select value from jsonb_array_elements(r->'issues') loop
   if jsonb_typeof(issue) is distinct from 'object' or not(issue ?& array['kind','id','amountCents','status']) or (select count(*) from jsonb_object_keys(issue))<>4 or jsonb_typeof(issue->'amountCents') is distinct from 'number' then raise exception 'PH_INVALID_WORKER_REQUEST';end if;
   issue_kind:=issue->>'kind';issue_id:=issue->>'id';issue_status:=issue->>'status';amount:=(issue->>'amountCents')::bigint;
