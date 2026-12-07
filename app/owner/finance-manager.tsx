@@ -1,5 +1,5 @@
 "use client";
-import {useRef,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 type Drop={id:string;label:string;status:string};
 type Menu={menu_item_id:string;name:string;version:number;price_cents:number;missing_components:number;estimated_unit_cost_cents:number|null};
 type Expense={id:string;category:string;description:string;amount_cents:number;incurred_on:string;voided_at:string|null;void_reason:string|null};
@@ -7,10 +7,25 @@ type Report={sales:{booked_cents:number;collected_cents:number;cancelled_cents:n
 const categories=["labor","fuel","rent","utilities","marketing","fees","other"];
 const money=(n:number|null)=>n===null?"Unknown":new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n/100);
 const csvCell=(v:unknown)=>{let s=String(v??"Unknown");if(typeof v==="string"&&/^[\s\u0000-\u001f]*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
-export default function FinanceManager({drops}:{drops:Drop[]}){
+export default function FinanceManager({drops,active,target}:{drops:Drop[];active:boolean;target:{drop:string}|null}){
  const [drop,setDrop]=useState(""),[report,setReport]=useState<Report|null>(null),[offset,setOffset]=useState(0),[category,setCategory]=useState("fuel"),[description,setDescription]=useState(""),[amount,setAmount]=useState(""),[date,setDate]=useState(""),[busy,setBusy]=useState(false),[msg,setMsg]=useState("");
- const pending=useRef<{id:string;body:string}|null>(null),guard=useRef(false);
+ const pending=useRef<{id:string;body:string}|null>(null),guard=useRef(false),handledTarget=useRef<typeof target>(null);
  const [retryPending,setRetryPending]=useState(false),[stale,setStale]=useState(false),[updated,setUpdated]=useState("");
+ const targetAvailable=!!target&&drops.some(d=>d.id===target.drop);
+ useEffect(()=>{
+  if(!active||!target||!targetAvailable||busy||handledTarget.current===target)return;
+  let cancelled=false;
+  void Promise.resolve().then(async()=>{
+   if(cancelled||guard.current||handledTarget.current===target)return;
+   handledTarget.current=target;
+   if(pending.current||description.trim()||amount){setMsg("Finish or clear your existing expense draft or retry before opening another drop report.");return;}
+   guard.current=true;setBusy(true);setDrop(target.drop);setReport(null);setOffset(0);setUpdated("");setStale(true);setMsg("Loading selected drop report…");
+   try{const r=await fetch("/api/owner/demo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"finance",drop:target.drop,offset:0}),cache:"no-store"}),b=await r.json();if(!r.ok||!b.ok)throw Error(b.code??"Financial request failed");setReport(b.result);setUpdated(new Date().toISOString());setStale(false);setMsg("Report loaded.");}
+   catch(e){setMsg(e instanceof Error?e.message:"Financial request failed");}
+   finally{guard.current=false;setBusy(false);}
+  });
+  return ()=>{cancelled=true;};
+ },[active,target,targetAvailable,busy,description,amount]);
  async function send(body:unknown){const r=await fetch("/api/owner/demo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}),b=await r.json();if(!r.ok||!b.ok)throw Error(b.code??"Financial request failed");return b.result;}
  async function load(page=0,scope=drop){setStale(true);setReport(await send({action:"finance",drop:scope,offset:page}));setOffset(page);setUpdated(new Date().toISOString());setStale(false);}
  async function work(fn:()=>Promise<void>){if(guard.current)return;guard.current=true;setBusy(true);try{await fn();}catch(e){setMsg(e instanceof Error?e.message:"Request failed");}finally{guard.current=false;setBusy(false);}}
