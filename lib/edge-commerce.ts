@@ -1,5 +1,6 @@
 // Shared server-only Supabase Edge ingress. Stripe signatures and a separate
 // scheduler capability are the only entry points; no owner or guest data API.
+import {runExternalAudit,externalAuditStore} from "./external-audit-worker.ts";
 import {createHash} from "node:crypto";
 import {STRIPE_API_VERSION} from "./payment-contract.ts";
 import {discoverUnknownSession,unknownCreationStore} from "./unknown-creation.ts";
@@ -64,14 +65,14 @@ export async function edgeCommerce(req:Request,env:Env,send:typeof fetch=fetch,n
   }
   if(!c.stripe||!c.signingSecret)return reply({ok:false},503);
   const discovery=unknownCreationStore(c.key,send),candidate=await discovery.next();
-  const work=await authorized("work",digest);
-  if(!work&&!candidate)return reply({ok:true,idle:true});
+  const work=await authorized("work",digest),auditEnabled=await authorized("audit",digest);
+  if(!work&&!candidate&&!auditEnabled)return reply({ok:true,idle:true});
   if(!await verifySandboxAccount(c.stripe,send))return reply({ok:false},503);
   let discoveryResult:string|null=null;
   // One bounded scan per tick, separate from normal leased worker processing.
   if(candidate){try{const r=await discovery.record(candidate.jobId,await discoverUnknownSession(c.stripe,candidate,send));discoveryResult=r.outcome;}catch{discoveryResult="retryable_failure";}}
   const refundEnabled=await authorized("refund",digest);
-  const results=await Promise.allSettled([payments(),refundEnabled?runRefundBatch(c.stripe,refundStore(c.key,send),now,(s,q,t)=>submitTestRefund(s,q,t,send),(s,q,id)=>retrieveTestRefund(s,q,id,send)):Promise.resolve({processed:0,state:"disabled"})]);
-  return reply({ok:results.every(r=>r.status==="fulfilled"),discovery:discoveryResult,payments:results[0].status==="fulfilled"?results[0].value:null,refunds:results[1].status==="fulfilled"?results[1].value:null},results.every(r=>r.status==="fulfilled")?200:503);
+  const results=await Promise.allSettled([work?payments():Promise.resolve({scheduled:0,completed:0,reviews:0,failed:0}),work&&refundEnabled?runRefundBatch(c.stripe,refundStore(c.key,send),now,(s,q,t)=>submitTestRefund(s,q,t,send),(s,q,id)=>retrieveTestRefund(s,q,id,send)):Promise.resolve({processed:0,state:"disabled"}),auditEnabled?runExternalAudit(c.stripe,externalAuditStore(c.key,send),send):Promise.resolve({processed:0,decision:"disabled"})]);
+  return reply({ok:results.every(r=>r.status==="fulfilled"),discovery:discoveryResult,audit:results[2].status==="fulfilled"?results[2].value:null,payments:results[0].status==="fulfilled"?results[0].value:null,refunds:results[1].status==="fulfilled"?results[1].value:null},results.every(r=>r.status==="fulfilled")?200:503);
  }catch{return reply({ok:false},503);}
 }
