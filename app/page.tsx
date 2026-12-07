@@ -5,16 +5,26 @@ import Demo from "./storefront";
 
 export const dynamic="force-dynamic";
 export default function Home(){
- return <main className="wrap">
+ const preview=previewAuth();
+ return <div className="storefront-shell"><main className="wrap">
+  <a className="ph-skip" href="#order">Skip to sample ordering</a>
   <SiteNav/>
-  <section className="hero">
-   <p className="eyebrow">LIMITED RELEASE · EAST TEXAS</p>
-   <h1>Get baked.<br/><em>Get loaded.</em></h1>
-   <p>Six signature loaded potatoes. Small batches. Scheduled pickup.</p>
-   <div className="notice">Prototype only. No real sales, contact details, or payment information accepted.</div>
+  <section className="ph-hero" aria-labelledby="brand-headline">
+   <div><p className="eyebrow">LIMITED DROPS · EAST TEXAS</p>
+    <h1 id="brand-headline">Get baked.<span>Get loaded.</span></h1>
+    <p className="ph-hero-copy">Fully loaded baked potatoes. Small batches, big flavor, and scheduled curbside pickup.</p>
+    <div className="ph-actions"><Link className="ph-primary" href={preview?"/guest/checkout":"#order"}>{preview?"Start test order":"Explore sample ordering"}</Link><a className="ph-secondary" href="#how-it-works">How it works</a></div>
+   </div>
+   <div className="ph-sunset" aria-hidden="true"><div className="ph-sunset-mark"><small>The</small>Pothead</div><p className="ph-sunset-caption">GET BAKED. GET LOADED.</p></div>
   </section>
-  {previewAuth()&&<div className="notice"><Link href="/guest" style={{textDecoration:"underline"}}>Guest checkout test (requires a test pass)</Link> · <Link href="/guest/checkout" style={{textDecoration:"underline"}}>Protected storefront payment test</Link></div>}
+  <div className="notice ph-preview-strip">Prototype only. No real sales, contact details, or payment information accepted.</div>
+  <section id="how-it-works" aria-label="How ordering works" className="ph-how">
+   <article><span className="ph-step">01 / PICK A DROP</span><strong>Limited batches</strong><p>Choose an available release and a pickup interval.</p></article>
+   <article><span className="ph-step">02 / GET LOADED</span><strong>Choose your potatoes</strong><p>Review your bag before heading to checkout.</p></article>
+   <article><span className="ph-step">03 / PULL UP</span><strong>Curbside pickup</strong><p>Provide your vehicle details so we can identify your order.</p></article>
+  </section>
+  {preview&&<div className="notice"><Link href="/guest/checkout">Protected storefront payment test</Link> · <Link href="/guest">Fictional guest order test</Link></div>}
   <div id="order"><Demo/></div>
-  <footer>THE POTHEAD · v0.2 cloud alpha · Ordering closed</footer>
- </main>;
+  <footer className="ph-footer"><strong>THE POTHEAD · Get Baked. Get Loaded.</strong><span>Development preview · Ordering closed</span></footer>
+ </main></div>;
 }
