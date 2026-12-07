@@ -294,3 +294,16 @@
 .ph-selection-context{color:var(--ph-muted);font-size:13px;line-height:1.5}
 @media(max-width:480px){.storefront-shell .ph-potato-row{padding:12px;gap:8px}.ph-potato-row h3{font-size:17px}.ph-potato-row .stepper{gap:5px}.ph-potato-row .stepper button{width:44px;min-width:44px}.storefront-shell button.ph-drop-direct{padding:14px;gap:8px}.ph-drop-next{font-size:12px}}
 @media(max-width:340px){.storefront-shell .ph-potato-row{grid-template-columns:1fr}.ph-potato-row .stepper{justify-content:flex-start}}
+
+/* PH-050K — stable owner loading layout, compact reporting context. */
+@media screen{
+ .owner-loading-skeleton .owner-metric{display:grid;gap:15px;min-height:100px}
+ .owner-loading-skeleton span{display:block;height:12px;border-radius:4px;background:var(--ph-raised)}
+ .owner-loading-skeleton span:first-child{width:78%}
+ .owner-loading-skeleton span:last-child{width:50%;height:28px}
+ .owner-data-scope{color:var(--ph-muted);font-size:12px}
+ .owner-data-scope summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:6px}
+ .owner-data-scope summary::before{content:"+";font-weight:800;color:var(--ph-yellow)}
+ .owner-data-scope[open] summary::before{content:"−"}
+ .owner-data-scope p{margin:4px 0 12px}
+}
