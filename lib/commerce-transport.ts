@@ -139,3 +139,10 @@ export async function guestPickupVehicle(key:string,code:string,action:"status"|
  if(!r.ok){const allowed=["PH_PICKUP_UNAVAILABLE","PH_INVALID_PASS","PH_INVALID_VEHICLE","PH_VEHICLE_CONFLICT","PH_VEHICLE_LIMIT"];throw Error(allowed.includes(b?.message)?b.message:"PH_PICKUP_UNAVAILABLE");}
  return b;
 }
+
+export async function issueBrowserCheckout(key:string,code:string,prior:string|null,send:typeof fetch=fetch){
+ if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key)||!/^[a-f0-9]{64}$/.test(code)||(prior!==null&&!/^[a-f0-9]{64}$/.test(prior)))throw Error("PH_INVALID_PASS");
+ const r=await send(url+"/rest/v1/rpc/pothead_issue_browser_checkout",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_code:code,p_prior:prior}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+ const b=await r.json();
+ if(!r.ok||b!==true){const allowed=["PH_CHECKOUT_DISABLED","PH_INVALID_PASS","PH_PASS_LIMIT","PH_EXISTING_ORDER","PH_EXISTING_SESSION"];throw Error(allowed.includes(b?.message)?b.message:"PH_GUEST_CHECKOUT_UNAVAILABLE");}
+}
