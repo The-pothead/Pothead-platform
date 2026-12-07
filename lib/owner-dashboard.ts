@@ -20,3 +20,6 @@ export function filterOrders<T extends OrderSummary>(orders:T[],status:string,qu
  const q=query.trim().toLowerCase();
  return orders.filter(o=>(status==="all"||o.status===status)&&(!q||[o.id,o.drop,...o.items.map(i=>i.name)].some(s=>s.toLowerCase().includes(q)))).sort((a,b)=>a.pickup.localeCompare(b.pickup)||a.id.localeCompare(b.id));
 }
+
+export const OWNER_NAV_GROUPS=[{label:"Daily operations",ids:["overview","orders","drops","kitchen"]},{label:"Business",ids:["menu","inventory","finances","payments"]},{label:"Administration",ids:["settings"]}] as const;
+export function isOwnerSection(value:unknown):value is Section{return typeof value==="string"&&OWNER_SECTIONS.some(s=>s.id===value);}
