@@ -18,7 +18,7 @@ export async function POST(req:Request){
   if(!b||!["start","resume","new"].includes(b.action)||Object.keys(b).some(k=>!["action","legacy"].includes(k))||(Object.hasOwn(b,"legacy")&&!validGuestCode(b.legacy)))return reply({ok:false},400);
   const current=readGuestCookie(req)??(validGuestCode(b.legacy)?b.legacy:null);
   let code=current;
-  if(b.action==="new"&&!current)return reply({ok:false,code:"PH_INVALID_PASS"},409);
+  if(b.action==="new"&&(!current||req.headers.get("x-pothead-session")!==sessionTag(current)))return reply({ok:false,code:"PH_INVALID_PASS"},409);
   if(b.action==="new"||(!current&&b.action==="start")){
    code=randomBytes(32).toString("hex");
    await issueBrowserCheckout(c.key,code,b.action==="new"?current:null);
