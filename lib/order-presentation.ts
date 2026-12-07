@@ -64,3 +64,18 @@ export function restoreBagDraft(draft:BagDraft,next:BagDrop){
  const result=reconcileBag(previous,next,quantities,draft.slot);
  return {...result,step:result.changed||!Object.keys(result.qty).length?"bag":draft.step} as const;
 }
+
+ // Group catalog pickup starts by Central calendar day; never synthesize intervals.
+export function pickupChoices<T extends {id:string;starts_at:string;remaining:number}>(slots:readonly T[],quantity:number){
+ const day=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",weekday:"short",month:"short",day:"numeric",year:"numeric"});
+ const key=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"});
+ const time=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",hour:"numeric",minute:"2-digit",timeZoneName:"short"});
+ const groups=new Map<string,{key:string;label:string;choices:{id:string;label:string;available:boolean}[]}>();
+ for(const slot of [...slots].sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at))){
+  const start=new Date(slot.starts_at);if(!Number.isFinite(start.valueOf()))continue;
+  const k=key.format(start);
+  let group=groups.get(k);if(!group){group={key:k,label:day.format(start),choices:[]};groups.set(k,group);}
+  group.choices.push({id:slot.id,label:time.format(start),available:Number.isSafeInteger(quantity)&&quantity>0&&Number.isSafeInteger(slot.remaining)&&slot.remaining>=quantity});
+ }
+ return [...groups.values()];
+}
