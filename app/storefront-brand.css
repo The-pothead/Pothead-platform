@@ -116,3 +116,26 @@
 .ph-receipt-status[data-status=ready],.ph-receipt-status[data-status=collected]{color:#a9d6b5}
 .ph-bag .cta{margin:0;width:100%}
 @media(max-width:800px){.ph-bag .cta{width:auto;flex:1;max-width:220px;margin:0}.ph-order-cta{flex-direction:column;align-items:stretch}.ph-order-cta .ph-primary{width:100%}.ph-order-main .item h3{margin-top:4px}}
+
+/* PH-050 direct ordering: browse releases and review the bag without a separate landing page. */
+.ph-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.ph-drop-options{border:0;padding:0;margin:16px 0;min-width:0;display:grid;gap:10px}
+.storefront-shell .ph-drop-choice{display:flex;flex-direction:row;align-items:center;gap:14px;padding:18px;border:1px solid var(--ph-line);border-radius:var(--ph-radius);background:var(--ph-bg);margin:0;cursor:pointer}
+.storefront-shell .ph-drop-choice[data-selected=true]{border-color:var(--ph-yellow);box-shadow:inset 0 0 0 1px var(--ph-yellow)}
+.ph-drop-choice input[type=radio]{accent-color:var(--ph-yellow);width:20px;height:20px;flex:none}
+.ph-drop-copy{display:grid;gap:7px;min-width:0}
+.ph-drop-copy strong{font-size:18px;overflow-wrap:anywhere}
+.ph-drop-copy small{font-size:13px;color:var(--ph-muted);font-weight:400}
+.ph-drop-state{font-size:12px;color:var(--ph-muted);font-weight:700}
+.ph-drop-state[data-open=true]{color:var(--ph-yellow)}
+.ph-empty-state{padding:22px;border:1px dashed var(--ph-line);border-radius:var(--ph-radius);margin:16px 0}
+.ph-empty-state h4{font-size:19px;margin:0 0 8px}
+.ph-empty-state p{color:var(--ph-muted)}
+.storefront-shell button.ph-back{background:transparent;border-color:transparent;color:var(--ph-cream);text-align:left;text-decoration:underline;text-underline-offset:4px;padding:8px 0;min-height:44px}
+.ph-review-lines{margin:12px 0 22px;border-bottom:1px solid var(--ph-line)}
+.ph-review-lines p{display:flex;justify-content:space-between;gap:10px;align-items:start;padding:10px 0;margin:0;border-top:1px solid var(--ph-line)}
+.ph-review-lines strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ph-payment-link{display:flex;width:100%;margin:16px 0}
+.ph-feedback{border-left:3px solid var(--ph-yellow);background:var(--ph-bg);padding:12px 14px;line-height:1.5;border-radius:0 6px 6px 0}
+.ph-order-main h3[tabindex="-1"]{scroll-margin-top:22px}
+@media(max-width:480px){.storefront-shell .ph-drop-choice{padding:14px}.ph-drop-copy strong{font-size:16px}.ph-order-main .ph-order-steps button{font-size:11px}}
