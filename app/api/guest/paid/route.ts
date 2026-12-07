@@ -1,7 +1,8 @@
 import {previewAuth} from "../../../../lib/preview-api";
 import {sameOrigin} from "../../../../lib/owner-auth";
-import {boundedRaw,supervisedCommerceConfig,verifySandboxAccount,checkoutStore,checkoutStatusStore,canonicalCommerceRequest,paidGuestWorker} from "../../../../lib/commerce-transport";
+import {boundedRaw,supervisedCommerceConfig,verifySandboxAccount,checkoutStore,checkoutStatusStore,canonicalCommerceRequest,paidGuestWorker,reservePaidGuestWithContact} from "../../../../lib/commerce-transport";
 import {ownerTestCheckout,type HoldQuote} from "../../../../lib/owner-checkout";
+import {parseCheckoutContact} from "../../../../lib/checkout-contact";
 import {confirmCheckout} from "../../../../lib/checkout-confirmation";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -18,18 +19,19 @@ export async function POST(req:Request){
   const b=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));
   if(!b||typeof b.code!=="string"||!/^[a-f0-9]{64}$/.test(b.code)||!["catalog","reserve","resume","status"].includes(b.action))return reply({ok:false,code:"PH_INVALID_PASS"},400);
   const reserve=b.action==="reserve";
-  if(reserve?Object.keys(b).length!==5||!uuid(b.drop)||!uuid(b.slot)||!Array.isArray(b.lines)||b.lines.length<1||b.lines.length>4:Object.keys(b).length!==2)return reply({ok:false},400);
+  if(reserve?Object.keys(b).length!==6||!uuid(b.drop)||!uuid(b.slot)||!Array.isArray(b.lines)||b.lines.length<1||b.lines.length>4:Object.keys(b).length!==2)return reply({ok:false},400);
+  const contact=reserve?parseCheckoutContact(b.contact):null;
   // Verify pass before contacting Stripe. Only reserve after verifying sandbox identity.
   if(b.action==="catalog")return reply({ok:true,result:await paidGuestWorker(c.key,b.code,"catalog")});
   const access=await paidGuestWorker(c.key,b.code,"status");
   if(!await verifySandboxAccount(c.stripe))return reply({ok:false,code:"PH_SANDBOX_ACCOUNT_UNVERIFIED"},503);
   if(b.action==="status"){if(!uuid(access?.reservationId))return reply({ok:true,result:null});return reply({ok:true,result:await confirmCheckout(c.stripe,access.reservationId,checkoutStatusStore(c.key))});}
-  const q:HoldQuote=await paidGuestWorker(c.key,b.code,reserve?"reserve":"resume",reserve?{drop:b.drop,slot:b.slot,lines:b.lines}:undefined);
+  const q:HoldQuote=reserve&&contact?await reservePaidGuestWithContact(c.key,b.code,{drop:b.drop,slot:b.slot,lines:b.lines,contact}):await paidGuestWorker(c.key,b.code,"resume");
   if(!q||!uuid(q.reservationId))throw Error("PH_GUEST_CHECKOUT_UNAVAILABLE");
   const result=await ownerTestCheckout(c.stripe,{drop:reserve?b.drop:q.reservationId,slot:reserve?b.slot:q.reservationId,key:q.reservationId,lines:reserve?b.lines:[]},{...checkoutStore(c.key),reserve:async()=>q});
   return reply({ok:true,result});
  }catch(e){
-  const allowed=["PH_INVALID_PASS","PH_CHECKOUT_DISABLED","PH_INVALID_CART","PH_INVALID_SLOT","PH_DROP_CLOSED","PH_STALE_PRICE","PH_ITEM_UNAVAILABLE","PH_CAPACITY_DROP","PH_CAPACITY_SLOT","PH_CAPACITY_ITEM","PH_STOCK_SHORTAGE","PH_IDEMPOTENCY_CONFLICT","PH_RESERVATION_WINDOW","PH_STOCK_REQUIRED"];
+  const allowed=["PH_INVALID_CONTACT","PH_CONTACT_CONFLICT","PH_INVALID_PASS","PH_CHECKOUT_DISABLED","PH_INVALID_CART","PH_INVALID_SLOT","PH_DROP_CLOSED","PH_STALE_PRICE","PH_ITEM_UNAVAILABLE","PH_CAPACITY_DROP","PH_CAPACITY_SLOT","PH_CAPACITY_ITEM","PH_STOCK_SHORTAGE","PH_IDEMPOTENCY_CONFLICT","PH_RESERVATION_WINDOW","PH_STOCK_REQUIRED"];
   const code=e instanceof Error&&allowed.includes(e.message)?e.message:"PH_GUEST_CHECKOUT_REVIEW";
   return reply({ok:false,code},409);
  }
