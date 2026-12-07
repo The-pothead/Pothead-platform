@@ -163,3 +163,23 @@ test("SMS order consent is explicit, optional and separate from marketing",()=>{
  for(const value of ["true",1,null,undefined])assert.throws(()=>parseCheckoutContact({...c,smsOrderOptIn:value}));
  assert.throws(()=>parseCheckoutContact({...c,smsMarketingOptIn:true}));
 });
+
+import {renderSmsRehearsal} from "../lib/sms-template.ts";
+import {runSmsRehearsal,smsRehearsalStore} from "../lib/sms-rehearsal.ts";
+test("SMS lifecycle rehearsal renders compact messages and suppresses stale notices",()=>{
+ const base={orderId:"10000000-0000-4000-8000-000000000001",orderStatus:"confirmed",grossCents:1500,pickupStartsAt:"2027-01-05T18:00:00Z",pickupEndsAt:"2027-01-05T18:20:00Z",location:"Test pickup",items:[{name:"Test",quantity:1,unitCents:1500}]};
+ const now=Date.parse("2027-01-05T17:30:00Z");
+ for(const quote of [{...base,kind:"order_confirmed"},{...base,kind:"pickup_reminder"},{...base,kind:"pickup_ready",orderStatus:"ready"},{...base,kind:"order_cancelled",orderStatus:"cancelled"},{...base,kind:"refund_succeeded",refund:{requestId:"10000000-0000-4000-8000-000000000002",amountCents:100,status:"succeeded"}}]){
+  const m=renderSmsRehearsal(quote,now);assert.ok(m);assert.match(m.text,/^The Pothead:/);assert.match(m.text,/Reply STOP/);assert.ok(m.text.length<=320);assert.ok(!m.text.includes(base.orderId));
+ }
+ assert.equal(renderSmsRehearsal({...base,kind:"pickup_reminder",orderStatus:"ready"},now),null);
+ assert.equal(renderSmsRehearsal({...base,kind:"pickup_reminder"},Date.parse(base.pickupStartsAt)),null);
+});
+test("SMS rehearsal has no phone, provider, or send operation",async()=>{
+ const q={kind:"order_confirmed",orderId:"10000000-0000-4000-8000-000000000001",orderStatus:"confirmed",grossCents:1000,pickupStartsAt:"2027-01-05T18:00:00Z",pickupEndsAt:"2027-01-05T18:20:00Z",location:"Test pickup",items:[{name:"Test",quantity:1,unitCents:1000}]};
+ let result;
+ const store={schedule:async()=>1,claim:async()=>({intentId:"test",lease:"test",quote:q}),finish:async(j,r)=>{result=r;return {state:"rendered"};},fail:async()=>{throw Error("unexpected");}};
+ assert.equal((await runSmsRehearsal(store,()=>Date.parse("2027-01-05T17:30:00Z"))).state,"rendered");
+ assert.deepEqual(Object.keys(result).sort(),["decision","digest","version"]);assert.match(result.digest,/^[0-9a-f]{64}$/);
+ assert.throws(()=>smsRehearsalStore("invalid"));
+});
