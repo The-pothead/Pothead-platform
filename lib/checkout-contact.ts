@@ -20,3 +20,11 @@ export function parseCheckoutContact(value:unknown):CheckoutContact{
  if(!/^\+[1-9]\d{7,14}$/.test(phone))throw Error("PH_INVALID_CONTACT");
  return {firstName:line(v.firstName,80),lastName:line(v.lastName,80,true),email,phone,vehicleMake:line(v.vehicleMake,60),vehicleModel:line(v.vehicleModel,60),vehicleColor:line(v.vehicleColor,40),emailMarketingOptIn:v.emailMarketingOptIn,smsOrderOptIn:v.smsOrderOptIn===true};
 }
+
+export type PickupVehicle=Pick<CheckoutContact,"vehicleMake"|"vehicleModel"|"vehicleColor">;
+export function parsePickupVehicle(value:unknown):PickupVehicle{
+ if(!value||typeof value!=="object"||Array.isArray(value))throw Error("PH_INVALID_VEHICLE");
+ const v=value as Record<string,unknown>;
+ if(Object.keys(v).length!==3||!["vehicleMake","vehicleModel","vehicleColor"].every(k=>Object.hasOwn(v,k)))throw Error("PH_INVALID_VEHICLE");
+ try{return {vehicleMake:line(v.vehicleMake,60),vehicleModel:line(v.vehicleModel,60),vehicleColor:line(v.vehicleColor,40)};}catch{throw Error("PH_INVALID_VEHICLE");}
+}
