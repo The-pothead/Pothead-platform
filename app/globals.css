@@ -15,3 +15,22 @@
 @media(max-width:700px){.owner-shell{display:block}.owner-sidebar{height:auto;position:relative;padding:14px 14px 10px;gap:10px;border-right:0;border-bottom:1px solid var(--owner-line)}.owner-brand{padding:0;flex-direction:row;align-items:center;justify-content:space-between}.owner-brand .brand{font-size:21px}.owner-brand small{font-size:9px}.owner-navigation{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.owner-navigation button{padding:9px 2px;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:59px;font-size:10px;text-align:center;line-height:1.2}.owner-navigation svg{width:17px;height:17px}.owner-side-footer{padding:0;flex-direction:row;align-items:center;justify-content:space-between;gap:8px}.owner-side-footer .owner-secondary{font-size:12px;min-height:36px;padding:6px 10px}.owner-side-footer a{font-size:12px}.owner-side-footer span{font-size:9px}.owner-main{padding:18px 14px}.owner-topbar{gap:9px;align-items:flex-start}.owner-topbar h1{font-size:30px}.owner-topbar p:not(.eyebrow){font-size:12px}.owner-top-actions{max-width:118px}.owner-top-actions button{font-size:11px;padding:8px}.owner-top-actions small{font-size:10px}.owner-metric,.owner-card,.owner-panel>.order{padding:14px}.owner-metric p{font-size:11px}.owner-metric strong{font-size:25px}.owner-quick{grid-template-columns:1fr 1fr}.owner-quick button{font-size:12px;justify-content:flex-start}.owner-panel .menu{grid-template-columns:repeat(2,minmax(0,1fr))}.owner-filters{grid-template-columns:1fr}.owner-panel .cta{width:100%;margin-right:0}.owner-panel .checkout{padding:12px}.owner-panel .item{padding:12px}.owner-panel .item h3{font-size:16px}.owner-panel .stepper{gap:5px}}
 @media(max-width:350px){.owner-navigation{grid-template-columns:repeat(2,minmax(0,1fr))}.owner-panel .menu{grid-template-columns:1fr}.owner-metrics{gap:7px}.owner-metric strong{font-size:21px}}
 @media print{body:has(.owner-panel:not([hidden]) .kitchen-print) .owner-sidebar,body:has(.owner-panel:not([hidden]) .kitchen-print) .owner-topbar,body:has(.owner-panel:not([hidden]) .kitchen-print) .owner-preview-banner,body:has(.owner-panel:not([hidden]) .kitchen-print) .owner-message{display:none!important}body:has(.owner-panel:not([hidden]) .kitchen-print) .owner-shell{display:block}body:has(.owner-panel:not([hidden]) .kitchen-print) .owner-app,body:has(.owner-panel:not([hidden]) .kitchen-print) .owner-main,body:has(.owner-panel:not([hidden]) .kitchen-print) .owner-panel>.order{background:white!important;color:black!important;border:0!important;padding:0!important}body:has(.owner-panel:not([hidden]) .kitchen-print) .kitchen-table{overflow:visible}}
+
+/* Owner navigation follows work categories; keep day-to-day tasks within reach. */
+.owner-sidebar{gap:18px;overflow-y:auto}
+.owner-nav-grouped{gap:14px}
+.owner-nav-group{display:grid;gap:3px}
+.owner-nav-group>p{font-size:10px;font-weight:800;color:var(--owner-muted);letter-spacing:.09em;text-transform:uppercase;margin:0 0 5px;padding:0 10px}
+.owner-nav-group button{width:100%;min-height:40px;padding:9px 10px}
+.owner-mobile-nav,.owner-mobile-quick{display:none}
+.owner-panel details.owner-card>summary{cursor:pointer;font-weight:800;padding:6px 0}
+@media(max-width:700px){
+ .owner-sidebar{gap:12px;overflow:visible}
+ .owner-nav-grouped{display:none}
+ .owner-mobile-nav{display:flex;margin:0;color:var(--owner-muted);font-size:12px;gap:4px}
+ .owner-mobile-nav select{width:100%;font-size:16px;min-height:44px}
+ .owner-mobile-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .owner-mobile-quick button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:50px;border:1px solid var(--owner-line);background:var(--owner-panel);color:#e6decc;border-radius:8px;font:inherit;font-size:11px;padding:8px 2px}
+ .owner-mobile-quick button[aria-current=page]{background:#332b1b;color:var(--owner-accent);border-color:#665333}
+}
+@media print{body:has(.owner-panel:not([hidden]) .kitchen-print) .owner-mobile-nav,body:has(.owner-panel:not([hidden]) .kitchen-print) .owner-mobile-quick{display:none!important}}
