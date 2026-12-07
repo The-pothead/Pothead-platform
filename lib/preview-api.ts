@@ -9,7 +9,7 @@ export function previewAuth():AuthConfig|null{
  if(!previewConnection())return null;
  return authConfig();
 }
-export async function ownerRpc(config:AuthConfig,token:unknown,name:"catalog"|"queue"|"place"|"transition"|"issue_guest_pass"|"create_drop"|"drop_status"|"menu"|"inventory_definition"|"save_recipe"|"publish_recipe"|"refresh_draft_menu"|"stock"|"stock_move"|"enable_stock"|"kitchen"|"finance"|"expense"|"void_expense"|"payments"|"approve_refund"|"checkout_reserve"|"notifications"|"waitlist",body:unknown={}){
+export async function ownerRpc(config:AuthConfig,token:unknown,name:"catalog"|"queue"|"place"|"transition"|"issue_guest_pass"|"create_drop"|"drop_status"|"menu"|"inventory_definition"|"save_recipe"|"publish_recipe"|"refresh_draft_menu"|"stock"|"stock_move"|"enable_stock"|"kitchen"|"finance"|"expense"|"void_expense"|"payments"|"approve_refund"|"checkout_reserve"|"notifications"|"waitlist"|"pickup_search",body:unknown={}){
  if(!validToken(token)||!await isOwner(config,token))return {ok:false as const,status:403,data:null};
  try{
  const res=await fetch(config.url+"/rest/v1/rpc/pothead_preview_"+name,{method:"POST",headers:{apikey:config.key,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
