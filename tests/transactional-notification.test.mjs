@@ -117,3 +117,27 @@ test("notification scheduler capabilities are separate; disabled send cannot cal
  assert.equal(b.notifications.testSend,null);
  assert.ok(calls.every(u=>!u.includes("api.resend.com")));
 });
+
+import {createHmac} from "node:crypto";
+import {verifyResendEvent,resendWebhook} from "../lib/resend-webhook.ts";
+test("signed Resend webhook verifies raw bytes, timestamp, destination and persists minimal evidence",async()=>{
+ const sec=Buffer.from("fixture-signing-secret-32-bytes!!"),secret="whsec_"+sec.toString("base64"),id="msg_fixture",stamp=String(Math.floor(now/1000)),pid="10000000-0000-4000-8000-000000000004";
+ const event={type:"email.delivered",created_at:new Date(now).toISOString(),data:{email_id:pid,from:"The Pothead <onboarding@resend.dev>",to:["delivered@resend.dev"],subject:"[SANDBOX] Fixture",unused:"never persisted"}};
+ const raw=Buffer.from(JSON.stringify(event));
+ const headers=new Headers({"svix-id":id,"svix-timestamp":stamp,"svix-signature":"v1,"+createHmac("sha256",sec).update(id+"."+stamp+".").update(raw).digest("base64")});
+ const expected={p_event:id,p_provider:pid,p_kind:"email.delivered",p_occurred:event.created_at};
+ assert.deepEqual(verifyResendEvent(raw,headers,secret,Number(stamp)),expected);
+ assert.throws(()=>verifyResendEvent(Buffer.concat([raw,Buffer.from(" ")]),headers,secret,Number(stamp)));
+ assert.throws(()=>verifyResendEvent(raw,headers,secret,Number(stamp)+301));
+ const env={SUPABASE_URL:"https://yozgttytfcfornpsxcie.supabase.co",SUPABASE_SECRET_KEYS:JSON.stringify({default:"sb_secret_fixtureOnly_1234567890"}),POTHEAD_RESEND_TEST_WEBHOOK_SECRET:secret};
+ const calls=[];
+ const send=async(url,init)=>{calls.push({url,body:JSON.parse(init.body)});return Response.json("recorded");};
+ const req=()=>new Request("https://example.invalid",{method:"POST",headers,body:raw});
+ assert.equal((await resendWebhook(req(),env,send,()=>Number(stamp))).status,200);
+ assert.deepEqual(calls,[{url:"https://yozgttytfcfornpsxcie.supabase.co/rest/v1/rpc/pothead_record_notification_provider_event",body:expected}]);
+ assert.equal((await resendWebhook(req(),{...env,SUPABASE_URL:"https://production.invalid"},send,()=>Number(stamp))).status,503);
+ assert.equal((await resendWebhook(req(),env,async()=>Response.json({}, {status:500}),()=>Number(stamp))).status,503);
+ const foreign=Buffer.from(JSON.stringify({...event,data:{...event.data,to:["other@example.invalid"]}}));
+ const foreignHeaders=new Headers(headers);foreignHeaders.set("svix-signature","v1,"+createHmac("sha256",sec).update(id+"."+stamp+".").update(foreign).digest("base64"));
+ assert.equal(verifyResendEvent(foreign,foreignHeaders,secret,Number(stamp)),null);
+});
