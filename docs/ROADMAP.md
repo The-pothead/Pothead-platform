@@ -171,3 +171,7 @@ Preview key validated; controlled notification gates enabled. Browser $10 order 
 
 ### PH-040F1 — delivery evidence and owner monitoring
 CI 47844901341 passed, Vercel READY, migration 036 applied, dedicated signed Resend endpoint deployed to preview. Private append-only event evidence, duplicate protection, delayed/failed/contradictory delivery status and owner notification panel under Payments. Hosted owner report confirms accepted test message; RLS/grants verified. Capture gate remains off; no delivered evidence yet. Await owner Resend webhook registration and signing secret POTHEAD_RESEND_TEST_WEBHOOK_SECRET. Remaining hosted lifecycle acceptance and production sender readiness open. No production changes.
+
+
+### PH-040F1 — hosted webhook acceptance passed
+Owner configured webhook, preview capture gate enabled, unsigned probe 193 rejected. Existing $12 simulator order moved to ready by owner; pickup_ready accepted once and signed sent/delivered events correlated to exact provider ID. Replay 195 idle, no duplicate send or inventory release; authorized owner report projects delivered without PII/payload. Initial confirmation still accepted only (predates webhook). Remaining hosted reminder, failure and refund/cancellation tests plus closeout. See PH-040.md. Production untouched.
