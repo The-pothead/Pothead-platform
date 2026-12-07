@@ -1,6 +1,6 @@
 import {renderNotification,type NotificationQuote} from "./transactional-notification.ts";
-import {sandboxEmail,submitSandboxEmail,type SandboxEmail,type ResendOutcome} from "./resend-sandbox.ts";
-type Job={intentId:string;lease:string;quote:NotificationQuote;payload:SandboxEmail|null;firstSubmitAt:string|null};
+import {sandboxEmail,submitSandboxEmail,isSimulatorRecipient,type SandboxEmail,type ResendOutcome} from "./resend-sandbox.ts";
+type Job={intentId:string;lease:string;quote:NotificationQuote&{testRecipient:unknown};payload:SandboxEmail|null;firstSubmitAt:string|null};
 type Permit={payload:SandboxEmail;firstSubmitAt:string};
 type Finish={state:"accepted"|"retry"|"review";code:string;providerId:string|null};
 export type NotificationSendStore={schedule:()=>Promise<number>;claim:()=>Promise<Job|null>;authorize:(j:Job,payload:SandboxEmail|null)=>Promise<Permit|null>;finish:(j:Job,r:Finish)=>Promise<{state:string}>};
@@ -9,7 +9,7 @@ export async function runNotificationTestSend(key:string,store:NotificationSendS
  const scheduled=await store.schedule(),j=await store.claim();
  if(!j)return {scheduled,processed:0,state:"idle"};
  let payload:SandboxEmail|null;
- try{const m=renderNotification(j.quote,now());payload=m?sandboxEmail(m.subject,m.text):null;}
+ try{if(!isSimulatorRecipient(j.quote.testRecipient))throw Error('PH_INVALID_SIMULATOR_RECIPIENT');const m=renderNotification(j.quote,now());payload=m?sandboxEmail(m.subject,m.text,j.quote.testRecipient):null;}
  catch{const r=await store.finish(j,{state:"review",code:"render_failure",providerId:null});return {scheduled,processed:1,state:r.state};}
  // Always compare the newly rendered snapshot with the original frozen payload. No changed retry.
  const permit=await store.authorize(j,payload);
