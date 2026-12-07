@@ -1,5 +1,6 @@
 // Shared server-only Supabase Edge ingress. Stripe signatures and a separate
 // scheduler capability are the only entry points; no owner or guest data API.
+import {runWaitlistTestSend,waitlistTestSendStore} from "./waitlist-test-send.ts";
 import {runSmsRehearsal,smsRehearsalStore} from "./sms-rehearsal.ts";
 import {runNotificationRehearsal,notificationRehearsalStore} from "./notification-rehearsal.ts";
 import {runNotificationTestSend,notificationTestSendStore} from "./notification-test-send.ts";
@@ -94,7 +95,12 @@ export async function edgeCommerce(req:Request,env:Env,send:typeof fetch=fetch,n
     const r=await send(url+"/rest/v1/rpc/pothead_waitlist_rehearsal_tick",{method:"POST",headers:{apikey:c.key,"Content-Type":"application/json",Accept:"application/json"},body:"{}",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(7000)});
     if(!r.ok)throw Error("PH_WAITLIST_REHEARSAL_UNAVAILABLE");waitlistRehearsal=await r.json();
    }}catch{waitlistRehearsal={state:"review"};}
-   return {...email,smsRehearsal,waitlistRehearsal};
+   let waitlistTestSend:unknown=null;
+   try{if(await authorized("waitlist_test_send",digest)){
+    const key=env.POTHEAD_RESEND_TEST_API_KEY??"";
+    waitlistTestSend=/^re_[A-Za-z0-9_-]{10,200}$/.test(key)?await runWaitlistTestSend(key,waitlistTestSendStore(c.key,send),send):{state:"missing_key"};
+   }}catch{waitlistTestSend={state:"review"};}
+   return {...email,smsRehearsal,waitlistRehearsal,waitlistTestSend};
   };
   if(!work&&!candidate&&!auditEnabled)return reply({ok:true,idle:true,notifications:await notifications()});
   if(!await verifySandboxAccount(c.stripe,send))return reply({ok:false},503);
