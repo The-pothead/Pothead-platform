@@ -254,3 +254,16 @@ test("pickup window uses Chicago timezone including overnight and invalid interv
  assert.equal(pickupWindow("bad","bad"),null);
  assert.equal(pickupWindow("2026-12-10T23:20:00Z","2026-12-10T23:00:00Z"),null);
 });
+
+import {newRecoveryCredential,recoveryDigest,receiptRecoveryLink} from "../lib/receipt-recovery.ts";
+test("recovery credentials are random, purpose separated, and omitted from HTTP paths",()=>{
+ const a=newRecoveryCredential("challenge"),b=newRecoveryCredential("receipt");
+ assert.match(a.token,/^[a-f0-9]{64}$/);assert.match(b.token,/^[a-f0-9]{64}$/);
+ assert.notEqual(a.token,b.token);assert.notEqual(a.token,a.digest);
+ assert.notEqual(recoveryDigest(a.token,"receipt"),a.digest);
+ assert.equal(recoveryDigest(a.token,"challenge"),a.digest);
+ const url=new URL(receiptRecoveryLink(a.token));
+ assert.equal(url.pathname,"/guest/recover");assert.equal(url.search,"");assert.equal(url.hash,"#token="+a.token);
+ assert.equal(url.origin,"https://the-pothead-git-ph-011-application-foundation-v-and-l.vercel.app");
+ assert.throws(()=>receiptRecoveryLink("bad"));assert.throws(()=>recoveryDigest(a.token,"other"));
+});
