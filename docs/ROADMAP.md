@@ -163,3 +163,7 @@ Owner created Resend account and approved first name/email/phone and vehicle mak
 
 ### PH-040B–E — hosted contact capture and simulator email integration
 CI 47836119148 passed, migrations 032/033 installed. CI 47837392253 passed, Vercel READY, migrations 034/035 installed, Edge v9 active. Simulator-only Resend transport, durable frozen outbox, lease and retry safeguards, 20-hour cutoff, rolling test quota, independent scheduler gates; authenticated probe 171 and tick 172 HTTP 200. All four notification gates disabled; no messages sent or backfilled, no real customer email delivery. Owner needs to add POTHEAD_RESEND_TEST_API_KEY to Pothead-preview Edge secrets. Browser contact/pickup acceptance, simulator send and delivery evidence, signed provider events, notification owner report and production sender readiness remain open. See docs/PH-040.md. No production changes or additional cost commitments.
+
+
+### PH-040E — actual simulator acceptance
+Preview key validated; controlled notification gates enabled. Browser $10 order outside simulator allowlist rendered only, no send. Separate $12 browser order with delivered@resend.dev confirmed once, actual Resend acceptance in tick 184, one attempt and provider ID recorded. Repeat tick 185 idle; exactly one accepted outbox, no duplicates or stock release. See docs/PH-040.md. Provider delivered-event verification, signed provider webhook, owner notification visibility and remaining lifecycle acceptance open. No real customer emails or production changes.
