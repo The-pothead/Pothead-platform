@@ -1,11 +1,12 @@
 // Shared server-only Supabase Edge ingress. Stripe signatures and a separate
 // scheduler capability are the only entry points; no owner or guest data API.
 import {createHash} from "node:crypto";
+import {STRIPE_API_VERSION} from "./payment-contract.ts";
 import {verifyWebhook,runRecoveryBatch} from "./payment-worker.ts";
 import {runRefundBatch} from "./refund-worker.ts";
 import {retrieveTestSession} from "./stripe-test.ts";
 import {submitTestRefund,retrieveTestRefund} from "./stripe-refund-test.ts";
-import {boundedRaw,commerceStore,refundStore,verifySandboxAccount,verifySandboxDatabase} from "./commerce-transport.ts";
+import {boundedRaw,commerceStore,refundStore,verifySandboxAccount,verifySandboxDatabase,SANDBOX_ACCOUNT_ID} from "./commerce-transport.ts";
 const url="https://yozgttytfcfornpsxcie.supabase.co";
 type Env=Record<string,string|undefined>;
 export function edgeCommerceConfig(env:Env){
@@ -46,7 +47,20 @@ export async function edgeCommerce(req:Request,env:Env,send:typeof fetch=fetch,n
  const digest=createHash("sha256").update(token).digest("hex");
  try{
   if(!await authorized(action,digest))return reply({ok:false},403);
-  if(action==="probe")return reply({ok:true,stripeAccountVerified:!!c.stripe&&await verifySandboxAccount(c.stripe,send),databaseVerified:await verifySandboxDatabase(c.key,send),signingSecretConfigured:!!c.signingSecret});
+  if(action==="probe"){
+   // Restricted probe: emit only fixed diagnostic categories, never API errors,
+   // key contents, account IDs, raw headers, or Stripe payloads.
+   let stripeAccountVerified=false, stripeDiagnostic="missing_or_invalid_test_key",stripeHttpStatus:number|null=null;
+   if(c.stripe){
+    try{
+     const r=await send("https://api.stripe.com/v1/account",{method:"GET",headers:{Authorization:"Bearer "+c.stripe.secret,"Stripe-Version":STRIPE_API_VERSION,Accept:"application/json"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(7000)});
+     stripeHttpStatus=r.status;
+     if(r.ok){const a=await r.json();stripeAccountVerified=a?.object==="account"&&a.id===SANDBOX_ACCOUNT_ID;stripeDiagnostic=stripeAccountVerified?"verified":"account_mismatch";}
+     else stripeDiagnostic=r.status===401?"key_rejected":r.status===403?"permission_denied":"stripe_http_error";
+    }catch{stripeDiagnostic="network_or_runtime_error";}
+   }
+   return reply({ok:true,stripeAccountVerified,stripeDiagnostic,stripeHttpStatus,databaseVerified:await verifySandboxDatabase(c.key,send),signingSecretConfigured:!!c.signingSecret});
+  }
   if(!c.stripe||!c.signingSecret)return reply({ok:false},503);
   if(!await authorized("work",digest))return reply({ok:true,idle:true});
   if(!await verifySandboxAccount(c.stripe,send))return reply({ok:false},503);
