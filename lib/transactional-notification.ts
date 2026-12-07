@@ -29,7 +29,7 @@ export function renderNotification(q:NotificationQuote,now:number){
   subject="Your Pothead order is ready";
   body="Your order is ready for pickup.\n\n"+pickup;break;
  case "pickup_reminder":
-  if(!["confirmed","preparing","ready"].includes(q.orderStatus)||now>=starts)return null;
+  if(!["confirmed","preparing"].includes(q.orderStatus)||now>=starts)return null;
   subject="Reminder: your Pothead pickup is coming up";
   body="Your scheduled pickup is coming up.\n\n"+pickup+"\nWe will let you know when your order is ready.";break;
  case "order_cancelled":
