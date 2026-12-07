@@ -2,6 +2,7 @@
 // scheduler capability are the only entry points; no owner or guest data API.
 import {createHash} from "node:crypto";
 import {STRIPE_API_VERSION} from "./payment-contract.ts";
+import {discoverUnknownSession,unknownCreationStore} from "./unknown-creation.ts";
 import {verifyWebhook,runRecoveryBatch} from "./payment-worker.ts";
 import {runRefundBatch} from "./refund-worker.ts";
 import {retrieveTestSession} from "./stripe-test.ts";
@@ -62,10 +63,15 @@ export async function edgeCommerce(req:Request,env:Env,send:typeof fetch=fetch,n
    return reply({ok:true,stripeAccountVerified,stripeDiagnostic,stripeHttpStatus,databaseVerified:await verifySandboxDatabase(c.key,send),signingSecretConfigured:!!c.signingSecret});
   }
   if(!c.stripe||!c.signingSecret)return reply({ok:false},503);
-  if(!await authorized("work",digest))return reply({ok:true,idle:true});
+  const discovery=unknownCreationStore(c.key,send),candidate=await discovery.next();
+  const work=await authorized("work",digest);
+  if(!work&&!candidate)return reply({ok:true,idle:true});
   if(!await verifySandboxAccount(c.stripe,send))return reply({ok:false},503);
+  let discoveryResult:string|null=null;
+  // One bounded scan per tick, separate from normal leased worker processing.
+  if(candidate){try{const r=await discovery.record(candidate.jobId,await discoverUnknownSession(c.stripe,candidate,send));discoveryResult=r.outcome;}catch{discoveryResult="retryable_failure";}}
   const refundEnabled=await authorized("refund",digest);
   const results=await Promise.allSettled([payments(),refundEnabled?runRefundBatch(c.stripe,refundStore(c.key,send),now,(s,q,t)=>submitTestRefund(s,q,t,send),(s,q,id)=>retrieveTestRefund(s,q,id,send)):Promise.resolve({processed:0,state:"disabled"})]);
-  return reply({ok:results.every(r=>r.status==="fulfilled"),payments:results[0].status==="fulfilled"?results[0].value:null,refunds:results[1].status==="fulfilled"?results[1].value:null},results.every(r=>r.status==="fulfilled")?200:503);
+  return reply({ok:results.every(r=>r.status==="fulfilled"),discovery:discoveryResult,payments:results[0].status==="fulfilled"?results[0].value:null,refunds:results[1].status==="fulfilled"?results[1].value:null},results.every(r=>r.status==="fulfilled")?200:503);
  }catch{return reply({ok:false},503);}
 }

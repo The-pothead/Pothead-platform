@@ -155,3 +155,17 @@ test("PH-033F1 edge ingress pins preview, rejects live key and unsigned calls",a
  assert.equal((await edgeCommerce(request({"stripe-signature":sig},raw),env,async()=>Response.json(false),()=>now)).status,503);
  assert.equal((await edgeCommerce(request({"x-pothead-scheduler-key":"a".repeat(64)},'{"action":"tick"}'),env,async()=>Response.json(false),()=>now)).status,403);
 });
+
+import {discoverUnknownSession} from "../lib/unknown-creation.ts";
+test("PH-033F2 bounded unknown creation discovery requires complete unique result",async()=>{
+ const q={jobId:"reconcile_fixture",holdId:reservationId,windowStart:1000,windowEnd:3220};
+ const item=(id,ref)=>({object:"checkout.session",id,livemode:false,created:1100,client_reference_id:ref,metadata:{reservation_id:ref}});
+ const list=(data,has_more=false)=>Response.json({object:"list",data,has_more});
+ let calls=0;
+ const found=await discoverUnknownSession(cfg,q,async(url)=>{calls++;assert.ok(url.includes("created%5Bgte%5D=1000"));return calls===1?list([item("cs_test_other","other")],true):list([item("cs_test_match",reservationId)]);});
+ assert.equal(found.sessionId,"cs_test_match");assert.equal(found.pages,2);assert.equal(found.complete,true);
+ const absent=await discoverUnknownSession(cfg,q,async()=>list([]));assert.equal(absent.matches,0);assert.equal(absent.sessionId,null);
+ const many=await discoverUnknownSession(cfg,q,async()=>list([item("cs_test_one",reservationId),item("cs_test_two",reservationId)]));assert.equal(many.sessionId,null);assert.equal(many.matches,2);
+ calls=0;const truncated=await discoverUnknownSession(cfg,q,async()=>list([item("cs_test_page"+(++calls),reservationId)],true));assert.equal(truncated.complete,false);assert.equal(truncated.sessionId,null);assert.equal(calls,3);
+ await assert.rejects(()=>discoverUnknownSession(cfg,q,async()=>list([{...item("cs_test_live",reservationId),livemode:true}])),/INVALID_LIST/);
+});

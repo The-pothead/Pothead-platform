@@ -101,3 +101,6 @@ psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/paid_guest.test.sql
 
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/023_edge_commerce_guard.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/edge_commerce_guard.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/024_unknown_creation_scan.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/unknown_creation_scan.test.sql

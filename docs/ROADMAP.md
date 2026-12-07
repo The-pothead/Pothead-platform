@@ -104,3 +104,6 @@ Owner could not easily locate sandbox acceptance drop in Payments. v0.6 backlog:
 
 ## Commerce verification — Dec 6
 Two paid $11 test orders reconciled ($22 gross); two verified expired unpaid holds released; three unknown creations retained. No live transactions. Guest checkout available through one-use test passes in protected preview, browser acceptance still open. Dedicated Supabase Edge webhook/recovery deployed and activated; fresh credential preflight and two manual recovery runs passed; five-minute cron active, real signed delivery and actual refunds still pending. Vercel authentication unchanged. Actual refund and external reconciliation still open.
+
+## PH-033F2 verification
+First scheduled worker invocation succeeded at 20:00 Chicago, HTTP 200 idle (Dec 6). Three legacy unknown creations remain review. Bounded Stripe discovery candidate 024 provides audit and positive-match recovery without negative-evidence stock release; pending CI/deployment. Actual Stripe delivery/refund acceptance still required.
