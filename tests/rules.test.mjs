@@ -184,3 +184,14 @@ test("PH-033F3 reload preserves exact test refund approval; invalid storage reje
  for(const invalid of [{...saved,drop:"other"},{...saved,request:{...request,amount:3.5}},{...saved,request:{...request,cancel:"false"}},{...saved,request:{...request,reason:""}},{...saved,request:{...request,token:"secret"}}])assert.equal(parseSavedRefund(JSON.stringify(invalid)),null);
  assert.equal(parseSavedRefund("not json"),null);
 });
+
+import {orderQueueCounts,activePickupOrders,orderStatusLabel,OWNER_NAV_GROUPS} from "../lib/owner-dashboard.ts";
+test("owner service board counts and sorts unfinished orders without terminal or unknown states",()=>{
+ const orders=["confirmed","preparing","ready","collected","cancelled","unknown"].map((status,i)=>({id:String(i),status,drop:"Sample",quantity:1,subtotal_cents:1000,pickup:"2026-12-10T"+String(20-i).padStart(2,"0")+":00:00Z",items:[{name:"Classic",quantity:1}]}));
+ assert.deepEqual(orderQueueCounts(orders),{active:3,confirmed:1,preparing:1,ready:1,collected:1,cancelled:1,all:6});
+ assert.deepEqual(activePickupOrders(orders).map(o=>o.status),["ready","preparing","confirmed"]);
+ assert.equal(filterOrders(orders,"active","Classic").length,3);
+ assert.equal(orderStatusLabel("ready"),"Ready for pickup");
+ assert.equal(orderStatusLabel("unknown"),"Unknown status");
+ assert.equal(new Set(OWNER_NAV_GROUPS.flatMap(g=>g.ids)).size,9);
+});
