@@ -153,3 +153,13 @@ test("bounce simulator is supported without allowing arbitrary destinations",asy
  const headers=new Headers({"svix-id":eventId,"svix-timestamp":stamp,"svix-signature":"v1,"+createHmac("sha256",sec).update(eventId+"."+stamp+".").update(raw).digest("base64")});
  assert.equal(verifyResendEvent(raw,headers,"whsec_"+sec.toString("base64"),Number(stamp)).p_kind,"email.bounced");
 });
+
+test("SMS order consent is explicit, optional and separate from marketing",()=>{
+ const c={firstName:"Test",lastName:"",email:"guest@example.invalid",phone:"9035550123",vehicleMake:"Ford",vehicleModel:"F-150",vehicleColor:"White",emailMarketingOptIn:false};
+ assert.equal(parseCheckoutContact(c).smsOrderOptIn,false);
+ assert.equal(parseCheckoutContact({...c,emailMarketingOptIn:true}).smsOrderOptIn,false);
+ assert.equal(parseCheckoutContact({...c,smsOrderOptIn:true}).smsOrderOptIn,true);
+ assert.equal(parseCheckoutContact({...c,smsOrderOptIn:true}).emailMarketingOptIn,false);
+ for(const value of ["true",1,null,undefined])assert.throws(()=>parseCheckoutContact({...c,smsOrderOptIn:value}));
+ assert.throws(()=>parseCheckoutContact({...c,smsMarketingOptIn:true}));
+});
