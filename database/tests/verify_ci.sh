@@ -108,5 +108,8 @@ psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/unknown_creation_sc
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/025_external_audit_queue.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/external_audit_queue.test.sql
 
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/026_external_audit_integration.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/external_audit_queue.test.sql
+
 # Persistent final race fixtures must run after every rollback-only suite.
 bash database/tests/commerce_race_ci.sh
