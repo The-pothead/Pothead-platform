@@ -293,3 +293,15 @@ test("receipt recovery transport sends only purpose-separated digests to fixed p
  await assert.rejects(()=>receiptRecoveryRpc(key,"redeem",challenge.digest,undefined,send));
  assert.equal(calls.length,2);
 });
+
+import {prepareFictionalRecovery} from "../lib/commerce-transport.ts";
+test("recovery rehearsal preparation permits fictional contacts only and transmits digest not bearer token",async()=>{
+ const key="sb_secret_fixtureOnly_1234567890",order="033d0000-0000-4000-8000-000000000001",credential=newRecoveryCredential("challenge"),calls=[];
+ const send=async(url,init)=>{calls.push({url,body:JSON.parse(init.body),cache:init.cache});return Response.json(true);};
+ assert.equal(await prepareFictionalRecovery(key,order,"test@example.invalid",credential.digest,send),true);
+ assert.deepEqual(calls[0].body,{p_order:order,p_email:"test@example.invalid",p_digest:credential.digest});
+ assert.ok(calls[0].url.endsWith("/rpc/pothead_prepare_receipt_recovery"));assert.equal(calls[0].cache,"no-store");
+ for(const email of ["delivered@resend.dev","test@example.com","test@example.invalid.evil.test","test@example.invalid\n"])await assert.rejects(()=>prepareFictionalRecovery(key,order,email,credential.digest,send));
+ await assert.rejects(()=>prepareFictionalRecovery(key,"bad","test@example.invalid",credential.digest,send));
+ assert.equal(calls.length,1);
+});
