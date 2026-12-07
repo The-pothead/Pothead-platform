@@ -59,20 +59,20 @@ test("PH-033B attached checkout resumes same session; terminal reservation never
 import {runRefundBatch} from "../lib/refund-worker.ts";
 import {refundStore} from "../lib/commerce-transport.ts";
 test("PH-033C refund worker submits only durable approved quote and then polls known refund",async()=>{
- const calls=[],q={...refundQuote},job={requestId:q.requestId,lease:"lease-fixture",quote:q};
- const store={schedule:async n=>{assert.equal(n,100);return 1;},claim:async()=>job,finish:async(j,f)=>{assert.equal(j,job);assert.equal(f,refundFacts);calls.push("finish");return {state:"queued",code:"pending"};},fail:async()=>{throw Error("unexpected fail");}};
+ const calls=[],q={...refundQuote},job={requestId:q.requestId,lease:"lease-fixture",quote:q,preflight:{blocked:false,quote:q,audit:{paymentIntent:q.paymentIntent,grossCents:1100,refunds:[]}}};
+ const store={schedule:async n=>{assert.equal(n,100);return 1;},claim:async()=>job,finish:async(j,f)=>{assert.equal(j,job);assert.equal(f,refundFacts);calls.push("finish");return {state:"queued",code:"pending"};},fail:async()=>{throw Error("unexpected fail");},authorizeSubmit:async()=>{calls.push("authorize");return true;},review:async()=>{throw Error("unexpected review");}};
  const submit=async(c,q2,t)=>{assert.equal(q2,q);assert.equal(t,now);calls.push("submit");return refundFacts;};
  const retrieve=async(c,q2,id)=>{assert.equal(id,refundFacts.id);calls.push("retrieve");return refundFacts;};
- await runRefundBatch(cfg,store,()=>now,submit,retrieve);
- assert.deepEqual(calls,["submit","finish"]);
+ await runRefundBatch(cfg,store,()=>now,submit,retrieve,async()=>{calls.push("preflight");return {decision:"submit"};});
+ assert.deepEqual(calls,["preflight","authorize","submit","finish"]);
  calls.length=0;job.quote={...q,state:"pending",refundId:refundFacts.id};
  await runRefundBatch(cfg,store,()=>now,submit,retrieve);
  assert.deepEqual(calls,["retrieve","finish"]);
 });
 test("PH-033C ambiguous refund timeout retains request; never force success",async()=>{
- const job={requestId:refundQuote.requestId,lease:"lease",quote:refundQuote};
- const calls=[];const store={schedule:async()=>0,claim:async()=>job,finish:async()=>{throw Error("unexpected finish");},fail:async j=>{assert.equal(j,job);calls.push("retry");return "queued";}};
- const result=await runRefundBatch(cfg,store,()=>now,async()=>{throw Error("network timeout");});
+ const job={requestId:refundQuote.requestId,lease:"lease",quote:refundQuote,preflight:{blocked:false,quote:refundQuote,audit:{paymentIntent:refundQuote.paymentIntent,grossCents:1100,refunds:[]}}};
+ const calls=[];const store={schedule:async()=>0,claim:async()=>job,finish:async()=>{throw Error("unexpected finish");},fail:async j=>{assert.equal(j,job);calls.push("retry");return "queued";},authorizeSubmit:async()=>true,review:async()=>{throw Error("unexpected review");}};
+ const result=await runRefundBatch(cfg,store,()=>now,async()=>{throw Error("network timeout");},undefined,async()=>({decision:"submit"}));
  assert.equal(result.state,"queued");assert.deepEqual(calls,["retry"]);
  await assert.rejects(()=>runRefundBatch({secret:"sk_live_fixture"},store),/DISABLED/);
 });
