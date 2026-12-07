@@ -57,3 +57,18 @@ test("rehearsal transport pinned to preview and never accepts arbitrary destinat
  assert.deepEqual(calls,[{url:"https://yozgttytfcfornpsxcie.supabase.co/rest/v1/rpc/pothead_notification_rehearsal_worker",body:{p_action:"schedule",p_payload:{}}}]);
  assert.throws(()=>notificationRehearsalStore("sb_publishable_fixture"));
 });
+
+import {parseCheckoutContact} from "../lib/checkout-contact.ts";
+test("guest contact requirements and vehicle validation",()=>{
+ const c={firstName:" Test ",lastName:"",email:"guest@example.invalid",phone:"(903) 555-0123",vehicleMake:" Ford ",vehicleModel:"F-150",vehicleColor:"White",emailMarketingOptIn:false};
+ assert.equal(parseCheckoutContact(c).phone,"+19035550123");
+ assert.equal(parseCheckoutContact(c).firstName,"Test");
+ assert.equal(parseCheckoutContact(c).vehicleMake,"Ford");
+ assert.equal(parseCheckoutContact(c).emailMarketingOptIn,false);
+ for(const key of ["firstName","email","phone","vehicleMake","vehicleModel","vehicleColor"])assert.throws(()=>parseCheckoutContact({...c,[key]:""}));
+ assert.throws(()=>parseCheckoutContact({...c,email:"x@y"}));
+ assert.throws(()=>parseCheckoutContact({...c,phone:"12345"}));
+ assert.throws(()=>parseCheckoutContact({...c,vehicleModel:"x\nHeader"}));
+ assert.throws(()=>parseCheckoutContact({...c,emailMarketingOptIn:"true"}));
+ assert.throws(()=>parseCheckoutContact({...c,unapprovedField:"x"}));
+});
