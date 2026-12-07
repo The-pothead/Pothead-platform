@@ -89,7 +89,12 @@ export async function edgeCommerce(req:Request,env:Env,send:typeof fetch=fetch,n
    const email=await emailNotifications();
    let smsRehearsal:Awaited<ReturnType<typeof runSmsRehearsal>>|{state:string}|null=null;
    try{if(await authorized("sms_rehearsal",digest))smsRehearsal=await runSmsRehearsal(smsRehearsalStore(c.key,send),()=>now()*1000);}catch{smsRehearsal={state:"review"};}
-   return {...email,smsRehearsal};
+   let waitlistRehearsal:unknown=null;
+   try{if(await authorized("waitlist_rehearsal",digest)){
+    const r=await send(url+"/rest/v1/rpc/pothead_waitlist_rehearsal_tick",{method:"POST",headers:{apikey:c.key,"Content-Type":"application/json",Accept:"application/json"},body:"{}",cache:"no-store",redirect:"error",signal:AbortSignal.timeout(7000)});
+    if(!r.ok)throw Error("PH_WAITLIST_REHEARSAL_UNAVAILABLE");waitlistRehearsal=await r.json();
+   }}catch{waitlistRehearsal={state:"review"};}
+   return {...email,smsRehearsal,waitlistRehearsal};
   };
   if(!work&&!candidate&&!auditEnabled)return reply({ok:true,idle:true,notifications:await notifications()});
   if(!await verifySandboxAccount(c.stripe,send))return reply({ok:false},503);
