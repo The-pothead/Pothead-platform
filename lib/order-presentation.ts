@@ -26,3 +26,19 @@ export function availableBagLimit(drop:{remaining:number;items:readonly {remaini
  const capacity=(n:number)=>Number.isSafeInteger(n)&&n>0?Math.min(n,4):0;
  return Math.min(4,capacity(drop.remaining),drop.slots.reduce((max,s)=>Math.max(max,capacity(s.remaining)),0),drop.items.reduce((sum,i)=>Math.min(4,sum+capacity(i.remaining)),0));
 }
+
+type BagDrop={remaining:number;items:readonly {id:string;price_cents:number;remaining:number}[];slots:readonly {id:string;remaining:number}[]};
+// Never silently accept a changed price. Keep only still-valid quantities from the previous quote.
+export function reconcileBag(previous:BagDrop,next:BagDrop,quantity:Record<string,number>,slot:string){
+ const qty:Record<string,number>={};let left=availableBagLimit(next);
+ for(const item of next.items){
+  const old=previous.items.find(i=>i.id===item.id),requested=quantity[item.id]??0;
+  if(!old||old.price_cents!==item.price_cents||!Number.isSafeInteger(requested)||requested<=0||!Number.isSafeInteger(item.remaining))continue;
+  const keep=Math.min(requested,Math.max(0,item.remaining),left);
+  if(keep>0){qty[item.id]=keep;left-=keep;}
+ }
+ const total=Object.values(qty).reduce((a,b)=>a+b,0);
+ const pickup=total>0&&next.slots.some(s=>s.id===slot&&s.remaining>=total)?slot:"";
+ const changed=Object.entries(quantity).some(([id,n])=>n!==(qty[id]??0))||pickup!==slot;
+ return {qty,slot:pickup,changed};
+}
