@@ -1,3 +1,4 @@
+import {isOwnerSection} from "../../lib/owner-dashboard";
 import SiteNav from "../site-nav";
 import {ownerPaymentQuery,isOwnerRouteId} from "../../lib/owner-payment-navigation";
 import DemoOperations from "./demo-operations";
@@ -15,7 +16,7 @@ export default async function Owner({searchParams}:{searchParams:Promise<{state?
   const canonical=config&&requestHost===new URL(config.origin).host;
   const authorized=canonical&&config?await isOwner(config,(await cookies()).get(COOKIE)?.value):false;
   if(authorized){
-    const initialSection=params.section==="payments"?"payments":"overview";
+    const initialSection=isOwnerSection(params.section)?params.section:"overview";
     const initialDrop=initialSection==="payments"&&isOwnerRouteId(params.drop)?params.drop:"";
     const cfg=previewAuth();
     const report=initialDrop&&cfg?await ownerRpc(cfg,(await cookies()).get(COOKIE)?.value,"payments",{p_drop:initialDrop,p_offset:0}):null;
