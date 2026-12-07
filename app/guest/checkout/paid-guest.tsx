@@ -1,5 +1,6 @@
 "use client";
 import {useState,useRef,useEffect,useCallback} from "react";
+import {useRouter} from "next/navigation";
 import {isTestCheckoutUrl} from "../../../lib/payment-contract";
 import {emptyContact,parseCheckoutContact,parsePickupVehicle,SMS_ORDER_CONSENT_TEXT,type CheckoutContact,type PickupVehicle} from "../../../lib/checkout-contact";
 import OrderSummary from "./order-summary";
@@ -30,6 +31,7 @@ async function readPickupVehicle(tag:string,action:"status"|"update",revision:nu
  return {revision:b.result.revision as number,vehicle:parsePickupVehicle(b.result.vehicle)};
 }
 export default function PaidGuest({orderView=false,returned=false}:{orderView?:boolean;returned?:boolean}){
+ const router=useRouter();
  const [loaded,setLoaded]=useState(false),[drops,setDrops]=useState<Drop[]>([]),[selected,setSelected]=useState(""),[slot,setSlot]=useState(""),[qty,setQty]=useState<Record<string,number>>({}),[reservation,setReservation]=useState(false),[receipt,setReceipt]=useState<Receipt|null>(null),[url,setUrl]=useState(""),[msg,setMsg]=useState(""),[busy,setBusy]=useState(false),[state,setState]=useState(""),[review,setReview]=useState(false);
  const [sessionError,setSessionError]=useState(""),[starting,setStarting]=useState(true),[step,setStep]=useState<"drop"|"bag"|"details">("drop");
  const [waitEntries,setWaitEntries]=useState<WaitlistEntry[]>([]),[waitEmail,setWaitEmail]=useState(""),[waitConsent,setWaitConsent]=useState(false),[waitNotice,setWaitNotice]=useState("");
@@ -60,13 +62,13 @@ export default function PaidGuest({orderView=false,returned=false}:{orderView?:b
    if(!r.ok||!b.ok){if(action!=="new"||nextTag!==tag.current){resetView();tag.current=nextTag;}throw Error(b.code??"PH_GUEST_CHECKOUT_UNAVAILABLE");}
    if(!b.result){resetView();tag.current="";return;}
    if(typeof b.sessionTag!=="string"||!/^[a-f0-9]{64}$/.test(b.sessionTag))throw Error("PH_GUEST_CHECKOUT_UNAVAILABLE");tag.current=b.sessionTag;
-   if(action==="new"){resetView();if(orderView){window.location.assign("/guest/checkout");return;}}
+   if(action==="new"){resetView();if(orderView){router.replace("/guest/checkout");return;}}
    try{sessionStorage.removeItem(storage);}catch{/* cookie recovery remains available */}
    setLoaded(true);setDrops(b.result.drops??[]);setReservation(!!b.result.reservationId);setUrl("");
    if(b.result.reservationId)await check();else{setSelected("");setSlot("");setQty({});setStep("drop");setMsg("");}
   }catch(e){const code=e instanceof Error?e.message:"";setSessionError(code);setMsg(code==="PH_EXISTING_ORDER"?"Your current order is still active. Check its status before starting another.":code==="PH_EXISTING_SESSION"?"Your current ordering session or waitlist is still active.":code==="PH_INVALID_PASS"?"This saved ordering session cannot be recovered. Contact the owner if you have an existing order.":code==="PH_PASS_LIMIT"?"Ordering is temporarily at its preview session limit. Please try again later.":"Unable to load ordering. Please try again.");}
   finally{setStarting(false);}
- }),[work,check,resetView,orderView]);
+ }),[work,check,resetView,orderView,router]);
  useEffect(()=>{void Promise.resolve().then(()=>load(orderView?"resume":"start"));},[load,orderView]);
  async function waitlist(action:"status"|"join"|"withdraw",dropId?:string){await work(async()=>{
   const request=async(a:string,extra:Record<string,unknown>={})=>{const r=await fetch("/api/guest/waitlist",{method:"POST",headers:{"Content-Type":"application/json","X-Pothead-Session":tag.current},body:JSON.stringify({action:a,...extra})});const b=await r.json();if(!r.ok||!b.ok)throw Error(b.code??"Waitlist unavailable");return b.result;};
