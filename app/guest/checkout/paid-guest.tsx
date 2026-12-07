@@ -11,6 +11,7 @@ type WaitlistEntry={drop:string;label:string;state:"waiting"|"withdrawn"|"expire
 type Drop={id:string;label:string;remaining:number;items:{id:string;name:string;price_cents:number;remaining:number}[];slots:{id:string;starts_at:string;remaining:number}[]};
 const storage="pothead-paid-guest-pass-v1";
 function clearBagDraft(){try{sessionStorage.removeItem(BAG_DRAFT_STORAGE);}catch{/* storage optional */}}
+function saveBagDraft(draft:Omit<import("../../../lib/order-presentation").BagDraft,"savedAt">){try{sessionStorage.setItem(BAG_DRAFT_STORAGE,JSON.stringify({...draft,savedAt:Date.now()}));}catch{/* storage optional */}}
 const usd=(n:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n/100);
 const date=(s:string)=>new Date(s).toLocaleString("en-US",{timeZone:"America/Chicago",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+" CT";
 const canOrder=(d:Drop)=>availableBagLimit(d)>0;
@@ -85,7 +86,7 @@ export default function PaidGuest({orderView=false,returned=false}:{orderView?:b
   finally{setStarting(false);setHistoryVersion(v=>v+1);}
  }),[work,check,resetView,orderView,router]);
  useEffect(()=>{void Promise.resolve().then(()=>load(orderView?"resume":"start"));},[load,orderView]);
- useEffect(()=>{if(!loaded||starting||orderView||reservation||sessionError)return;try{if(!drop||!total){clearBagDraft();return;}const lines=drop.items.filter(i=>(qty[i.id]??0)>0).map(i=>({id:i.id,quantity:qty[i.id],price_cents:i.price_cents}));sessionStorage.setItem(BAG_DRAFT_STORAGE,JSON.stringify({drop:drop.id,slot,step,savedAt:Date.now(),lines}));}catch{/* ordering remains available without storage */}},[loaded,starting,orderView,reservation,sessionError,drop,total,qty,slot,step]);
+ useEffect(()=>{if(!loaded||starting||orderView||reservation||sessionError)return;try{if(!drop||!total){clearBagDraft();return;}const lines=drop.items.filter(i=>(qty[i.id]??0)>0).map(i=>({id:i.id,quantity:qty[i.id],price_cents:i.price_cents}));saveBagDraft({drop:drop.id,slot,step,lines});}catch{/* ordering remains available without storage */}},[loaded,starting,orderView,reservation,sessionError,drop,total,qty,slot,step]);
  // Use receipt history for read-only fulfillment updates. Never poll Stripe reconciliation.
  useEffect(()=>{
   if(!trackingActive||!trackingId)return;
