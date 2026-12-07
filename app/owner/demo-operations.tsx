@@ -7,6 +7,7 @@ import StockManager from "./stock-manager";
 import KitchenManager from "./kitchen-manager";
 import FinanceManager from "./finance-manager";
 import PaymentManager,{type Snapshot} from "./payment-manager";
+import NotificationManager from "./notification-manager";
 import SandboxReadiness from "./sandbox-readiness";
 import {OWNER_SECTIONS,overviewMetrics,filterOrders,type Section} from "../../lib/owner-dashboard";
 type Item={id:string;name:string;price_cents:number;remaining:number};
@@ -70,7 +71,7 @@ export default function DemoOperations({initialSection="overview",initialPayment
    <section className="owner-panel" hidden={section!=="inventory"} aria-label="Inventory"><StockManager/></section>
    <section className="owner-panel" hidden={section!=="kitchen"} aria-label="Kitchen and pickup"><KitchenManager drops={drops} refresh={refresh}/></section>
    <section className="owner-panel" hidden={section!=="finances"} aria-label="Finances"><FinanceManager drops={drops}/></section>
-   <section className="owner-panel" hidden={section!=="payments"} aria-label="Payments"><PaymentManager drops={drops} initialDrop={initialPaymentDrop} initialData={initialPaymentData} initialOrder={initialPaymentOrder}/><details><summary>Sandbox connection and manual recovery tools</summary><SandboxReadiness/></details></section>
+   <section className="owner-panel" hidden={section!=="payments"} aria-label="Payments"><PaymentManager drops={drops} initialDrop={initialPaymentDrop} initialData={initialPaymentData} initialOrder={initialPaymentOrder}/><NotificationManager drops={drops}/><details><summary>Sandbox connection and manual recovery tools</summary><SandboxReadiness/></details></section>
    <section className="owner-panel" hidden={section!=="settings"} aria-label="Settings"><section className="owner-card"><h2>Preview settings</h2><p>Owner access · isolated test environment · America/Chicago pickup timezone.</p><p className="muted">No live payments. Public registration and production ordering remain unavailable. Authentication is managed separately; no access settings are changed here.</p><h3>Guest checkout test</h3><p className="muted">Generate a single-use guest test pass, then open checkout from a separate browser or after signing out. The pass expires after 24 hours.</p><button className="cta" disabled={busy} onClick={issuePass}>Create guest test pass</button>{guestPass&&<label>Copy test pass<input readOnly value={guestPass} onFocus={e=>e.target.select()}/></label>}<a className="owner-secondary owner-link" href="/guest/checkout">Open paid guest checkout</a></section><section className="owner-card"><h2>Session</h2><Link href="/" className="owner-secondary owner-link">View storefront</Link><form method="post" action="/api/owner/logout"><button type="submit" className="owner-secondary">Sign out</button></form></section></section>
    </>}
   </div>
