@@ -2,6 +2,7 @@
 // Only a verified sandbox account and trusted local payment-intent snapshot may be used.
 import {STRIPE_API_VERSION} from "./payment-contract.ts";
 import {verifySandboxAccount} from "./commerce-transport.ts";
+import type {RefundQuote} from "./stripe-refund-test.ts";
 import type {StripeTestConfig} from "./stripe-test.ts";
 
 const intent=/^pi_[A-Za-z0-9]{1,197}$/;
@@ -49,6 +50,9 @@ export async function auditExternalCommerce(c:StripeTestConfig,q:AuditQuote,send
  validate(q);
  if(!await verifySandboxAccount(c,send))throw Error("PH_EXTERNAL_AUDIT_SANDBOX_REQUIRED");
  const [refunds,disputes]=await Promise.all([list(c,q,"refunds",send),list(c,q,"disputes",send)]);
+ return compare(q,refunds,disputes);
+}
+function compare(q:AuditQuote,refunds:Fact[],disputes:Fact[]):AuditResult{
  const local=new Map(q.refunds.map(r=>[r.id,r])),seen=new Set<string>(),issues:Issue[]=[];
  let stripeSucceededRefundCents=0,localSucceededRefundCents=0;
  for(const f of refunds){
@@ -64,4 +68,21 @@ export async function auditExternalCommerce(c:StripeTestConfig,q:AuditQuote,send
  for(const d of disputes)issues.push({kind:"dispute",id:d.id,amountCents:d.amount,status:d.status});
  if(stripeSucceededRefundCents>q.grossCents)issues.push({kind:"refund_total_exceeds_gross",id:q.paymentIntent,amountCents:stripeSucceededRefundCents,status:"review"});
  return {paymentIntent:q.paymentIntent,grossCents:q.grossCents,stripeSucceededRefundCents,localSucceededRefundCents,issues,decision:issues.length?"review":"matched"};
+}
+
+// Pre-submit check is intentionally stricter than a periodic audit.
+// A matching lost-response refund is a retrieval candidate, never a new POST.
+export type RefundPreflight={decision:"submit"|"recover"|"review";refundId?:string};
+export async function preflightRefund(c:StripeTestConfig,q:RefundQuote,audit:AuditQuote,send:typeof fetch=fetch):Promise<RefundPreflight>{
+ validate(audit);
+ if(q.state!=="submitting"||q.refundId!==null||!uuid.test(q.requestId)||q.paymentIntent!==audit.paymentIntent||q.currency!=="usd"||!cents(q.amountCents)||audit.refunds.some(r=>r.requestId===q.requestId))throw Error("PH_REFUND_PREFLIGHT_INVALID");
+ if(!await verifySandboxAccount(c,send))throw Error("PH_EXTERNAL_AUDIT_SANDBOX_REQUIRED");
+ const [refunds,disputes]=await Promise.all([list(c,audit,"refunds",send),list(c,audit,"disputes",send)]);
+ const candidates=refunds.filter(r=>r.requestId===q.requestId);
+ if(candidates.length>1)return {decision:"review"};
+ const candidate=candidates[0];
+ if(candidate&&(candidate.environment!=="pothead-test"||candidate.amount!==q.amountCents||audit.refunds.some(r=>r.id===candidate.id)))return {decision:"review"};
+ const result=compare(audit,refunds.filter(r=>r!==candidate),disputes);
+ if(result.decision!=="matched"||result.stripeSucceededRefundCents+q.amountCents>audit.grossCents||refunds.some(r=>r!==candidate&&["pending","requires_action"].includes(r.status)))return {decision:"review"};
+ return candidate?{decision:"recover",refundId:candidate.id}:{decision:"submit"};
 }
