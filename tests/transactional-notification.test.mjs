@@ -14,6 +14,7 @@ test("stale fulfillment messages suppressed",()=>{
  for(const orderStatus of ["collected","cancelled"])for(const kind of ["order_confirmed","pickup_ready","pickup_reminder"])assert.equal(renderNotification({...q,kind,orderStatus},now),null);
  assert.equal(renderNotification({...q,kind:"pickup_ready"},now),null);
  assert.equal(renderNotification({...q,kind:"pickup_reminder"},Date.parse(q.pickupStartsAt)),null);
+ assert.equal(renderNotification({...q,kind:"pickup_reminder",orderStatus:"ready"},now),null);
  assert.equal(renderNotification({...q,kind:"pickup_ready",orderStatus:"ready"},Date.parse(q.pickupEndsAt)),null);
  assert.match(renderNotification({...q,kind:"pickup_ready",orderStatus:"ready"},now).subject,/ready/);
 });
