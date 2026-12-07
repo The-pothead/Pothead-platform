@@ -205,3 +205,16 @@ test("isolated Twilio diagnostic uses only fixed synthetic destinations, not cus
  assert.equal((await twilioTestDiagnostic(credentials,"success",async()=>{throw Error("network");})).state,"review");
  assert.equal((await twilioTestDiagnostic(credentials,"success",async()=>Response.json({sid:messageSid,account_sid:"AC"+"d".repeat(32),from:"+15005550006",to:"+19035550123",status:"queued"}))).state,"review");
 });
+
+import {runWaitlistTestSend} from "../lib/waitlist-test-send.ts";
+test("waitlist simulator validates exact destination and payload before provider submit",async()=>{
+ const id="10000000-0000-4000-8000-000000000099",pid="10000000-0000-4000-8000-000000000098",now=Date.parse("2027-01-05T17:30:00Z");
+ let sends=0,finished,permit=true,recipient="delivered@resend.dev",tamper=false;
+ const store={schedule:async()=>1,claim:async()=>({intentId:id,lease:id,quote:{testRecipient:recipient,entryId:id}}),authorize:async(j,p)=>permit?{payload:tamper?{...p,to:["bounced@resend.dev"]}:p,firstSubmitAt:new Date(now).toISOString()}:null,finish:async(j,r)=>{finished=r;return {state:r.state};}};
+ const send=async(url,init)=>{sends++;assert.equal(url,"https://api.resend.com/emails");assert.deepEqual(JSON.parse(init.body).to,["delivered@resend.dev"]);assert.equal(init.headers["Idempotency-Key"],"pothead-preview/"+id);return Response.json({id:pid});};
+ const key="re_"+"a".repeat(32);
+ assert.equal((await runWaitlistTestSend(key,store,send,()=>now)).state,"accepted");assert.equal(finished.providerId,pid);
+ permit=false;assert.equal((await runWaitlistTestSend(key,store,send,()=>now)).state,"deferred");
+ permit=true;tamper=true;assert.equal((await runWaitlistTestSend(key,store,send,()=>now)).state,"review");
+ tamper=false;recipient="bounced@resend.dev";assert.equal((await runWaitlistTestSend(key,store,send,()=>now)).state,"review");assert.equal(sends,1);
+});
