@@ -5,7 +5,7 @@ insert into pothead_private.stock_movements(id,inventory_item_id,kind,quantity_b
 select set_config('pothead.checkout_slot',(select id::text from pothead_private.pickup_slots where drop_id='41000000-0000-4000-8000-000000000001' order by starts_at limit 1),true);
 -- CI-only synthetic owner fixture, matching existing fulfillment regression suite.
 select set_config('request.jwt.claims','{"role":"authenticated","is_anonymous":false,"sub":"00000000-0000-4000-8000-000000000001","session_id":"00000000-0000-4000-8000-000000000011"}',true);
-do $ declare c text:=repeat('d',64);n text:=repeat('e',64);other text:=repeat('f',64);h uuid;o uuid;q jsonb;facts jsonb;r jsonb;begin
+do $$ declare c text:=repeat('d',64);n text:=repeat('e',64);other text:=repeat('f',64);h uuid;o uuid;q jsonb;facts jsonb;r jsonb;begin
  if has_function_privilege('anon','public.pothead_browser_order_history(text)','EXECUTE') or has_function_privilege('authenticated','public.pothead_browser_order_history(text)','EXECUTE') or has_table_privilege('service_role','pothead_private.guest_passes','SELECT') then raise exception 'history grant leak';end if;
  perform public.pothead_issue_browser_checkout(c,null);
  perform public.pothead_issue_browser_checkout(other,null);
