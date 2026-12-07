@@ -97,3 +97,23 @@ test("no provider request before persisted authorization",async()=>{
  const r=await runNotificationTestSend("re_fixtureOnly1234567890",store,async()=>{sent++;throw Error("unexpected send");},()=>now);
  assert.equal(r.state,"deferred");assert.equal(sent,0);
 });
+
+import {edgeCommerce} from "../lib/edge-commerce.ts";
+test("notification scheduler capabilities are separate; disabled send cannot call Resend",async()=>{
+ const env={SUPABASE_URL:"https://yozgttytfcfornpsxcie.supabase.co",SUPABASE_SECRET_KEYS:JSON.stringify({default:"sb_secret_fixtureOnly_1234567890"}),POTHEAD_STRIPE_SECRET_KEY:"sk_test_fixture",POTHEAD_STRIPE_WEBHOOK_SECRET:"whsec_fixture",POTHEAD_RESEND_TEST_API_KEY:"re_fixtureOnly1234567890"};
+ const request=()=>new Request("https://yozgttytfcfornpsxcie.supabase.co/functions/v1/pothead-commerce-sandbox",{method:"POST",headers:{"x-pothead-scheduler-key":"a".repeat(64)},body:'{"action":"tick"}'});
+ const calls=[];
+ const send=async(url,init)=>{
+  calls.push(url);const b=JSON.parse(init.body);
+  if(url.endsWith("pothead_edge_authorize"))return Response.json(b.p_action==="tick"||b.p_action==="notification_rehearsal");
+  if(url.endsWith("pothead_unknown_creation_worker"))return Response.json(null);
+  if(url.endsWith("pothead_notification_rehearsal_worker"))return Response.json(b.p_action==="schedule"?0:null);
+  throw Error("unexpected transport");
+ };
+ const r=await edgeCommerce(request(),env,send,()=>Math.floor(now/1000));
+ assert.equal(r.status,200);
+ const b=await r.json();
+ assert.equal(b.notifications.rehearsal.state,"idle");
+ assert.equal(b.notifications.testSend,null);
+ assert.ok(calls.every(u=>!u.includes("api.resend.com")));
+});
