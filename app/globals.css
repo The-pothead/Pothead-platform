@@ -34,3 +34,33 @@
  .owner-mobile-quick button[aria-current=page]{background:#332b1b;color:var(--owner-accent);border-color:#665333}
 }
 @media print{body:has(.owner-panel:not([hidden]) .kitchen-print) .owner-mobile-nav,body:has(.owner-panel:not([hidden]) .kitchen-print) .owner-mobile-quick{display:none!important}}
+
+/* PH-050F service workspace — active operations first. */
+.owner-service-board .owner-metrics{margin-top:16px}
+.owner-service-board .eyebrow{margin:0 0 6px}
+.owner-panel .owner-metric-action{display:block;text-align:left;min-height:108px;background:var(--owner-panel);padding:16px}
+.owner-panel .owner-metric-action:hover{border-color:var(--owner-accent)}
+.owner-metric-action strong{color:var(--owner-accent)}
+.owner-overview-finance{display:grid;grid-template-columns:1fr 1fr auto;gap:16px;align-items:center;background:var(--owner-panel);border:1px solid var(--owner-line);border-radius:12px;padding:16px}
+.owner-overview-finance div{display:grid;gap:7px;min-width:0}
+.owner-overview-finance span,.owner-overview-finance small{color:var(--owner-muted);font-size:12px;line-height:1.4}
+.owner-overview-finance strong{font-size:23px;font-variant-numeric:tabular-nums}
+.owner-queue-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0}
+.owner-panel .owner-queue-tabs button{display:inline-flex;gap:7px;align-items:center;min-height:44px}
+.owner-panel .owner-queue-tabs button.selected{background:#332b1b;border-color:#8d7240;color:var(--owner-accent)}
+.owner-queue-tabs button span{font-variant-numeric:tabular-nums;color:inherit}
+.owner-queue-search{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.owner-queue-search button{margin-bottom:13px}
+.owner-order-row h3{font-size:17px;margin:0}
+.owner-order-row .owner-ref{padding:5px 0}
+.kitchen-scope{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end}
+.kitchen-scope>p{grid-column:1/-1;margin:0}
+.kitchen-search{padding:12px;border:1px solid var(--owner-line);border-radius:10px;margin:12px 0;background:var(--owner-bg)}
+.kitchen-contact-card{background:var(--owner-bg);border-left:3px solid var(--owner-accent);padding:10px;margin:10px 0;border-radius:0 7px 7px 0}
+.kitchen-contact-card strong{color:#fff1d6}
+.kitchen-order-reference summary{cursor:pointer;color:var(--owner-muted);font-size:12px}
+.kitchen-counts{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media screen{.kitchen-manager [data-view-visible=false]{display:none!important}}
+@media(max-width:1050px){.kitchen-counts{grid-template-columns:repeat(3,minmax(0,1fr))}.owner-overview-finance{grid-template-columns:1fr 1fr}.owner-overview-finance>button{grid-column:1/-1}}
+@media(max-width:700px){.kitchen-scope{grid-template-columns:1fr 1fr}.kitchen-scope>label:first-child{grid-column:1/-1}.kitchen-scope>.cta{grid-column:1/-1}.kitchen-counts{grid-template-columns:repeat(2,minmax(0,1fr))}.owner-panel .owner-metric-action{padding:12px;min-height:92px}.owner-overview-finance strong{font-size:20px}.owner-panel .owner-queue-tabs button{padding:8px 10px;font-size:12px}.owner-queue-search{grid-template-columns:1fr}.owner-queue-search button{margin-bottom:0}}
+@media print{.kitchen-prep-view,.kitchen-queue-view{display:block!important}.kitchen-order-reference{display:none!important}}
