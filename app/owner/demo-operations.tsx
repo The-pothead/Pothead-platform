@@ -83,9 +83,9 @@ export default function DemoOperations({initialSection="overview",initialPayment
      {pending&&<div className="notice">A previous submission may have succeeded. Retry exactly the same request to recover its receipt. <button className="owner-secondary" disabled={busy} onClick={()=>{if(window.confirm("Check the order queue first. Abandoning the saved retry can create another order if the original succeeded. Continue?"))setPending(null);}}>Clear retry</button></div>}
     </details>
    </section>
-   <section className="owner-panel" hidden={section!=="drops"} aria-label="Drops"><DropManager drops={drops} refresh={refresh}/><WaitlistManager drops={drops}/></section>
+   <section className="owner-panel" hidden={section!=="drops"} aria-label="Drops"><DropManager drops={drops} refresh={refresh} stale={!!loadError}/><WaitlistManager drops={drops}/></section>
    <section className="owner-panel" hidden={section!=="menu"} aria-label="Menu and recipes"><MenuManager/></section>
-   <section className="owner-panel" hidden={section!=="inventory"} aria-label="Inventory"><StockManager/></section>
+   <section className="owner-panel" hidden={section!=="inventory"} aria-label="Inventory"><StockManager active={section==="inventory"}/></section>
    <section className="owner-panel" hidden={section!=="kitchen"} aria-label="Kitchen and pickup"><KitchenManager drops={drops} refresh={refresh} active={section==="kitchen"}/></section>
    <section className="owner-panel" hidden={section!=="finances"} aria-label="Finances"><FinanceManager drops={drops}/></section>
    <section className="owner-panel" hidden={section!=="payments"} aria-label="Payments"><PaymentManager drops={drops} initialDrop={initialPaymentDrop} initialData={initialPaymentData} initialOrder={initialPaymentOrder}/><NotificationManager drops={drops}/><details><summary>Sandbox connection and manual recovery tools</summary><SandboxReadiness/></details></section>
