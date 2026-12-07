@@ -13,14 +13,27 @@ const statuses=["all","confirmed","preparing","ready","collected","cancelled"];
 const fmt=(s:string)=>new Date(s).toLocaleString("en-US",{timeZone:"America/Chicago",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
 const number=(n:number|null)=>new Intl.NumberFormat("en-US",{maximumFractionDigits:3}).format(n??0);
 async function send(body:unknown,signal?:AbortSignal){const r=await fetch("/api/owner/demo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",signal}),b=await r.json();if(!r.ok||!b.ok)throw Error(r.status===403?"Owner session expired. Sign in again.":b.code??"Kitchen request failed");return b.result;}
-export default function KitchenManager({drops,refresh,active,openPayment}:{drops:Drop[];refresh:()=>Promise<void>;active:boolean;openPayment:(drop:string,order:string)=>void}){
+export default function KitchenManager({drops,refresh,active,openPayment,target}:{drops:Drop[];refresh:()=>Promise<void>;active:boolean;openPayment:(drop:string,order:string)=>void;target:{drop:string}|null}){
  const [dropId,setDropId]=useState(""),[slot,setSlot]=useState(""),[status,setStatus]=useState("all"),[offset,setOffset]=useState(0),[snapshot,setSnapshot]=useState<Snapshot|null>(null),[busy,setBusy]=useState(false),[msg,setMsg]=useState("");
  const [view,setView]=useState<"pickup"|"prep">("pickup");
  const [query,setQuery]=useState(""),[search,setSearch]=useState<{total:number;queue:Order[]}|null>(null),[submittedQuery,setSubmittedQuery]=useState("");
- const guard=useRef(false),readSequence=useRef(0);
+ const guard=useRef(false),readSequence=useRef(0),handledTarget=useRef<typeof target>(null);
  const [stale,setStale]=useState(false),[updated,setUpdated]=useState("");
  const drop=drops.find(d=>d.id===dropId);
 
+ const targetAvailable=!!target&&drops.some(d=>d.id===target.drop);
+ useEffect(()=>{
+  if(!active||!target||!targetAvailable||busy||handledTarget.current===target)return;
+  let cancelled=false;
+  void Promise.resolve().then(async()=>{
+   if(cancelled||guard.current||handledTarget.current===target)return;
+   handledTarget.current=target;guard.current=true;++readSequence.current;setBusy(true);setDropId(target.drop);setSlot("");setStatus("all");setOffset(0);setView("pickup");setQuery("");setSearch(null);setSubmittedQuery("");setSnapshot(null);setStale(true);setUpdated("");setMsg("Loading selected drop…");
+   try{const result=await send({action:"kitchen",drop:target.drop,slot:null,status:"all",offset:0});setSnapshot(result);setUpdated(new Date().toISOString());setStale(false);setMsg("Kitchen snapshot loaded.");}
+   catch(e){setMsg(e instanceof Error?e.message:"Kitchen request failed");}
+   finally{guard.current=false;setBusy(false);}
+  });
+  return ()=>{cancelled=true;};
+ },[active,target,targetAvailable,busy]);
  const scopeAvailable=!!drop&&(!slot||drop.slots.some(s=>s.id===slot));
  useEffect(()=>{
   if(!active||!dropId||!scopeAvailable)return;
