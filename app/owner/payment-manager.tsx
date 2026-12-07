@@ -31,7 +31,7 @@ export default function PaymentManager({drops,initialDrop="",initialData=null,in
     if(!r.ok||!b.ok)throw Error(r.status===403?"Owner session expired. Sign in again.":"Payment report unavailable.");
     const report=b.result as Snapshot;
     setData(report);setUpdated(new Date().toISOString());setStale(false);
-    setMsg(report.paid.some(p=>p.order_id===target.order)?"Order found. Review the verified payment below.":"Order is not on the first payment page. Use the page controls to continue searching its drop.");
+    setMsg(!target.order?"Drop payment report loaded.":report.paid.some(p=>p.order_id===target.order)?"Order found. Review the verified payment below.":"Order is not on the first payment page. Use the page controls to continue searching its drop.");
    }catch(e){setMsg(e instanceof Error?e.message:"Payment report unavailable.");}
    finally{guard.current=false;setBusy(false);}
   });
