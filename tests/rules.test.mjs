@@ -214,3 +214,19 @@ test("PH-050G bag must fit a single available pickup interval and available menu
  assert.equal(availableBagLimit(drop(20,[10],[20])),4);
  for(const d of [drop(0,[10],[10]),drop(20,[0],[10]),drop(20,[10],[0,0]),drop(20,[10],[]),drop(20,[],[10]),drop(NaN,[10],[10]),drop(20,[10],[-2,1.5])])assert.equal(availableBagLimit(d),0);
 });
+
+import {contactFieldErrors} from "../lib/checkout-contact.ts";
+test("PH-050G checkout field errors align with authoritative contact parser",async()=>{
+ const {emptyContact,parseCheckoutContact}=await import("../lib/checkout-contact.ts");
+ const valid={...emptyContact,firstName:"Test",email:"checkout@example.invalid",phone:"(903) 555-0100",vehicleMake:"Ford",vehicleModel:"F-150",vehicleColor:"White"};
+ assert.deepEqual(contactFieldErrors(valid),{});
+ assert.equal(parseCheckoutContact(valid).phone,"+19035550100");
+ assert.equal(parseCheckoutContact(valid).emailMarketingOptIn,false);
+ assert.equal(parseCheckoutContact(valid).smsOrderOptIn,false);
+ assert.equal(Object.keys(contactFieldErrors(emptyContact)).length,6);
+ for(const [key,value] of [["email","bad"],["email","x..y@example.invalid"],["phone","555"],["firstName"," "],["lastName","x".repeat(81)],["vehicleMake",""],["vehicleModel","x".repeat(61)],["vehicleColor","\n"]]){
+  const invalid={...valid,[key]:value};
+  assert.deepEqual(Object.keys(contactFieldErrors(invalid)),[key]);
+  assert.throws(()=>parseCheckoutContact(invalid),/PH_INVALID_CONTACT/);
+ }
+});
