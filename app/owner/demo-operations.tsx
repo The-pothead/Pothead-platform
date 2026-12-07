@@ -45,7 +45,7 @@ export default function DemoOperations({initialSection="overview",initialPayment
   window.addEventListener("focus",update);
   return ()=>{window.clearInterval(timer);document.removeEventListener("visibilitychange",update);window.removeEventListener("focus",update);controller?.abort();};
  },[section,refresh]);
- async function work(fn:()=>Promise<void>){if(guard.current)return;guard.current=true;setBusy(true);try{await fn();}catch(e){setMessage(e instanceof Error?e.message:"Request failed.");}finally{guard.current=false;setBusy(false);}}
+ async function work(fn:()=>Promise<void>){if(guard.current)return;guard.current=true;++refreshSequence.current;setBusy(true);try{await fn();}catch(e){setMessage(e instanceof Error?e.message:"Request failed.");}finally{guard.current=false;setBusy(false);}}
  async function load(){await work(async()=>{try{await refresh();setMessage("Dashboard refreshed.");}catch(e){setLoadError(e instanceof Error?e.message:"Preview unavailable.");}});}
  async function mutate(body:unknown){const r=await fetch("/api/owner/demo",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}),b=await r.json();if(!r.ok||!b.ok)throw Error(b.code??"Request failed. Retry the same request if the outcome is uncertain.");return b.result;}
  useEffect(()=>{const restore=()=>{const next=new URLSearchParams(window.location.search).get("section");setSection(isOwnerSection(next)?next:"overview");};window.addEventListener("popstate",restore);return ()=>window.removeEventListener("popstate",restore);},[]);
@@ -62,7 +62,7 @@ export default function DemoOperations({initialSection="overview",initialPayment
   </aside>
   <div className="owner-main" ref={content} tabIndex={-1}><header className="owner-topbar"><div><p className="eyebrow">OWNER WORKSPACE / {current.label.toUpperCase()}</p><h1>{current.label}</h1><p>{current.description}</p></div><div className="owner-top-actions"><button className="owner-secondary" disabled={busy} onClick={load}>{busy?"Working…":"Refresh dashboard"}</button><small>{refreshed?"Updated "+time(refreshed)+" CT":"Not refreshed yet"}</small>{(section==="overview"||section==="orders")&&<small>Auto-refresh every 30s when visible</small>}</div></header>
    <div className="owner-preview-banner"><span>TEST MODE</span> Fictional data only · no live payments or customer information</div>
-   {loadError&&<div className="notice" role="alert">{loadError} {loaded&&"Showing last verified snapshot; order actions paused."} <button className="owner-secondary" disabled={busy} onClick={load}>Refresh now</button> <a href={"/owner?section="+section}>Reload this section</a></div>}
+   {loadError&&<div className="notice" role="alert">{loadError} {loaded&&"Showing last verified overview and order queue; queue actions paused."} <button className="owner-secondary" disabled={busy} onClick={load}>Refresh now</button> <a href={"/owner?section="+section}>Reload this section</a></div>}
    <p className="owner-message" role="status" hidden={!message}>{message}</p>
    {!loaded?<div className="owner-empty"><h2>{loadError?"Dashboard unavailable":"Loading operations…"}</h2><p>{loadError?"Try refreshing or sign in again.":"Retrieving your drops and orders."}</p>{loadError&&<button className="cta" disabled={busy} onClick={load}>Try again</button>}</div>:<>
    <section className="owner-panel" hidden={section!=="overview"} aria-label="Overview">
