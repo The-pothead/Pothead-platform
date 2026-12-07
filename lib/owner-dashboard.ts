@@ -1,13 +1,13 @@
 export const OWNER_SECTIONS=[
- {id:"overview",label:"Overview",description:"A snapshot of your test operations",icon:"grid"},
- {id:"orders",label:"Orders",description:"Create fictional orders and manage fulfillment",icon:"orders"},
+ {id:"overview",label:"Overview",description:"Orders, preparation and upcoming pickups",icon:"grid"},
+ {id:"orders",label:"Orders",description:"Find orders and manage fulfillment",icon:"orders"},
  {id:"drops",label:"Drops",description:"Plan and publish your sales and pickup schedule",icon:"calendar"},
  {id:"menu",label:"Menu & recipes",description:"Manage prices, recipe versions and ingredient definitions",icon:"menu"},
  {id:"inventory",label:"Inventory",description:"Purchases, stock movements and availability",icon:"inventory"},
  {id:"kitchen",label:"Kitchen & pickup",description:"Preparation requirements and pickup queues",icon:"kitchen"},
  {id:"finances",label:"Finances",description:"Estimate costs, margins and drop contribution",icon:"finance"},
  {id:"payments",label:"Payments",description:"Monitor test reservations, refunds and payment exceptions",icon:"payments"},
- {id:"settings",label:"Settings",description:"Preview access and guest checkout testing",icon:"settings"}
+ {id:"settings",label:"Settings",description:"Access, preferences and diagnostics",icon:"settings"}
 ] as const;
 export type Section=typeof OWNER_SECTIONS[number]["id"];
 type OrderSummary={id:string;drop:string;status:string;quantity:number;subtotal_cents:number;pickup:string;items:{name:string;quantity:number}[]};
@@ -18,8 +18,16 @@ export function overviewMetrics(orders:OrderSummary[],drops:DropSummary[]){
 }
 export function filterOrders<T extends OrderSummary>(orders:T[],status:string,query:string){
  const q=query.trim().toLowerCase();
- return orders.filter(o=>(status==="all"||o.status===status)&&(!q||[o.id,o.drop,...o.items.map(i=>i.name)].some(s=>s.toLowerCase().includes(q)))).sort((a,b)=>a.pickup.localeCompare(b.pickup)||a.id.localeCompare(b.id));
+ return orders.filter(o=>(status==="all"||(status==="active"&&isActiveOrder(o.status))||o.status===status)&&(!q||[o.id,o.drop,...o.items.map(i=>i.name)].some(s=>s.toLowerCase().includes(q)))).sort((a,b)=>a.pickup.localeCompare(b.pickup)||a.id.localeCompare(b.id));
 }
 
 export const OWNER_NAV_GROUPS=[{label:"Daily operations",ids:["overview","orders","drops","kitchen"]},{label:"Business",ids:["menu","inventory","finances","payments"]},{label:"Administration",ids:["settings"]}] as const;
 export function isOwnerSection(value:unknown):value is Section{return typeof value==="string"&&OWNER_SECTIONS.some(s=>s.id===value);}
+
+export const ACTIVE_ORDER_STATUSES=["confirmed","preparing","ready"] as const;
+export function isActiveOrder(status:string){return ACTIVE_ORDER_STATUSES.some(s=>s===status);}
+export function orderQueueCounts(orders:readonly OrderSummary[]){
+ return {active:orders.filter(o=>isActiveOrder(o.status)).length,confirmed:orders.filter(o=>o.status==="confirmed").length,preparing:orders.filter(o=>o.status==="preparing").length,ready:orders.filter(o=>o.status==="ready").length,collected:orders.filter(o=>o.status==="collected").length,cancelled:orders.filter(o=>o.status==="cancelled").length,all:orders.length};
+}
+export function activePickupOrders<T extends OrderSummary>(orders:T[]){return filterOrders(orders,"active","");}
+export function orderStatusLabel(status:string){return ({confirmed:"To prepare",preparing:"Preparing",ready:"Ready for pickup",collected:"Collected",cancelled:"Cancelled"} as Record<string,string>)[status]??"Unknown status";}
