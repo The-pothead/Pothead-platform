@@ -123,3 +123,11 @@ export async function guestSmsPreferences(key:string,code:string,action:"status"
  if(typeof b?.enabled!=="boolean")throw Error("PH_SMS_PREFERENCES_UNAVAILABLE");
  return {enabled:b.enabled};
 }
+
+export async function guestWaitlist(key:string,code:string,action:"status"|"join"|"withdraw",drop:string|null,email:string|null,consent:boolean|null,send:typeof fetch=fetch){
+ if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key)||!/^[a-f0-9]{64}$/.test(code))throw Error("PH_WAITLIST_UNAVAILABLE");
+ const r=await send(url+"/rest/v1/rpc/pothead_guest_waitlist",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_code:code,p_action:action,p_drop:drop,p_email:email,p_consent:consent}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+ const b=await r.json();
+ if(!r.ok){const allowed=["PH_WAITLIST_DISABLED","PH_WAITLIST_UNAVAILABLE","PH_INVALID_WAITLIST","PH_WAITLIST_LIMIT","PH_INVALID_PASS"];throw Error(allowed.includes(b?.message)?b.message:"PH_WAITLIST_UNAVAILABLE");}
+ return b;
+}
