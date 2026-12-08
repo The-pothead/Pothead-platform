@@ -8,7 +8,7 @@ export function BrandWordmark({compact=false}:{compact?:boolean}){
 export function MascotPortrait({lead=false,rotation=0,className=""}:{lead?:boolean;rotation?:number;className?:string}){
  if(!artReady)return null;
  const character=lead?"main":crew[((rotation%crew.length)+crew.length)%crew.length];
- return <span className={"ph-mascot-portrait "+className} aria-hidden="true"><Image src={"/brand/"+character+".webp"} width={240} height={240} alt="" unoptimized/></span>;
+ return <span className={"ph-mascot-portrait ph-comic-mini "+className} aria-hidden="true"><ComicArt character={character}/></span>;
 }
 export function FoundingCrew(){
  if(!artReady)return null;
@@ -24,5 +24,6 @@ export function ComicBeat({character,caption,number}:{character:ComicCharacter;c
  return <div className="ph-comic-beat" aria-hidden="true">{number&&<span className="ph-comic-number">{number}</span>}<ComicArt character={character}/><span className="ph-comic-caption">{caption}</span></div>;
 }
 export function CrewStrip(){
+ if(!artReady)return null;
  return <section className="ph-comic-crew" aria-labelledby="crew-heading"><header><p className="eyebrow">THE FOUNDING CREW</p><h2 id="crew-heading">Good food.<br/>Questionable personalities.</h2></header><div className="ph-comic-crew-grid">{(["detective","cowboy","diner","main","flower","scientist","fisherman"] as const).map((character,i)=><figure key={character} className={"ph-comic-character "+(character==="main"?"ph-comic-character-lead":"")}><span className="ph-comic-number">{String(i+1).padStart(2,"0")}</span><ComicArt character={character}/></figure>)}</div></section>;
 }
