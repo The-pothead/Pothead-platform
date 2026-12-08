@@ -1,0 +1,68 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+const origin="http://127.0.0.1:3211";
+const drop="11111111-1111-4111-8111-111111111111",item="22222222-2222-4222-8222-222222222222",slot="33333333-3333-4333-8333-333333333333",order="44444444-4444-4444-8444-444444444444";
+const starts="2027-01-09T23:00:00Z",ends="2027-01-09T23:20:00Z";
+const catalog=[{id:drop,label:"Fictional UI audit drop",status:"published",capacity:10,remaining:8,items:[{id:item,name:"Fixture potato",price_cents:1400,remaining:8}],slots:[{id:slot,starts_at:starts,ends_at:ends,remaining:8}]}];
+const orders=[{id:order,drop:catalog[0].label,status:"confirmed",quantity:1,subtotal_cents:1400,pickup:starts,items:[{name:"Fixture potato",quantity:1}],requirements:[]}];
+const receipt={orderId:order,status:"confirmed",quantity:1,subtotalCents:1400,drop:catalog[0].label,pickupStartsAt:starts,pickupEndsAt:ends,lines:[{name:"Fixture potato",quantity:1,unitCents:1400}]};
+await mkdir("ui-audit-results",{recursive:true});
+const browser=await chromium.launch({headless:true});
+let failures=[];
+for(const width of [320,390,768,1280]){
+ const context=await browser.newContext({viewport:{width,height:850},serviceWorkers:"block"});
+ const page=await context.newPage();let reservation=false,price=1400,unexpected=[];
+ page.on("pageerror",e=>unexpected.push(String(e)));
+ await context.route("**/*",async route=>{
+  const req=route.request(),u=new URL(req.url());
+  if(u.origin!==origin){unexpected.push("External request blocked: "+u.origin);return route.abort();}
+  if(!u.pathname.startsWith("/api/"))return route.continue();
+  const reply=body=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(body)});
+  const body=req.postDataJSON?.()??{};
+  if(u.pathname==="/api/guest/session")return reply({ok:true,sessionTag:"a".repeat(64),result:{drops:catalog.map(d=>({...d,items:d.items.map(i=>({...i,price_cents:price}))})),reservationId:reservation?order:null}});
+  if(u.pathname==="/api/guest/history")return reply({ok:true,receipts:reservation?[receipt]:[]});
+  if(u.pathname==="/api/guest/paid"&&body.action==="status")return reply({ok:true,result:{state:"converted",receipt}});
+  if(u.pathname==="/api/guest/vehicle"&&body.action==="status")return reply({ok:true,result:{revision:0,vehicle:{vehicleMake:"Ford",vehicleModel:"F-150",vehicleColor:"White"}}});
+  if(u.pathname==="/api/owner/demo"&&req.method()==="GET")return reply({ok:true,drops:catalog,orders});
+  if(u.pathname==="/api/owner/demo"&&body.action==="stock")return reply({ok:true,result:{enabled:false,legacy_allocations:0,items:[{id:item,name:"Fixture potatoes",sku:"TEST",kind:"ingredient",unit:"g",on_hand:1000,reserved:100,available:900,purchase_cents:100}],movements:[]}});
+  if(u.pathname==="/api/owner/demo"&&body.action==="kitchen")return reply({ok:true,result:{counts:[{status:"confirmed",orders:1,potatoes:1}],production:[],requirements:[],slots:[],queue_total:1,queue:[{id:order,mode:"stripe_test",status:"confirmed",quantity:1,starts_at:starts,ends_at:ends,items:orders[0].items,pickup_contact:{first_name:"Fictional",last_name:"Customer",phone:"+19035550100",vehicle_make:"Ford",vehicle_model:"F-150",vehicle_color:"White",vehicle_revision:0}}]}});
+  if(u.pathname==="/api/owner/demo"&&body.action==="finance")return reply({ok:true,result:{sales:{booked_cents:1400,collected_cents:0,cancelled_cents:0,potatoes:1,collected_potatoes:0},costs:{missing_lines:0,estimated_booked_cost_cents:400,estimated_collected_cost_cents:0},expense_cents:0,expense_count:0,estimated_booked_contribution_cents:1000,purchase_spend_all_drops_cents:100,menu:[],expenses:[]}});
+  if(u.pathname==="/api/owner/demo"&&body.action==="payments")return reply({ok:true,result:{approval_enabled:false,summary:{held:0,held_potatoes:0,held_cents:0,paid_cents:1400,refunded_cents:0,outstanding_refund_cents:0,review_jobs:0,refund_reviews:0},hold_count:0,paid_count:1,refund_count:0,job_count:0,observation_count:0,unknown_hold_review_count:0,holds:[],paid:[{hold_id:order,order_id:order,status:"confirmed",quantity_potatoes:1,subtotal_cents:1400,refunded:0,outstanding:0,refundable_cents:1400,blocked:false}],refunds:[],review_jobs:[],refund_reviews:[],external_reviews:{review_count:0,reviews:[]}}});
+  if(u.pathname==="/api/owner/demo"&&body.action==="notifications")return reply({ok:true,result:{total:0,counts:{},rows:[]}});
+  unexpected.push("Unexpected API request: "+u.pathname+" "+(body.action??req.method()));return route.fulfill({status:403,body:"{}"});
+ });
+ const visible=async locator=>locator.waitFor({state:"visible",timeout:15000});
+ const checkWidth=async label=>{const size=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}));assert.ok(size.scroll<=size.client+2,label+": "+JSON.stringify(size));};
+ try{
+  await page.goto(origin+"/ui-audit-local");
+  await page.getByRole("button",{name:/Fictional UI audit drop/}).click();
+  await page.getByRole("button",{name:"Add Fixture potato"}).click();
+  await checkWidth("bag");
+  await page.screenshot({path:"ui-audit-results/bag-"+width+".png",fullPage:true});
+  await page.getByRole("button",{name:"Continue to pickup",exact:true}).filter({visible:true}).first().click();
+  await page.getByRole("radio",{name:/5:00 PM/}).check();
+  await page.getByRole("textbox",{name:"First name"}).fill("Fictional");
+  await checkWidth("checkout");
+  await page.screenshot({path:"ui-audit-results/checkout-"+width+".png",fullPage:true});
+  await page.reload();
+  await visible(page.getByText("Your bag has been restored.",{exact:false}));
+  assert.equal(await page.getByRole("radio",{name:/5:00 PM/}).isChecked(),true);
+  assert.equal(await page.getByRole("textbox",{name:"First name"}).inputValue(),"");
+  price=1500;await page.reload();await visible(page.getByText("Availability or pricing changed. Review your restored bag."));
+  assert.equal(await page.getByRole("button",{name:"Remove Fixture potato"}).isDisabled(),true);
+  reservation=true;await page.goto(origin+"/ui-audit-local?view=order");await visible(page.getByRole("heading",{name:"Confirmed",exact:true}));await visible(page.getByText("White Ford F-150"));await checkWidth("receipt");await page.screenshot({path:"ui-audit-results/receipt-"+width+".png",fullPage:true});
+  await page.goto(origin+"/ui-audit-local?view=owner");await visible(page.getByRole("heading",{name:"Orders in progress"}));
+  await checkWidth("overview");await page.screenshot({path:"ui-audit-results/overview-"+width+".png",fullPage:true});
+  const nav=async label=>{if(width<=700)await page.getByLabel("Go to section").selectOption(label);else await page.getByRole("navigation",{name:"Owner workspace"}).getByRole("button",{name:label,exact:true}).click();};
+  const section=async (id,label)=>{await nav(width<=700?id:label);await visible(page.getByRole("heading",{name:label,exact:true,level:1}));await checkWidth(label);};
+  await section("orders","Orders");await section("drops","Drops");await section("menu","Menu & recipes");await section("inventory","Inventory");await visible(page.getByRole("heading",{name:"Fixture potatoes"}));await checkWidth("stock loaded");
+  await section("kitchen","Kitchen & pickup");await page.getByLabel("Drop",{exact:true}).filter({visible:true}).selectOption(drop);await visible(page.getByText("White Ford F-150"));await checkWidth("kitchen loaded");await page.screenshot({path:"ui-audit-results/kitchen-"+width+".png",fullPage:true});
+  await page.emulateMedia({media:"print"});assert.equal(await page.getByText("White Ford F-150").isVisible(),false);await page.emulateMedia({media:"screen"});
+  await section("finances","Finances");await page.getByLabel("Drop",{exact:true}).filter({visible:true}).selectOption(drop);await visible(page.getByText("Estimated booked contribution",{exact:true}));await checkWidth("finance loaded");
+  await section("payments","Payments");await page.getByLabel("Drop",{exact:true}).filter({visible:true}).selectOption(drop);await visible(page.getByRole("heading",{name:/Verified test orders/}));await checkWidth("payments loaded");await page.getByRole("button",{name:"Customer notifications",exact:true}).click();await page.getByLabel("Drop",{exact:true}).filter({visible:true}).selectOption(drop);await visible(page.getByText("0 notification intents in selected drop"));await checkWidth("notifications");
+  await section("settings","Settings");assert.deepEqual(unexpected,[]);console.log("PASS",width);
+ }catch(e){failures.push(width+": "+String(e));await page.screenshot({path:"ui-audit-results/failure-"+width+".png",fullPage:true}).catch(()=>{});console.error("FAIL",width,e);}
+ finally{await context.close();}
+}
+await browser.close();assert.deepEqual(failures,[]);
