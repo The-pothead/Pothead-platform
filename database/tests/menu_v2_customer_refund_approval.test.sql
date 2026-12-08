@@ -60,6 +60,12 @@ begin
  perform set_config('request.jwt.claims','{"role":"authenticated","is_anonymous":false,"sub":"00000000-0000-4000-8000-000000000002","session_id":"00000000-0000-4000-8000-000000000012"}',true);
  begin perform public.pothead_preview_menu_v2_customer_refund('approve',d,h,refund_request,'Fixture cancellation');raise exception 'nonowner refund';exception when raise_exception then if sqlerrm<>'PH_OWNER_REQUIRED' then raise;end if;end;
  perform set_config('request.jwt.claims','{"role":"authenticated","is_anonymous":false,"sub":"00000000-0000-4000-8000-000000000001","session_id":"00000000-0000-4000-8000-000000000011"}',true);
+ -- A preparing order is deliberately outside this initial policy; rollback the simulated prep.
+ begin
+  perform public.pothead_preview_menu_v2_customer_fulfill(d,h,gen_random_uuid(),'confirmed','preparing',false);
+  begin perform public.pothead_preview_menu_v2_customer_refund('approve',d,h,refund_request,'Fixture cancellation');raise exception 'preparing refund accepted';exception when raise_exception then if sqlerrm<>'PH_CUSTOMER_REFUND_REVIEW_REQUIRED' then raise;end if;end;
+  raise exception 'rollback_simulated_preparation';
+ exception when raise_exception then if sqlerrm<>'rollback_simulated_preparation' then raise;end if;end;
  r:=public.pothead_preview_menu_v2_customer_refund('approve',d,h,refund_request,'Fixture cancellation');
  if r->>'state'<>'approved' or r->>'amountCents'<>'1348' or r->>'eligible'<>'false' then raise exception 'approval mismatch';end if;
  if public.pothead_preview_menu_v2_customer_refund('approve',d,h,refund_request,'Fixture cancellation') is distinct from r then raise exception 'approval replay mismatch';end if;
