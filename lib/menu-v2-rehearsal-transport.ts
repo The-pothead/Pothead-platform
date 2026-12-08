@@ -1,11 +1,10 @@
 // Server-only sandbox transport; no Stripe configuration or payment path.
-import {PREVIEW_ORIGIN} from "./payment-contract.ts";
-import {authConfig} from "./owner-auth.ts";
+import {authConfig,PERMANENT_ORIGIN} from "./owner-auth.ts";
 const url="https://yozgttytfcfornpsxcie.supabase.co";
 const secretPattern=/^sb_secret_[A-Za-z0-9_-]{16,200}$/;
 export function rehearsalConfig(env:Record<string,string|undefined>=process.env){
  const key=env.POTHEAD_COMMERCE_DB_SECRET,cfg=authConfig(env);
- if(env.VERCEL_ENV!=="preview"||env.POTHEAD_MENU_V2_REHEARSAL_ENABLED!=="true"||env.POTHEAD_AUTH_PROJECT_REF!=="yozgttytfcfornpsxcie"||!cfg||cfg.url!==url||cfg.origin!==PREVIEW_ORIGIN||!key||!secretPattern.test(key))return null;
+ if(env.VERCEL_ENV!=="preview"||env.POTHEAD_MENU_V2_REHEARSAL_ENABLED!=="true"||env.POTHEAD_AUTH_PROJECT_REF!=="yozgttytfcfornpsxcie"||!cfg||cfg.url!==url||cfg.origin===PERMANENT_ORIGIN||!new URL(cfg.origin).hostname.endsWith(".vercel.app")||!key||!secretPattern.test(key))return null;
  return {cfg,key};
 }
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
