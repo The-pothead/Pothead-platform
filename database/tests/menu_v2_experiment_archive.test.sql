@@ -51,7 +51,7 @@ insert into pothead_private.menu_v2_customer_publications(drop_id,revision,publi
 set local role service_role;
 do $$ declare r jsonb;begin
  r:=public.pothead_preview_menu_v2_experiment_archive();
- if jsonb_array_length(r->'experiments')<>1 or r->'experiments'->0->>'number'<>'1' or r->'experiments'->0->>'label'<>'Fictional experiment' or r->'experiments'->0->>'description'<>'CI only' or r->'experiments'->0->>'releaseLabel'<>'V2 stock CI' or (select count(*) from jsonb_object_keys(r->'experiments'->0))<>5 then raise exception 'archive projection mismatch: %',r;end if;
+ if jsonb_array_length(r->'experiments')<>1 or r->'experiments'->0->>'number'<>'1' or r->'experiments'->0->>'label'<>'Fictional experiment' or r->'experiments'->0->>'description'<>'CI only' or r->'experiments'->0->>'releaseLabel'<>'DEMO — V2 stock CI' or (select count(*) from jsonb_object_keys(r->'experiments'->0))<>5 then raise exception 'archive projection mismatch: %',r;end if;
 end $$;
 reset role;
 update pothead_private.preview_gate set enabled=false;
