@@ -218,3 +218,25 @@ test("V2 payment evidence rejects wrong amounts, live sessions, legacy metadata 
  assert.throws(()=>v2PaymentQuote(id,amounts,created,created+2099),/PH_INVALID_V2_PAYMENT_QUOTE/);
  amounts.lines[0].cents=1;assert.notEqual(quote.amounts.lines[0].cents,1);
 });
+
+import {v2SessionParameters,v2SandboxSession} from "../lib/menu-v2-stripe-test.ts";
+test("V2 sandbox session adapter preserves payload and idempotency; checks exact provider evidence",async()=>{
+ const {q,k,policy}=amountFixture(),amounts=checkoutAmounts(q,k,{...policy,mode:"fictional_no_tax",rateBasisPoints:0});
+ const id="55555555-5555-4555-8555-555555555555",created=1800000000;
+ const row={reservation_id:id,amounts,created_epoch:created,expires_epoch:created+2100,return_origin:"https://fixture.vercel.app",phase:"creating",session_id:null};
+ const p=v2SessionParameters(row);assert.equal(p.get("metadata[environment]"),"pothead-v2-test");
+ assert.equal([...p].filter(([key])=>key.endsWith("[unit_amount]")).reduce((n,[,v])=>n+Number(v),0),amounts.totalCents);
+ assert.equal(p.toString(),v2SessionParameters(row).toString());
+ assert.throws(()=>v2SessionParameters({...row,return_origin:"https://the-pothead.vercel.app"}),/PH_INVALID_V2_PAYMENT_QUOTE/);
+ assert.throws(()=>v2SessionParameters({...row,amounts:checkoutAmounts(q,k,policy)}),/PH_INVALID_V2_PAYMENT_QUOTE/);
+ const facts={object:"checkout.session",id:"cs_test_Fixture",livemode:false,mode:"payment",status:"open",payment_status:"unpaid",currency:"usd",amount_subtotal:amounts.subtotalCents,amount_total:amounts.totalCents,client_reference_id:id,metadata:{reservation_id:id,environment:"pothead-v2-test"},expires_at:row.expires_epoch,payment_intent:null,total_details:{amount_tax:0,amount_discount:0,amount_shipping:0},url:"https://checkout.stripe.com/c/pay/cs_test_Fixture"};
+ let calls=0;
+ const send=async(url,options)=>{calls++;assert.equal(url,"https://api.stripe.com/v1/checkout/sessions");assert.equal(options.method,"POST");assert.equal(options.headers["Idempotency-Key"],"pothead-v2-test-checkout:"+id);assert.equal(options.body.toString(),p.toString());return Response.json(facts);};
+ assert.deepEqual(await v2SandboxSession("sk_test_Fixture",row,created,send),{sessionId:facts.id,url:facts.url});
+ assert.deepEqual(await v2SandboxSession("sk_test_Fixture",row,created+20,send),{sessionId:facts.id,url:facts.url});
+ await assert.rejects(v2SandboxSession("sk_test_Fixture",row,created+301,send),/PH_STRIPE_RECONCILIATION_REQUIRED/);
+ await assert.rejects(v2SandboxSession("not-a-test-key",row,created,send),/PH_STRIPE_TEST_ONLY/);assert.equal(calls,2);
+ const attached={...row,phase:"attached",session_id:facts.id};
+ await v2SandboxSession("sk_test_Fixture",attached,created+400,async(url,o)=>{assert.equal(url,"https://api.stripe.com/v1/checkout/sessions/"+facts.id);assert.equal(o.method,"GET");assert.equal(o.body,undefined);return Response.json(facts);});
+ for(const bad of [{...facts,amount_total:1},{...facts,livemode:true},{...facts,url:"https://example.invalid/"},{...facts,id:"cs_test_Other"}])await assert.rejects(v2SandboxSession("sk_test_Fixture",attached,created,async()=>Response.json(bad)),/PH_STRIPE_RECONCILIATION_REQUIRED/);
+});
