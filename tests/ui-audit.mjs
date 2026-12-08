@@ -139,8 +139,11 @@ for(const width of [320,390,768,1280]){
   assert.equal(await page.locator('#orders a[href="/guest/checkout?view=order"]').count(),1);
   const discoveryNav=page.getByRole("navigation",{name:width<=850?"Mobile storefront navigation":"Storefront navigation"});
   await visible(discoveryNav);
-  await discoveryNav.getByRole("link",{name:"Drops",exact:true}).click();
-  assert.equal(new URL(page.url()).hash,"#drops");
+  const dropLink=discoveryNav.getByRole("link",{name:"Drops",exact:true});
+  assert.equal(await dropLink.getAttribute("href"),"#drops");
+  await dropLink.click();
+  await page.waitForURL(url=>url.hash==="#drops");
+  await page.waitForFunction(()=>{const el=document.getElementById("drops");if(!el)return false;const r=el.getBoundingClientRect();return r.top>=-2&&r.top<window.innerHeight/2;});
   await checkWidth("discovery storefront");
   for(const img of await page.locator(".ph-brand-home .ph-comic-art img").all()){await img.scrollIntoViewIfNeeded();await img.evaluate(el=>el.decode());}
   await page.evaluate(()=>window.scrollTo(0,0));

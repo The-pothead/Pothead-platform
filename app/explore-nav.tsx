@@ -13,12 +13,12 @@ export function ExploreNav({page}:{page:"home"|"crew"}){
  <header className="site-header ph-explore-header">
   <Link href="/" className="brand" aria-label="The Pothead home"><BrandWordmark compact/></Link>
   <nav className="ph-explore-desktop" aria-label="Storefront navigation">
-   <Link href="/menu">Menu</Link><Link href={section("drops")}>Drops</Link><Link href={section("spud-lab")}>Spud Lab</Link><Link href={section("explore")}>Explore</Link><Link href={section("orders")}>My order</Link>
+   <Link href="/menu">Menu</Link><a href={section("drops")}>Drops</a><a href={section("spud-lab")}>Spud Lab</a><a href={section("explore")}>Explore</a><a href={section("orders")}>My order</a>
   </nav>
-  <Link className="ph-primary ph-explore-order" href={section("drops")}>Order pickup <span aria-hidden="true">→</span></Link>
+  <a className="ph-primary ph-explore-order" href={section("drops")}>Order pickup <span aria-hidden="true">→</span></a>
  </header>
  <nav className="ph-explore-bottom" aria-label="Mobile storefront navigation">
-  {([{kind:"menu",label:"Menu",href:"/menu"},{kind:"drops",label:"Drops",href:section("drops")},{kind:"explore",label:"Explore",href:section("explore")},{kind:"orders",label:"My order",href:section("orders")}] as const).map(item=><Link key={item.kind} href={item.href}><ExploreIcon kind={item.kind}/><span>{item.label}</span></Link>)}
+  {([{kind:"menu",label:"Menu",href:"/menu"},{kind:"drops",label:"Drops",href:section("drops")},{kind:"explore",label:"Explore",href:section("explore")},{kind:"orders",label:"My order",href:section("orders")}] as const).map(item=><a key={item.kind} href={item.href}><ExploreIcon kind={item.kind}/><span>{item.label}</span></a>)}
  </nav>
  </>;
 }
