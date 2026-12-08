@@ -34,6 +34,6 @@ export default async function Owner({searchParams}:{searchParams:Promise<{state?
       {state==="revocation-unverified"&&<p role="alert" className="notice">Browser session cleared; remote sign-out could not be verified.</p>}
       {state==="signed-out"&&<p role="status">Signed out.</p>}
       <form method="post" action={"/api/owner/login"+paymentQuery}><label>Email<input name="email" type="email" autoComplete="username" maxLength={254} required/></label><label>Password<input name="password" type="password" autoComplete="current-password" maxLength={1024} required/></label><button className="cta" type="submit">Sign in</button></form>
-      <p className="muted">No public account registration. This is an isolated test environment only.</p></div>}
+      <small className="muted">Private test workspace</small></div>}
     </section></main></div>
 }
