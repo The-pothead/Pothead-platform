@@ -12,7 +12,7 @@ const browser=await chromium.launch({headless:true});
 const failures=[];
 for(const width of [320,390,768,1280]){
  const context=await browser.newContext({viewport:{width,height:850},serviceWorkers:"block"});
- const page=await context.newPage();page.setDefaultTimeout(12000);let reservation=false,price=1400;const unexpected=[];
+ const page=await context.newPage();page.setDefaultTimeout(12000);let reservation=false,price=1400;const unexpected=[];let menuRevision=1;let menuPayload={label:"The Classic",priceCents:999,enabled:true,description:"",allergens:"",slots:{butter:8,bacon:16}};
  page.on("pageerror",e=>unexpected.push(String(e)));
  await context.route("**/*",async route=>{
   const req=route.request(),u=new URL(req.url());
@@ -25,6 +25,11 @@ for(const width of [320,390,768,1280]){
   if(u.pathname==="/api/guest/paid"&&body.action==="status")return reply({ok:true,result:{state:"converted",receipt}});
   if(u.pathname==="/api/guest/vehicle"&&body.action==="status")return reply({ok:true,result:{revision:0,vehicle:{vehicleMake:"Ford",vehicleModel:"F-150",vehicleColor:"White"}}});
   if(u.pathname==="/api/owner/demo"&&req.method()==="GET")return reply({ok:true,drops:catalog,orders});
+  if(u.pathname==="/api/owner/demo"&&body.action==="menu_v2")return reply({ok:true,result:{records:[{kind:"recipe",key:"classic",revision:menuRevision,payload:menuPayload},{kind:"topping",key:"butter",revision:1,payload:{label:"Regular butter"}},{kind:"topping",key:"bacon",revision:1,payload:{label:"Bacon"}}],drops:[]}});
+  if(u.pathname==="/api/owner/demo"&&body.action==="save_menu_v2"){
+   assert.equal(body.kind,"recipe");assert.equal(body.key,"classic");assert.equal(body.expected,menuRevision);assert.equal(body.payload.priceCents,1099);
+   menuRevision++;menuPayload=body.payload;return reply({ok:true,result:{kind:"recipe",key:"classic",revision:menuRevision,payload:menuPayload}});
+  }
   if(u.pathname==="/api/owner/demo"&&body.action==="stock")return reply({ok:true,result:{enabled:false,legacy_allocations:0,items:[{id:item,name:"Fixture potatoes",sku:"TEST",kind:"ingredient",unit:"g",on_hand:1000,reserved:100,available:900,purchase_cents:100}],movements:[]}});
   if(u.pathname==="/api/owner/demo"&&body.action==="kitchen")return reply({ok:true,result:{counts:[{status:"confirmed",orders:1,potatoes:1}],production:[],requirements:[],slots:[],queue_total:1,queue:[{id:order,mode:"stripe_test",status:"confirmed",quantity:1,starts_at:starts,ends_at:ends,items:orders[0].items,pickup_contact:{first_name:"Fictional",last_name:"Customer",phone:"+19035550100",vehicle_make:"Ford",vehicle_model:"F-150",vehicle_color:"White",vehicle_revision:0}}]}});
   if(u.pathname==="/api/owner/demo"&&body.action==="finance")return reply({ok:true,result:{sales:{booked_cents:1400,collected_cents:0,cancelled_cents:0,potatoes:1,collected_potatoes:0},costs:{missing_lines:0,estimated_booked_cost_cents:400,estimated_collected_cost_cents:0},expense_cents:0,expense_count:0,estimated_booked_contribution_cents:1000,purchase_spend_all_drops_cents:100,menu:[],expenses:[]}});
@@ -112,7 +117,7 @@ for(const width of [320,390,768,1280]){
   await checkWidth("overview");await page.screenshot({path:"ui-audit-results/overview-"+width+".png",fullPage:true});
   const nav=async label=>{if(width<=700)await page.getByLabel("Go to section").selectOption(label);else await page.getByRole("navigation",{name:"Owner workspace"}).getByRole("button",{name:label,exact:true}).click();};
   const section=async (id,label)=>{await nav(width<=700?id:label);await visible(page.getByRole("heading",{name:label,exact:true,level:1}));await checkWidth(label);};
-  await section("orders","Orders");await visible(page.getByRole("button",{name:"Verify pickup in Kitchen"}));assert.equal(await page.getByRole("button",{name:"Mark collected",exact:true}).count(),0);await section("drops","Drops");await section("menu","Menu & recipes");await section("inventory","Inventory");await visible(page.getByRole("heading",{name:"Fixture potatoes"}));await checkWidth("stock loaded");
+  await section("orders","Orders");await visible(page.getByRole("button",{name:"Verify pickup in Kitchen"}));assert.equal(await page.getByRole("button",{name:"Mark collected",exact:true}).count(),0);await section("drops","Drops");await section("menu","Menu & recipes");await page.getByRole("button",{name:"Load menu configuration",exact:true}).click();await page.getByRole("button",{name:/The Classic/}).click();await page.getByRole("spinbutton",{name:"Price (cents)",exact:true}).fill("1099");await page.getByRole("button",{name:"Save draft revision",exact:true}).click();await visible(page.getByText("Draft saved · revision 2", {exact:true}));await checkWidth("V2 menu editor");await page.screenshot({path:"ui-audit-results/owner-menu-"+width+".png",fullPage:true});await section("inventory","Inventory");await visible(page.getByRole("heading",{name:"Fixture potatoes"}));await checkWidth("stock loaded");
   await section("kitchen","Kitchen & pickup");await page.getByRole("region",{name:"Kitchen and pickup",exact:true}).locator(".kitchen-scope select").first().selectOption(drop);await visible(page.getByText("White Ford F-150"));await checkWidth("kitchen loaded");await page.screenshot({path:"ui-audit-results/kitchen-"+width+".png",fullPage:true});
   await page.emulateMedia({media:"print"});assert.equal(await page.getByText("White Ford F-150").isVisible(),false);await page.emulateMedia({media:"screen"});await page.waitForFunction(()=>!matchMedia("print").matches);
   await section("finances","Finances");await page.locator("#finance-drop").waitFor({state:"visible"});await page.locator("#finance-drop").selectOption(drop);await visible(page.getByText("Estimated booked contribution",{exact:true}));await checkWidth("finance loaded");
