@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
+import CustomerTrackingPanel from "./customer-tracking";
 import {MascotPortrait} from "../brand-art";
 import {dollars} from "../../lib/menu-v2";
 import type {MenuV2QuoteRequest} from "../../lib/menu-v2-quote-request";
@@ -134,7 +135,7 @@ export default function CustomerCheckoutFlow({request,hints,localSubtotal,onBack
   </section>}
   {!reservation&&recoverOnly&&<section className="ph-custom-section"><h2>Find your checkout</h2><p role="status">{loaded?"Check this browser for your most recent order.":"Finding your checkout…"}</p><button className="cta" disabled={busy||!loaded} onClick={resume}>Check my order</button></section>}
   {reservation&&<div className="ph-menu-custom-grid"><div>
-   {payment?.state==="paid"?<section className="ph-custom-section" role="status"><h2>Payment confirmed</h2><p>Your test payment was verified. This is a sandbox confirmation, not a food order.</p><p>Reference: <strong>{reservation.id.slice(0,8).toUpperCase()}</strong></p></section>:terminal?<section className="ph-custom-section"><h2>Reservation released</h2><p>No further payment is needed for this checkout.</p>{request&&<Link className="cta" href={"/menu?customer=1&drop="+request.dropId}>Return to menu</Link>}</section>:!payment?<section className="ph-custom-section"><h2>Checking reservation</h2><button className="cta" disabled={busy} onClick={()=>void operation(()=>inspect(reservation))}>Recover checkout</button></section>:<>
+   {payment?.state==="paid"?<CustomerTrackingPanel key={reservation.id} id={reservation.id} dropId={reservation.dropId}/>:terminal?<section className="ph-custom-section"><h2>Reservation released</h2><p>No further payment is needed for this checkout.</p>{request&&<Link className="cta" href={"/menu?customer=1&drop="+request.dropId}>Return to menu</Link>}</section>:!payment?<section className="ph-custom-section"><h2>Checking reservation</h2><button className="cta" disabled={busy} onClick={()=>void operation(()=>inspect(reservation))}>Recover checkout</button></section>:<>
    {pending?<section className="ph-custom-section"><h2>Waiting for payment confirmation</h2><p role="status">We are checking the original checkout. Do not pay again or create a replacement order.</p><button className="cta" disabled={busy} onClick={refresh}>Check order status</button><button className="ph-back" disabled={busy} onClick={pay}>Resume original test checkout</button></section>:<form className="ph-custom-section ph-pickup-form" onSubmit={e=>{e.preventDefault();void pay();}}>
     <h2>Pickup contact</h2><fieldset disabled={busy||payment.state!=="reserved"}>
     <label>Pickup name<input required autoComplete="name" maxLength={80} value={details.name} onChange={e=>update("name",e.target.value)}/></label>
