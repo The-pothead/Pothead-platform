@@ -2,10 +2,13 @@
 export type AuthConfig={url:string;key:string;origin:string};
 type Environment=Record<string,string|undefined>;
 const PRODUCTION_REF="zwosrfdbjmdyieyorryt";
+export const PERMANENT_ORIGIN="https://the-pothead.vercel.app";
+const SANDBOX_REF="yozgttytfcfornpsxcie";
+export function permanentOwnerSandbox(env:Environment=process.env){return env.VERCEL_ENV==="production"&&env.POTHEAD_PERMANENT_OWNER_SANDBOX==="true"&&env.POTHEAD_AUTH_PROJECT_REF===SANDBOX_REF&&env.POTHEAD_AUTH_URL===`https://${SANDBOX_REF}.supabase.co`&&env.POTHEAD_AUTH_ORIGIN===PERMANENT_ORIGIN;}
 export const COOKIE="__Host-pothead-owner";
 export const SESSION_SECONDS=900;
 export function authConfig(env:Environment=process.env):AuthConfig|null{
-  if(env.POTHEAD_AUTH_ENABLED!=="true"||env.VERCEL_ENV==="production")return null;
+  if(env.POTHEAD_AUTH_ENABLED!=="true"||(env.VERCEL_ENV==="production"&&!permanentOwnerSandbox(env)))return null;
   const ref=env.POTHEAD_AUTH_PROJECT_REF;
   const key=env.POTHEAD_AUTH_PUBLISHABLE_KEY;
   const url=env.POTHEAD_AUTH_URL;
@@ -59,12 +62,13 @@ export async function login(config:AuthConfig,email:string,password:string,send:
   }catch{await revoke(config,token,send);return null;}
 }
 export function sameOrigin(config:AuthConfig,request:Request):boolean{
-  return request.headers.get("origin")===config.origin;
+  return new URL(request.url).origin===config.origin&&request.headers.get("origin")===config.origin;
 }
 // Browser forms and privacy-aware clients can omit Origin. Only accept a
 // same-origin Referer when Origin is absent AND browser Fetch Metadata confirms
 // same-origin. Explicit null or mismatched Origin is always rejected.
 export function sameOriginForm(config:AuthConfig,request:Request):boolean{
+  if(new URL(request.url).origin!==config.origin)return false;
   const origin=request.headers.get("origin");
   if(origin!==null)return origin===config.origin;
   if(request.headers.get("sec-fetch-site")!=="same-origin")return false;

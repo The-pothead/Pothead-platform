@@ -309,3 +309,16 @@ test("PH-050N queue paging preserves position and clamps shrinking results",()=>
  assert.equal(validQueueOffset(-20,100,20),0);
  assert.equal(validQueueOffset(20,100,0),0);
 });
+
+import {authConfig,permanentOwnerSandbox,PERMANENT_ORIGIN,sameOrigin,sameOriginForm} from "../lib/owner-auth.ts";
+test("permanent owner sandbox is explicitly enabled, isolated, and origin locked",()=>{
+ const env={VERCEL_ENV:"production",POTHEAD_PERMANENT_OWNER_SANDBOX:"true",POTHEAD_AUTH_ENABLED:"true",POTHEAD_AUTH_PROJECT_REF:"yozgttytfcfornpsxcie",POTHEAD_AUTH_URL:"https://yozgttytfcfornpsxcie.supabase.co",POTHEAD_AUTH_ORIGIN:PERMANENT_ORIGIN,POTHEAD_AUTH_PUBLISHABLE_KEY:"sb_publishable_fixture"};
+ const cfg=authConfig(env);assert.ok(cfg);assert.equal(permanentOwnerSandbox(env),true);
+ for(const patch of [{POTHEAD_PERMANENT_OWNER_SANDBOX:"false"},{POTHEAD_AUTH_ENABLED:"false"},{POTHEAD_AUTH_ORIGIN:PREVIEW_ORIGIN},{POTHEAD_AUTH_PROJECT_REF:"zwosrfdbjmdyieyorryt",POTHEAD_AUTH_URL:"https://zwosrfdbjmdyieyorryt.supabase.co"},{POTHEAD_AUTH_PUBLISHABLE_KEY:"sb_secret_fixture"}])assert.equal(authConfig({...env,...patch}),null);
+ const headers={origin:PERMANENT_ORIGIN};
+ assert.equal(sameOrigin(cfg,new Request(PERMANENT_ORIGIN+"/api/owner/demo",{headers})),true);
+ assert.equal(sameOrigin(cfg,new Request("https://example.com/api/owner/demo",{headers})),false);
+ assert.equal(sameOriginForm(cfg,new Request("https://example.com/api/owner/login",{headers})),false);
+ assert.equal(stripeTestConfig({...env,POTHEAD_STRIPE_TEST_ENABLED:"true",POTHEAD_STRIPE_SECRET_KEY:"sk_test_fixture"}),null);
+ assert.equal(sandboxCredentials({...env,POTHEAD_COMMERCE_DB_SECRET:"sb_secret_fixtureOnly1234567890",POTHEAD_STRIPE_SECRET_KEY:"sk_test_fixture"}),null);
+});

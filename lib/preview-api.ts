@@ -1,5 +1,5 @@
 // Server-only helpers; never import into a client component.
-import {authConfig,isOwner,validToken,type AuthConfig} from "./owner-auth";
+import {authConfig,permanentOwnerSandbox,isOwner,validToken,type AuthConfig} from "./owner-auth";
 export const PREVIEW_REF="yozgttytfcfornpsxcie";
 export function previewConnection(env:Record<string,string|undefined>=process.env){
  if(env.VERCEL_ENV==="production"||env.POTHEAD_AUTH_PROJECT_REF!==PREVIEW_REF||env.POTHEAD_AUTH_URL!==`https://${PREVIEW_REF}.supabase.co`||!env.POTHEAD_AUTH_PUBLISHABLE_KEY?.startsWith("sb_publishable_"))return null;
@@ -8,6 +8,11 @@ export function previewConnection(env:Record<string,string|undefined>=process.en
 export function previewAuth():AuthConfig|null{
  if(!previewConnection())return null;
  return authConfig();
+}
+// Owner workspace may use the isolated sandbox on the permanent host; guest/payment gates do not inherit this exception.
+export function ownerWorkspaceConfig(env:Record<string,string|undefined>=process.env):AuthConfig|null{
+ if(permanentOwnerSandbox(env))return authConfig(env);
+ return previewConnection(env)?authConfig(env):null;
 }
 export async function ownerRpc(config:AuthConfig,token:unknown,name:"catalog"|"queue"|"place"|"transition"|"issue_guest_pass"|"create_drop"|"drop_status"|"menu"|"inventory_definition"|"save_recipe"|"publish_recipe"|"refresh_draft_menu"|"stock"|"stock_move"|"enable_stock"|"kitchen"|"finance"|"expense"|"void_expense"|"payments"|"approve_refund"|"checkout_reserve"|"notifications"|"waitlist"|"pickup_search",body:unknown={}){
  if(!validToken(token)||!await isOwner(config,token))return {ok:false as const,status:403,data:null};
