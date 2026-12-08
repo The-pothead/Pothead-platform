@@ -10,7 +10,8 @@ begin
  if jsonb_typeof(p_payload) is distinct from 'object' or octet_length(p_payload::text)>300000 then raise exception 'PH_INVALID_CHECKOUT_COMMAND';end if;
  if p_action='issue' then
   if not exists(select 1 from pothead_private.menu_v2_customer_control where enabled) then raise exception 'PH_V2_CUSTOMER_DISABLED';end if;
-  if not(p_payload?'issuedAt') or (select count(*) from jsonb_object_keys(p_payload))<>1 or jsonb_typeof(p_payload->'issuedAt') is distinct from 'number' or coalesce(p_payload->>'issuedAt','') !~ '^[0-9]{1,12}
+  if not(p_payload?'issuedAt') or (select count(*) from jsonb_object_keys(p_payload))<>1 or jsonb_typeof(p_payload->'issuedAt') is distinct from 'number' then raise exception 'PH_INVALID_CHECKOUT_COMMAND';end if;
+  if (p_payload->>'issuedAt')::numeric not between 1 and 253402293599 or trunc((p_payload->>'issuedAt')::numeric)<>(p_payload->>'issuedAt')::numeric then raise exception 'PH_INVALID_CHECKOUT_COMMAND';end if;
   issued:=(p_payload->>'issuedAt')::bigint;
   -- Bound global sandbox issuance, including concurrent cookie-less requests.
   -- Production requires a separate per-client abuse-control policy.
