@@ -48,14 +48,16 @@ export async function customerPost(path:"checkout"|"pickup"|"payment"|"tracking"
 }
 
 export const fulfillmentSteps=["confirmed","preparing","ready","collected"] as const;
-export type CustomerTracking={id:string;dropId:string;state:typeof fulfillmentSteps[number];pickupAt:string;pickupEndsAt:string;confirmedAt:string;updatedAt:string;subtotalCents:number;taxCents:number;totalCents:number;lines:{id:string;label:string;cents:number}[];previewOnly:true};
+export type CustomerRefundState="none"|"approved"|"creating"|"attached"|"succeeded"|"review";
+export type CustomerTracking={refundState?:CustomerRefundState;id:string;dropId:string;state:typeof fulfillmentSteps[number];pickupAt:string;pickupEndsAt:string;confirmedAt:string;updatedAt:string;subtotalCents:number;taxCents:number;totalCents:number;lines:{id:string;label:string;cents:number}[];previewOnly:true};
 export function readCustomerTracking(v:unknown,id:string,dropId:string):CustomerTracking{
  const r=record(v);
  const fail=():never=>{throw Error("PH_CUSTOMER_CHECKOUT_UNAVAILABLE");};
  if(r.id!==id||r.dropId!==dropId||!fulfillmentSteps.includes(r.state as CustomerTracking["state"])||r.previewOnly!==true||!cents(r.subtotalCents)||!cents(r.taxCents)||!cents(r.totalCents)||r.subtotalCents+r.taxCents!==r.totalCents||!Array.isArray(r.lines)||r.lines.length>200)return fail();
+ if(r.refundState!==undefined&&!['none','approved','creating','attached','succeeded','review'].includes(String(r.refundState)))return fail();
  const dates=[r.pickupAt,r.pickupEndsAt,r.confirmedAt,r.updatedAt];
  if(dates.some(d=>typeof d!=="string"||!Number.isFinite(Date.parse(d)))||Date.parse(r.pickupEndsAt as string)<=Date.parse(r.pickupAt as string)||Date.parse(r.updatedAt as string)<Date.parse(r.confirmedAt as string))return fail();
  const lines=r.lines.map(v=>{const l=record(v);if(typeof l.id!=="string"||typeof l.label!=="string"||!cents(l.cents))return fail();return {id:l.id,label:l.label,cents:l.cents};});
  if(new Set(lines.map(l=>l.id)).size!==lines.length||lines.reduce((n,l)=>n+l.cents,0)!==r.subtotalCents)return fail();
- return {id,dropId,state:r.state as CustomerTracking["state"],pickupAt:r.pickupAt as string,pickupEndsAt:r.pickupEndsAt as string,confirmedAt:r.confirmedAt as string,updatedAt:r.updatedAt as string,subtotalCents:r.subtotalCents,taxCents:r.taxCents,totalCents:r.totalCents,lines,previewOnly:true};
+ return {...(r.refundState!==undefined?{refundState:r.refundState as CustomerRefundState}:{}),id,dropId,state:r.state as CustomerTracking["state"],pickupAt:r.pickupAt as string,pickupEndsAt:r.pickupEndsAt as string,confirmedAt:r.confirmedAt as string,updatedAt:r.updatedAt as string,subtotalCents:r.subtotalCents,taxCents:r.taxCents,totalCents:r.totalCents,lines,previewOnly:true};
 }
