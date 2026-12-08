@@ -118,3 +118,14 @@ test("owner-defined odd eighth ounce portions remain exact after light selection
  assert.equal(quoteBag([d],emptyExtras(),a,c).demand.chives,1.5);
  assert.equal(kitchenPreview([d],emptyExtras(),a,c).prepared.find(i=>i.key==="chives").totalSixteenths,3);
 });
+
+import {stockDemand} from "../lib/menu-v2-stock.ts";
+test("prepared inventory mapping counts shared sides once, drinks once, and exact slot capacity",()=>{
+ const d={...newPotato("build_your_own"),addons:[{ingredient:"mac_and_cheese",side:true}],comboDrink:"lemonade"};
+ const k=kitchenPreview([d],{sides:{side_mac_and_cheese:1,side_chips:2},drinks:{lemonade:1,bottled_water:1}},a,BASE_CATALOG);
+ const slotId="33333333-3333-4333-8333-333333333333";
+ const demand=stockDemand(k,slotId);
+ assert.deepEqual({...demand},{"potato":1,["slot:"+slotId]:1,"recipe:build_your_own":1,"ingredient:butter":16,"ingredient:mac_and_cheese":176,"side:side_chips":2,"drink:lemonade":2,"drink:bottled_water":1,"dessert":1,"container":1});
+ assert.equal(Object.hasOwn(demand,"side:side_mac_and_cheese"),false);
+ assert.throws(()=>stockDemand(k,"invalid"),/Invalid pickup slot/);
+});
