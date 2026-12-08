@@ -401,3 +401,35 @@ test("uncertain customer checkout never releases capacity or starts a replacemen
  await assert.rejects(settleCustomerPayment(id,settlement,provider),/PH_STRIPE_RECONCILIATION_REQUIRED/);
  assert.deepEqual(calls,["read"]);
 });
+
+import {createHmac as customerWebhookHmac} from "node:crypto";
+import {acceptCustomerWebhook,customerRecoveryBatch,customerRecoveryConfig} from "../lib/customer-payment-recovery.ts";
+test("customer webhook acknowledges only signed and durably stored customer test events",async()=>{
+ const {id,facts}=customerTestFixture(),now=1800000000,secret="whsec_fixture",events=[];
+ const event={object:"event",id:"evt_customerfixture",livemode:false,type:"checkout.session.completed",data:{object:facts}};
+ const raw=new TextEncoder().encode(JSON.stringify(event));
+ const signature="t="+now+",v1="+customerWebhookHmac("sha256",secret).update(now+".").update(raw).digest("hex");
+ const store={enqueue:async e=>{events.push(e);}};
+ assert.equal(await acceptCustomerWebhook(secret,raw,signature,now,store),200);
+ assert.deepEqual(events,[{id:event.id,holdId:id,sessionId:facts.id}]);
+ assert.equal(await acceptCustomerWebhook(secret,raw,signature,now+301,store),400);
+ assert.equal(await acceptCustomerWebhook(secret,raw,null,now,store),400);
+ assert.equal(await acceptCustomerWebhook(secret,raw,signature,now,{enqueue:async()=>{throw Error("database unavailable");}}),503);
+ const legacy=new TextEncoder().encode(JSON.stringify({...event,data:{object:{...facts,metadata:{...facts.metadata,environment:"pothead-test"}}}}));
+ const legacySig="t="+now+",v1="+customerWebhookHmac("sha256",secret).update(now+".").update(legacy).digest("hex");
+ assert.equal(await acceptCustomerWebhook(secret,legacy,legacySig,now,store),200);
+ assert.equal(events.length,1);
+ assert.equal(customerRecoveryConfig({VERCEL_ENV:"production"}),null);
+});
+test("customer recovery retrieves fresh provider evidence and retries failures without releasing attempted stock",async()=>{
+ const {id,row,facts}=customerTestFixture(),calls=[];
+ const job={id:"evt_customerfixture",reservationId:id,sessionId:facts.id,kind:"webhook",lease:"fixture",attempt:1};
+ const store={schedule:async()=>{calls.push("schedule");return 1;},claim:async()=>job,finish:async(j,observed)=>{calls.push("finish");assert.equal(j,job);assert.equal(observed.id,facts.id);return {state:"done",code:"confirm_once"};},fail:async()=>{calls.push("fail");}};
+ const read=async reservation=>{calls.push("read");return {id:reservation,stored:row};};
+ const provider={retrieve:async()=>{calls.push("retrieve");return {...facts,status:"complete",payment_status:"paid",payment_intent:"pi_fixture"};}};
+ assert.deepEqual(await customerRecoveryBatch(store,read,provider),{scheduled:1,completed:1,reviews:0,failed:0});
+ assert.deepEqual(calls.splice(0),["schedule","read","retrieve","finish"]);
+ const failed=await customerRecoveryBatch(store,read,{retrieve:async()=>{throw Error("provider unavailable");}});
+ assert.equal(failed.failed,1);
+ assert.deepEqual(calls,["schedule","read","fail"]);
+});
