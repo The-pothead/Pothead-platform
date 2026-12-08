@@ -254,3 +254,44 @@ test("V2 provider retrieval accepts only matching test session evidence and stri
  assert.equal(expired.status,"expired");
  await assert.rejects(retrieveV2SandboxEvidence("sk_test_Fixture",{...row,phase:"attached",session_id:"cs_test_Other"},facts.id,async()=>{throw Error("unexpected call");}),/PH_STRIPE_RECONCILIATION_REQUIRED/);
 });
+
+import {paymentRehearsalConfig,parsePaymentAction,supervisePayment} from "../lib/menu-v2-payment-orchestration.ts";
+test("supervised V2 payment workflow stages trusted totals before provider request and reuses attached session",async()=>{
+ const {q,k}=amountFixture(),id="55555555-5555-4555-8555-555555555555",drop=savedDrop.id,origin="https://fixture.vercel.app",sessionId="cs_test_Fixture",url="https://checkout.stripe.com/c/pay/"+sessionId;
+ const input=parsePaymentAction({action:"checkout",drop,id});
+ let state="reserved",stored=null,calls=[];
+ const worker=async(action,payload)=>{
+  calls.push(action);
+  if(action==="read")return {id,state,stored,quote:q,kitchen:k};
+  if(action==="stage"){assert.equal(payload.amounts.totalCents,q.subtotalCents);assert.equal(payload.amounts.policy.mode,"fictional_no_tax");stored={reservation_id:id,amounts:payload.amounts,created_epoch:1800000000,expires_epoch:1800002100,return_origin:origin,phase:"unstarted",session_id:null};state="unstarted";}
+  if(action==="begin"){if(state==="unstarted"){stored={...stored,phase:"creating"};state="creating";}return stored;}
+  if(action==="attach"){assert.equal(payload.session,sessionId);stored={...stored,phase:"attached",session_id:sessionId};state="attached";}
+  if(action==="reconcile"){assert.equal(payload.id,sessionId);state="paid";return {id,decision:"confirm_once"};}
+  return stored;
+ };
+ const provider={open:async(row)=>{calls.push("provider");assert.ok(["creating","attached"].includes(row.phase));return {sessionId,url};},retrieve:async(row,s)=>{calls.push("retrieve");assert.equal(row.session_id,s);return {id:s};}};
+ await assert.rejects(supervisePayment(input,origin,false,worker,provider),/PH_V2_PAYMENT_DISABLED/);
+ assert.deepEqual(calls,["read"]);calls=[];
+ assert.equal((await supervisePayment(input,origin,true,worker,provider)).url,url);
+ assert.deepEqual(calls,["read","stage","read","begin","provider","attach","read"]);calls=[];
+ assert.equal((await supervisePayment(input,origin,true,worker,provider)).url,url);
+ assert.deepEqual(calls,["read","begin","provider","read"]);calls=[];
+ const reconcile=parsePaymentAction({action:"reconcile",drop,id});
+ assert.equal((await supervisePayment(reconcile,origin,false,worker,provider)).state,"paid");
+ assert.deepEqual(calls,["read","retrieve","reconcile","read"]);calls=[];
+ assert.equal((await supervisePayment(input,origin,true,worker,provider)).state,"paid");
+ assert.deepEqual(calls,["read"]);
+ assert.throws(()=>parsePaymentAction({action:"checkout",drop,id,subtotalCents:1}),/PH_INVALID_V2_PAYMENT_QUOTE/);
+ assert.throws(()=>parsePaymentAction({action:"reconcile",drop,id,facts:{paid:true}}),/PH_INVALID_V2_PAYMENT_QUOTE/);
+ assert.equal(paymentRehearsalConfig({VERCEL_ENV:"production"}),null);
+});
+test("uncertain V2 provider creation never triggers release or a replacement reservation",async()=>{
+ const {q,k,policy}=amountFixture(),id="55555555-5555-4555-8555-555555555555",drop=savedDrop.id,origin="https://fixture.vercel.app";
+ const stored={reservation_id:id,amounts:checkoutAmounts(q,k,{...policy,mode:"fictional_no_tax",rateBasisPoints:0}),created_epoch:1800000000,expires_epoch:1800002100,return_origin:origin,phase:"creating",session_id:null};
+ const calls=[];const worker=async(action)=>{calls.push(action);return action==="read"?{id,state:"creating",stored,quote:q,kitchen:k}:stored;};
+ const provider={open:async()=>{throw Error("provider timeout");},retrieve:async()=>{throw Error("unexpected call");}};
+ await assert.rejects(supervisePayment(parsePaymentAction({action:"checkout",drop,id}),origin,true,worker,provider),/provider timeout/);
+ assert.deepEqual(calls,["read","begin"]);calls.length=0;
+ await assert.rejects(supervisePayment(parsePaymentAction({action:"reconcile",drop,id}),origin,false,worker,provider),/PH_STRIPE_RECONCILIATION_REQUIRED/);
+ assert.deepEqual(calls,["read"]);
+});
