@@ -91,8 +91,10 @@ for(const width of [320,390,768,1280]){
   await page.goto(origin+"/");
   await page.evaluate(()=>document.fonts.ready);
   await page.locator(".ph-wordmark img").first().waitFor({state:"visible"});
-  await page.locator(".ph-crew-art img").waitFor({state:"visible"});
+  // Below-fold artwork is lazy-loaded; visibility alone does not put it in the viewport.
+  await page.locator(".ph-crew-art img").scrollIntoViewIfNeeded();
   await page.waitForFunction(()=>[...document.querySelectorAll(".ph-wordmark img,.ph-crew-art img")].every(img=>img.complete&&img.naturalWidth>0));
+  await page.evaluate(()=>window.scrollTo(0,0));
   assert.equal(await page.locator(".storefront-shell").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(245, 232, 208)");
   const heroArt=page.locator(".ph-comic-hero img");
   await heroArt.waitFor({state:"visible"});assert.match(await heroArt.getAttribute("src"),/\/brand\/comic\/main\.webp$/);
@@ -117,6 +119,13 @@ for(const width of [320,390,768,1280]){
   assert.deepEqual(await page.locator(".ph-profile-card h2").allTextContents(),["Bud the Spud","Dr. Mash","Spudnik","Buck Russet","Betty Baker","Sunny Sprout","Grumpy Gus"]);
   assert.equal(await page.locator(".ph-character-speech").count(),7);
   assert.equal(await page.locator(".ph-profile-art img[alt]:not([alt=''])").count(),7);
+  // Exercise each real lazy-loaded character image, including those below the mobile fold.
+  for(const img of await page.locator(".ph-profile-art img").all()){
+   await img.scrollIntoViewIfNeeded();
+   await img.evaluate(el=>el.decode());
+   assert.ok(await img.evaluate(el=>el.complete&&el.naturalWidth>0));
+  }
+  await page.evaluate(()=>window.scrollTo(0,0));
   await checkWidth("Potato Patch");
   await page.screenshot({path:"ui-audit-results/crew-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local");
