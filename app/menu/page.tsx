@@ -1,4 +1,4 @@
-import {notFound} from "next/navigation";
+import {notFound,redirect} from "next/navigation";
 import {cookies,headers} from "next/headers";
 import SiteNav from "../site-nav";
 import MenuBuilder from "./menu-builder";
@@ -17,6 +17,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{drop?:s
   const cfg=ownerWorkspaceConfig();
   if(!cfg||(await headers()).get("host")!==new URL(cfg.origin).host)notFound();
   const r=await ownerRpc(cfg,(await cookies()).get(COOKIE)?.value,"menu_v2_drop",{p_drop:drop});
+  if(!r.ok&&r.status===403)redirect("/owner?section=menu");
   if(!r.ok||!r.data?.saved||r.data.drop?.id!==drop)notFound();
   try{snapshot=snapshotMenu(r.data.saved,r.data.drop);}catch{notFound();}
  }else if(process.env.VERCEL_ENV==="production")notFound();
