@@ -1,5 +1,16 @@
 # PH-051 customer recovery — supervised preview runbook
 
+## PH-052B transport update — supersedes direct Vercel worker instructions below
+
+The Vercel preview uses deployment protection. Do not disable it, place a bypass token in a Stripe URL, or modify the existing legacy webhook. Use the dedicated, not-yet-deployed Supabase function `pothead-customer-sandbox` in Pothead-preview only. It reuses the tested customer payment/refund workers and verifies Stripe signatures or a separate worker bearer credential before any durable operation. Deploy only after CI and explicit preview edge deployment approval; disable platform JWT verification solely for this signature/capability-authenticated function. The production project and legacy edge functions must not be changed.
+
+Configure secrets directly in the preview Supabase dashboard (do not paste values into chat): `POTHEAD_MENU_V2_CUSTOMER_WEBHOOK_SECRET` from the dedicated Stripe test endpoint, `POTHEAD_MENU_V2_CUSTOMER_WORKER_SECRET` as a separate random 32-byte lowercase hex value. Reuse the existing preview Stripe test key and built-in Supabase credentials. `POTHEAD_MENU_V2_CUSTOMER_EDGE_ENABLED` and `POTHEAD_MENU_V2_CUSTOMER_REFUND_ENABLED` must remain absent/false until explicitly approved. Vercel branch customer ordering/payment/recovery/refund flags were created as false, with no production target. All database customer gates remain disabled. No new Stripe webhook, edge deployment or scheduler is installed.
+
+New webhook and worker URL: `https://yozgttytfcfornpsxcie.supabase.co/functions/v1/pothead-customer-sandbox`. Subscribe the new test endpoint to checkout.session.completed, checkout.session.expired, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed only. Leave the legacy endpoint intact. Configure the new endpoint immediately before supervised acceptance so it does not accumulate avoidable delivery failures while gates are disabled.
+
+Use the updated external runner with worker credential injected by the scheduler secret manager: `node scripts/customer-recovery-tick.mjs probe` (safe read-only credential check with gates off); after separate activation and supervision authorization, `node scripts/customer-recovery-tick.mjs tick` with scheduler opt-in. The runner is pinned to the Supabase preview endpoint and logs only diagnostic booleans/status. Probe does not verify the Stripe signing secret against an actual Stripe delivery; verify that during supervised webhook acceptance. Never install production or legacy credentials here.
+
+
 ## Deployment boundaries
 
 - Canonical preview: https://the-pothead-git-ph-050-menu-v2-builder-v-and-l.vercel.app
