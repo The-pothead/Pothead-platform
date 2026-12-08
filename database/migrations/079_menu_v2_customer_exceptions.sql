@@ -68,4 +68,24 @@ create function public.pothead_preview_menu_v2_customer_exceptions(p_offset inte
 create function public.pothead_preview_menu_v2_customer_retry_read(p_kind text,p_target text,p_request uuid) returns jsonb language sql volatile security invoker set search_path='' as $$select pothead_private.menu_v2_customer_retry_read(p_kind,p_target,p_request);$$;
 revoke all on function pothead_private.menu_v2_customer_exceptions(integer),public.pothead_preview_menu_v2_customer_exceptions(integer),pothead_private.menu_v2_customer_retry_read(text,text,uuid),public.pothead_preview_menu_v2_customer_retry_read(text,text,uuid) from public,anon,authenticated,service_role;
 grant execute on function pothead_private.menu_v2_customer_exceptions(integer),public.pothead_preview_menu_v2_customer_exceptions(integer),pothead_private.menu_v2_customer_retry_read(text,text,uuid),public.pothead_preview_menu_v2_customer_retry_read(text,text,uuid) to authenticated;
+-- Skip completed jobs for the current bucket before LIMIT, so later holds are not starved.
+create or replace function pothead_private.menu_v2_customer_schedule(p_limit integer) returns integer
+language plpgsql volatile set search_path='' as $$
+declare h record;n integer:=0;inserted integer;k text;jid text;bucket bigint:=floor(extract(epoch from clock_timestamp())/300)::bigint;
+begin
+ if p_limit is null or p_limit not between 1 and 100 then raise exception 'PH_INVALID_RECOVERY_LIMIT';end if;
+ perform pg_advisory_xact_lock(hashtextextended('pothead-v2-customer-recovery',0));
+ for h in select a.id,a.created_at,p.phase,p.session_id,p.expires_epoch from pothead_private.menu_v2_customer_allocations a left join pothead_private.menu_v2_customer_payment_quotes p on p.reservation_id=a.id
+ where a.state='held' and (p.phase='attached' or (p.phase='creating' and p.expires_epoch<=extract(epoch from clock_timestamp())) or ((p.phase is null or p.phase='unstarted') and a.created_at<=clock_timestamp()-interval '15 minutes'))
+ and not exists(select 1 from pothead_private.menu_v2_customer_payment_jobs j where j.reservation_id=a.id and j.state in ('queued','running','review'))
+ and not exists(select 1 from pothead_private.menu_v2_customer_payment_jobs j where j.id='recover_'||replace(a.id::text,'-','')||'_'||bucket::text)
+ order by a.created_at,a.id limit p_limit loop
+  k:=case h.phase when 'attached' then 'poll' when 'creating' then 'unknown_create' else 'unsent' end;
+  jid:='recover_'||replace(h.id::text,'-','')||'_'||bucket::text;
+  insert into pothead_private.menu_v2_customer_payment_jobs(id,reservation_id,session_id,kind) values(jid,h.id,case when k='poll' then h.session_id else null end,k) on conflict(id) do nothing;
+  get diagnostics inserted=row_count;n:=n+inserted;
+ end loop;
+ return n;
+end $$;
+
 commit;
