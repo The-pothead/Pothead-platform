@@ -35,14 +35,44 @@ for(const width of [320,390,768,1280]){
  const visible=async locator=>locator.waitFor({state:"visible",timeout:15000});
  const checkWidth=async label=>{const size=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}));assert.ok(size.scroll<=size.client+2,label+": "+JSON.stringify(size));};
  try{
+  await page.goto(origin+"/");
+  await page.evaluate(()=>document.fonts.ready);
+  await page.locator(".ph-wordmark img").first().waitFor({state:"visible"});
+  await page.locator(".ph-crew-art img").waitFor({state:"visible"});
+  await page.waitForFunction(()=>[...document.querySelectorAll(".ph-wordmark img,.ph-crew-art img")].every(img=>img.complete&&img.naturalWidth>0));
+  assert.equal(await page.locator(".storefront-shell").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(245, 232, 208)");
+  const heroArt=page.locator(".ph-comic-hero img");
+  await heroArt.waitFor({state:"visible"});assert.match(await heroArt.getAttribute("src"),/\/brand\/comic\/main\.webp$/);
+  assert.equal(await page.locator(".ph-comic-how .ph-comic-panel").count(),3);
+  assert.equal(await page.locator(".ph-comic-crew-grid .ph-comic-character").count(),7);
+  const individualSources=await page.locator(".ph-comic-crew-grid img").evaluateAll(imgs=>imgs.map(img=>img.getAttribute("src")));
+  assert.deepEqual(individualSources.map(src=>src.split("/").pop()).sort(),["cowboy.webp","detective.webp","diner.webp","fisherman.webp","flower.webp","main.webp","scientist.webp"]);
+  for(const src of individualSources){const asset=await context.request.get(origin+src);assert.equal(asset.status(),200,"Missing original character art: "+src);assert.match(asset.headers()["content-type"]??"",/image\/webp/);}
+  await visible(page.locator(".ph-issue-masthead"));
+  assert.equal(await page.locator(".ph-cover-sticker").count(),1);
+  assert.equal(await page.locator(".ph-scroll-panel.ph-comic-panel").count(),3);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  assert.equal(await page.locator(".ph-comic-panel .ph-comic-art").first().evaluate(el=>getComputedStyle(el).animationName),"none");
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await checkWidth("rebranded homepage");
+  await page.screenshot({path:"ui-audit-results/home-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local");
+  await page.waitForFunction(()=>[...document.querySelectorAll(".ph-wordmark img,.ph-mascot-portrait img")].length>=2&&[...document.querySelectorAll(".ph-wordmark img,.ph-mascot-portrait img")].every(img=>img.complete&&img.naturalWidth>0));
+  assert.equal(await page.locator(".storefront-shell").evaluate(el=>getComputedStyle(el).color),"rgb(37, 34, 30)");
+  assert.equal(await page.locator(".ph-chapter-progress button[aria-current=step]").innerText().then(s=>s.replace(/\s+/g," ").trim()),"01 Drop");
   await page.getByRole("button",{name:/Fictional UI audit drop/}).click();
   await page.getByRole("button",{name:"Add Fixture potato"}).click();
+  await visible(page.locator(".ph-bag-capacity"));
+  assert.equal(await page.locator(".ph-capacity-pips [data-filled=true]").count(),1);
+  assert.equal(await page.locator(".ph-chapter-progress button[aria-current=step]").innerText().then(s=>s.replace(/\s+/g," ").trim()),"02 Potatoes");
+  if(width<=800){const bag=await page.locator(".ph-bag").boundingBox(),cta=await page.locator(".ph-bag-next").boundingBox();assert.ok(bag&&cta&&bag.y>=0&&cta.y+cta.height<=850&&cta.height>=44,"Mobile checkout action outside viewport");}
   await checkWidth("bag");
   await page.screenshot({path:"ui-audit-results/bag-"+width+".png",fullPage:true});
   await page.getByRole("button",{name:"Continue to pickup",exact:true}).filter({visible:true}).first().click();
+  assert.equal(await page.locator(".ph-chapter-progress button[data-completed=true]").count(),2);
   await page.getByRole("radio",{name:/5:00 PM/}).check();
   await page.getByRole("textbox",{name:"First name"}).fill("Fictional");
+  assert.equal(await page.locator(".ph-step-lockup .ph-comic-mini img").count(),1);
   await checkWidth("checkout");
   await page.screenshot({path:"ui-audit-results/checkout-"+width+".png",fullPage:true});
   await page.reload();
@@ -53,6 +83,7 @@ for(const width of [320,390,768,1280]){
   assert.equal(await page.getByRole("button",{name:"Remove Fixture potato"}).isDisabled(),true);
   reservation=true;await page.goto(origin+"/ui-audit-local?view=order");await visible(page.getByRole("heading",{name:"Confirmed",exact:true}));await visible(page.getByText("White Ford F-150"));await checkWidth("receipt");await page.screenshot({path:"ui-audit-results/receipt-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local?view=owner");await visible(page.getByRole("heading",{name:"Orders in progress"}));
+  await page.waitForFunction(()=>{const img=document.querySelector(".owner-brand .ph-wordmark img");return !!img&&img.complete&&img.naturalWidth>0});assert.equal(await page.locator(".owner-app .ph-mascot-portrait").count(),0);
   await checkWidth("overview");await page.screenshot({path:"ui-audit-results/overview-"+width+".png",fullPage:true});
   const nav=async label=>{if(width<=700)await page.getByLabel("Go to section").selectOption(label);else await page.getByRole("navigation",{name:"Owner workspace"}).getByRole("button",{name:label,exact:true}).click();};
   const section=async (id,label)=>{await nav(width<=700?id:label);await visible(page.getByRole("heading",{name:label,exact:true,level:1}));await checkWidth(label);};

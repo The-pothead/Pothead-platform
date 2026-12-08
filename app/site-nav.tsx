@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {BrandWordmark} from "./brand-art";
 import {previewAuth} from "../lib/preview-api";
 import {authConfig} from "../lib/owner-auth";
 export default function SiteNav({ownerPage=false,checkoutPage=false,orderView=false}:{ownerPage?:boolean;checkoutPage?:boolean;orderView?:boolean}){
@@ -8,7 +9,7 @@ export default function SiteNav({ownerPage=false,checkoutPage=false,orderView=fa
  const permanent=process.env.VERCEL_ENV==="production";
  const orderHref=preview?new URL("/guest/checkout",preview.origin).href:permanent?"/guest/checkout":homeHref+"#order";
  return <header className="site-header">
-  <Link href={preview?orderHref:homeHref} className="brand" aria-label="The Pothead home">THE POTHEAD<span>.</span></Link>
+  <Link href={preview?orderHref:homeHref} className="brand" aria-label="The Pothead home"><BrandWordmark compact/></Link>
   <nav className="site-nav" aria-label="Main navigation">
    {!preview&&<Link href={homeHref} aria-current={ownerPage||checkoutPage?undefined:"page"} className="nav-link">Home</Link>}
    <Link href={orderHref} className="nav-link" aria-current={checkoutPage&&!orderView?"page":undefined}>Order</Link>

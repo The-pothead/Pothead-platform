@@ -1,11 +1,12 @@
 import type {ReactNode} from "react";
+import {MascotPortrait} from "../../brand-art";
 import type {Receipt} from "../../../lib/checkout-confirmation";
 import {ORDER_STEPS,orderPresentation,pickupWindow} from "../../../lib/order-presentation";
 const money=(cents:number)=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(cents/100);
-export default function OrderSummary({receipt,busy,refresh,trackingActive=false,updated="",trackingError=false,pickupDetails}:{receipt:Receipt;busy:boolean;refresh:()=>void;trackingActive?:boolean;updated?:string;trackingError?:boolean;pickupDetails?:ReactNode}){
+export default function OrderSummary({receipt,busy,refresh,trackingActive=false,updated="",trackingError=false,pickupDetails,crewRotation=0}:{receipt:Receipt;busy:boolean;refresh:()=>void;trackingActive?:boolean;updated?:string;trackingError?:boolean;pickupDetails?:ReactNode;crewRotation?:number}){
  const status=orderPresentation(receipt.status),window=pickupWindow(receipt.pickupStartsAt,receipt.pickupEndsAt);
  return <article className="ph-order-summary">
-  <section className="ph-status-panel" aria-label="Order status"><p className="eyebrow">ORDER STATUS</p><div aria-live="polite" aria-atomic="true"><h2>{status.title}</h2><p>{status.message}</p></div>
+  <section className="ph-status-panel" aria-label="Order status"><p className="eyebrow">ORDER STATUS</p><div className="ph-section-lockup"><div aria-live="polite" aria-atomic="true"><h2>{status.title}</h2><p>{status.message}</p></div><MascotPortrait lead={status.index===0||status.index===3} rotation={crewRotation+status.index}/></div>
    {status.index>=0&&<ol className="ph-fulfillment-track" aria-label="Fulfillment progress">{ORDER_STEPS.map((s,i)=><li key={s.id} data-state={i<status.index?"done":i===status.index?"current":"next"} aria-current={i===status.index?"step":undefined}><span className="ph-track-dot" aria-hidden="true">{i<status.index?"✓":i+1}</span><span>{s.label}</span></li>)}</ol>}
    <div className="ph-tracking-meta"><span>{updated?"Last checked "+new Date(updated).toLocaleTimeString("en-US",{timeZone:"America/Chicago",hour:"numeric",minute:"2-digit"})+" CT":""}{trackingActive?" · Updates every 30 seconds while visible":""}</span><button className="ph-status-refresh" disabled={busy} onClick={refresh}>{busy?"Working…":"Refresh status"}</button></div>{trackingError&&<p className="notice" role="status">Automatic update unavailable. Showing the last verified receipt. Refresh status to check for changes.</p>}
   </section>
