@@ -1,6 +1,7 @@
 import {cookies,headers as requestHeaders} from "next/headers";
 import {COOKIE,sameOrigin} from "../../../../lib/owner-auth";
 import {ownerRpc,ownerWorkspaceConfig} from "../../../../lib/preview-api";
+import {customerCheckoutConfig} from "../../../../lib/customer-checkout-transport";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"no-store"};
 const respond=(body:unknown,status=200)=>Response.json(body,{status,headers});
@@ -31,6 +32,15 @@ export async function POST(req:Request){
   }
   if(b.action==="drop_status"&&Object.keys(b).length===3&&uuid(b.drop)&&["published","closed"].includes(b.target)){
    const r=await ownerRpc(cfg,token,"drop_status",{p_drop:b.drop,p_target:b.target});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);
+  }
+  if(["menu_v2_customer_kitchen","menu_v2_customer_finance","menu_v2_customer_receipt"].includes(b.action)){
+   const customer=customerCheckoutConfig();
+   if(!customer||customer.origin!==cfg.origin)return respond({ok:false},503);
+   const validOffset=Number.isSafeInteger(b.offset)&&b.offset>=0&&b.offset<=10000&&b.offset%20===0;
+   if(b.action==="menu_v2_customer_kitchen"&&Object.keys(b).length===4&&uuid(b.drop)&&(b.slot===null||uuid(b.slot))&&validOffset){const r=await ownerRpc(cfg,token,b.action,{p_drop:b.drop,p_slot:b.slot,p_offset:b.offset});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+   if(b.action==="menu_v2_customer_finance"&&Object.keys(b).length===3&&uuid(b.drop)&&validOffset){const r=await ownerRpc(cfg,token,b.action,{p_drop:b.drop,p_offset:b.offset});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+   if(b.action==="menu_v2_customer_receipt"&&Object.keys(b).length===3&&uuid(b.drop)&&uuid(b.id)){const r=await ownerRpc(cfg,token,b.action,{p_drop:b.drop,p_id:b.id});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+   return respond({ok:false},400);
   }
   if(b.action==="menu_v2_fulfill"&&Object.keys(b).length===8&&uuid(b.drop)&&uuid(b.id)&&uuid(b.request)&&["confirmed","preparing","ready"].includes(b.expected)&&["preparing","ready","collected"].includes(b.next)&&["white_pickup","blue_sedan","black_suv"].includes(b.vehicle)&&typeof b.verified==="boolean"){const r=await ownerRpc(cfg,token,"menu_v2_fulfill",{p_drop:b.drop,p_id:b.id,p_request:b.request,p_expected:b.expected,p_next:b.next,p_vehicle:b.vehicle,p_verified:b.verified});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
   if(b.action==="menu_v2_receipt"&&Object.keys(b).length===3&&uuid(b.drop)&&uuid(b.id)){const r=await ownerRpc(cfg,token,"menu_v2_receipt",{p_drop:b.drop,p_id:b.id});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
