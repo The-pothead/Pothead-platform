@@ -3,6 +3,7 @@ import {MascotPortrait,CharacterMomentPanel} from "../../brand-art";
 import {soldOutCharacterMoment} from "../../../lib/characters";
 import {useState,useRef,useEffect,useCallback} from "react";
 import {useRouter} from "next/navigation";
+import {NAVIGATION_CHECK} from "../../explore-nav";
 import {isTestCheckoutUrl} from "../../../lib/payment-contract";
 import {emptyContact,contactFieldErrors,type ContactTextField,parseCheckoutContact,parsePickupVehicle,SMS_ORDER_CONSENT_TEXT,type CheckoutContact,type PickupVehicle} from "../../../lib/checkout-contact";
 import OrderSummary from "./order-summary";
@@ -46,6 +47,9 @@ export default function PaidGuest({orderView=false,returned=false,ownerSandbox=f
  const [smsEnabled,setSmsEnabled]=useState<boolean|null>(null),[smsNotice,setSmsNotice]=useState("");
  const [contact,setContact]=useState<CheckoutContact>(emptyContact);
  const [touched,setTouched]=useState<Partial<Record<ContactTextField,boolean>>>({});
+ const unsavedContact=!reservation&&!orderView&&Object.values(contact).some(Boolean);
+ const unsavedVehicle=editingVehicle&&(!savedVehicle||Object.keys(vehicle).some(k=>vehicle[k as keyof PickupVehicle]!==savedVehicle[k as keyof PickupVehicle]));
+ useEffect(()=>{const protect=(event:Event)=>{if(unsavedContact||unsavedVehicle)event.preventDefault();};window.addEventListener(NAVIGATION_CHECK,protect);return ()=>window.removeEventListener(NAVIGATION_CHECK,protect);},[unsavedContact,unsavedVehicle]);
  const fieldErrors=contactFieldErrors(contact);
  const markTouched=(key:ContactTextField)=>setTouched(p=>({...p,[key]:true}));
  const missingFields=Object.keys(fieldErrors).length;
