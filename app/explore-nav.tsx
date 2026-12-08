@@ -29,6 +29,6 @@ export function ExploreNav({page,menuHref="/menu",homeHref="/"}:{page:Storefront
    <nav className="ph-explore-desktop" aria-label="Storefront navigation">{links(false)}</nav>
   </header>
   <nav className="ph-explore-bottom" aria-label="Mobile storefront navigation">{links(true)}</nav>
-  <dialog ref={confirmation} className="ph-nav-confirm" role="alertdialog" aria-labelledby="ph-nav-confirm-title" onCancel={()=>setPending(null)}><div><h2 id="ph-nav-confirm-title">Leave your current build?</h2><p>Your unsaved potato selections may be lost. A saved order can still be found under My order.</p><div className="ph-actions"><button autoFocus className="ph-secondary" onClick={()=>setPending(null)}>Keep building</button><button className="ph-primary" onClick={()=>{if(pending)window.location.assign(pending);}}>Leave page</button></div></div></dialog>
+  <dialog ref={confirmation} className="ph-nav-confirm" role="alertdialog" aria-labelledby="ph-nav-confirm-title" onCancel={()=>setPending(null)}><div><h2 id="ph-nav-confirm-title">Leave your current build?</h2><p>Unsaved selections or details may be lost. You can find saved orders under My order.</p><div className="ph-actions"><button autoFocus className="ph-secondary" onClick={()=>setPending(null)}>Keep building</button><button className="ph-primary" onClick={()=>{if(pending)window.location.assign(pending);}}>Leave page</button></div></div></dialog>
  </>;
 }
