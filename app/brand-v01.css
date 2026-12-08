@@ -565,3 +565,34 @@
 
 .ph-universe-pond{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:start;border-top:6px solid #426A8B}.ph-universe-pond .ph-universe-illustration{border-bottom:0;align-self:center}.ph-pond-history{margin:12px 0}.ph-pond-history summary{font-weight:700;cursor:pointer;min-height:44px;align-content:center}.ph-pond-history summary:focus-visible{outline:3px solid var(--brand-red);outline-offset:3px}.ph-pond-history .ph-release-list{max-height:420px;overflow:auto;padding:4px}.ph-universe-pond .ph-secondary{margin-top:12px}
 @media screen and (max-width:850px){.ph-universe-pond{grid-template-columns:minmax(0,1fr)}.ph-universe-pond .ph-universe-illustration{border-bottom:6px solid #426A8B}.ph-pond-history .ph-release-list{max-height:none}}
+
+/* PH-053E3 — one illustrated issue, with quiet typography in the functional panels. */
+.ph-brand-home .ph-chapter-kicker{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ph-chapter-kicker>span{background:var(--brand-ink);color:var(--brand-paper);padding:3px 7px;font-family:var(--ph-label);font-size:15px;font-weight:700;line-height:1.25;letter-spacing:.08em}
+.ph-brand-home .ph-home-drop{border-top:6px solid #96613C}
+.ph-brand-home .ph-home-orders{border-top:6px solid #D77B8E}
+.ph-brand-home .ph-home-signature-grid article{border:2px solid var(--brand-ink);border-top:4px solid var(--brand-red);display:flex;flex-direction:column;justify-content:space-between;gap:9px}
+.ph-brand-home .ph-home-signature-grid p{padding-top:9px;border-top:1px dashed var(--brand-rule);font-variant-numeric:tabular-nums}
+.ph-brand-home .ph-universe-grid{gap:clamp(14px,2vw,24px)}
+.ph-brand-home .ph-universe-illustration{background-color:#fbefcf;background-image:radial-gradient(#96613C24 1px,transparent 1px);background-size:9px 9px;padding-top:24px}
+.ph-brand-home .ph-universe-stash .ph-universe-illustration{background-color:#f2e7f5;background-image:radial-gradient(#87549A28 1px,transparent 1px)}
+.ph-brand-home .ph-universe-pond .ph-universe-illustration{background-color:#e4edf1;background-image:radial-gradient(#426A8B30 1px,transparent 1px);align-self:stretch;align-content:center}
+.ph-brand-home .ph-universe-crew .ph-crew-invitation{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background-color:#ecedda;background-image:radial-gradient(#78804C28 1px,transparent 1px);background-size:9px 9px;padding:16px}
+.ph-crew-invitation>.ph-comic-art{width:min(100%,205px)}
+.ph-crew-invitation>.ph-character-speech{width:min(100%,280px);margin:0;background:#fffdf8}
+.ph-brand-home .ph-brand-cover .ph-character-speech,.ph-brand-home .ph-home-drop-art .ph-character-speech,.ph-crew-invitation>.ph-character-speech{margin-top:8px}
+.ph-brand-home .ph-brand-cover .ph-character-speech::before,.ph-brand-home .ph-home-drop-art .ph-character-speech::before,.ph-crew-invitation>.ph-character-speech::before{content:"";position:absolute;top:-8px;left:calc(50% - 7px);width:12px;height:12px;transform:rotate(45deg);background:inherit;border-top:2px solid var(--brand-ink);border-left:2px solid var(--brand-ink)}
+.ph-crew-directory{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px;padding:0 0 14px;border-bottom:2px solid var(--brand-ink)}
+.ph-crew-directory>a{display:inline-flex;align-items:center;min-height:44px;gap:8px;padding:8px 11px;border:1.5px solid var(--brand-ink);background:var(--brand-paper);color:var(--brand-ink);font-weight:700;font-size:14px;text-decoration:none;max-width:100%;overflow-wrap:anywhere}
+.ph-crew-directory>a>span{width:12px;height:12px;flex:none;border:1px solid var(--brand-ink)}
+.ph-crew-directory>a:hover{background:var(--brand-soft)}
+.ph-potato-patch .ph-profile-card:focus-visible{outline:3px solid var(--brand-red);outline-offset:4px}
+.ph-potato-patch .ph-profile-art{background-color:#fff9ed;background-image:radial-gradient(#96613C1f 1px,transparent 1px);background-size:9px 9px}
+.ph-potato-patch .ph-profile-art .ph-comic-art{max-width:100%}
+@media screen and (max-width:850px){
+ .ph-brand-home .ph-home-signature-grid article{padding:11px}
+ .ph-brand-home .ph-universe-illustration{padding-top:22px}
+ .ph-crew-invitation>.ph-comic-art{width:min(100%,160px)}
+ .ph-crew-directory{gap:6px}
+ .ph-crew-directory>a{flex:1 1 130px;justify-content:flex-start}
+}

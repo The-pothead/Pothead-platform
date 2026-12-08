@@ -42,7 +42,7 @@ export function CrewStrip(){
 }
 export function CrewCard({id,records=[]}:{id:CharacterId;records?:PublicBrandRecord[]}){
  const c={...CHARACTER_BY_ID[id],...publishedProfile(records,id)};
- return <article className={"ph-profile-card"+(c.lead?" ph-profile-lead":"")} id={c.id} style={{"--character-accent":c.accent} as React.CSSProperties}>
+ return <article className={"ph-profile-card"+(c.lead?" ph-profile-lead":"")} id={c.id} tabIndex={-1} style={{"--character-accent":c.accent} as React.CSSProperties}>
   <div className="ph-profile-art"><span className="ph-profile-badge">{c.lead?"THE ORIGINAL":c.role}</span><CharacterArt id={id} decorative={false}/></div>
   <div className="ph-profile-copy"><p className="ph-profile-experience">{c.experience}</p><h2>{c.name}</h2><p className="ph-profile-personality">{c.personality}</p><p>{c.story}</p><blockquote className="ph-character-speech"><p>{c.phrase}</p><cite>— {c.name}</cite></blockquote></div>
  </article>;

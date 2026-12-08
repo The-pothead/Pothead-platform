@@ -115,6 +115,7 @@ for(const width of [320,390,768,1280]){
   await page.getByRole("link",{name:"Meet the Crew",exact:false}).first().click();
   await visible(page.getByRole("heading",{name:"Meet the Crew.",exact:true}));
   assert.equal(await page.locator(".ph-profile-card").count(),7);
+  const crewDirectory=page.getByRole("navigation",{name:"Jump to character",exact:true});await visible(crewDirectory);assert.equal(await crewDirectory.getByRole("link").count(),7);await crewDirectory.getByRole("link",{name:"Dr. Mash",exact:true}).click();await page.waitForURL(url=>url.hash==="#dr-mash");assert.equal(await page.locator("#dr-mash").getAttribute("tabindex"),"-1");
   assert.equal(await page.locator(".ph-profile-lead").count(),1);
   assert.equal(await page.locator(".ph-profile-lead h2").innerText(),"Bud the Spud");
   assert.deepEqual(await page.locator(".ph-profile-card h2").allTextContents(),["Bud the Spud","Dr. Mash","Spudnik","Buck Russet","Betty Baker","Sunny Sprout","Grumpy Gus"]);
@@ -133,6 +134,7 @@ for(const width of [320,390,768,1280]){
   await visible(page.getByRole("heading",{name:"Get baked. Get loaded.",exact:true}));
   await visible(page.getByText("New customer ordering is not open.",{exact:true}));
   assert.equal(await page.locator(".ph-home-signature-grid article").count(),6);
+  assert.deepEqual(await page.locator(".ph-brand-home .ph-panel-index").allTextContents(),["04","05","06"]);assert.equal(await page.locator(".ph-brand-home .ph-crew-invitation .ph-comic-art img").count(),1);
   assert.equal(await page.locator("#spud-lab .ph-universe-status").innerText(),"No experiments announced yet.");
   assert.equal(await page.locator("#secret-stash .ph-universe-status").innerText(),"No new teasers yet.");
   assert.equal(await page.locator('#orders a[href="/checkout"]').count(),1);
