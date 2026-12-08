@@ -12,7 +12,7 @@ const browser=await chromium.launch({headless:true});
 const failures=[];
 for(const width of [320,390,768,1280]){
  const context=await browser.newContext({viewport:{width,height:850},serviceWorkers:"block"});
- const page=await context.newPage();let reservation=false,price=1400;const unexpected=[];
+ const page=await context.newPage();page.setDefaultTimeout(12000);let reservation=false,price=1400;const unexpected=[];
  page.on("pageerror",e=>unexpected.push(String(e)));
  await context.route("**/*",async route=>{
   const req=route.request(),u=new URL(req.url());
@@ -58,11 +58,11 @@ for(const width of [320,390,768,1280]){
   const section=async (id,label)=>{await nav(width<=700?id:label);await visible(page.getByRole("heading",{name:label,exact:true,level:1}));await checkWidth(label);};
   await section("orders","Orders");await visible(page.getByRole("button",{name:"Verify pickup in Kitchen"}));assert.equal(await page.getByRole("button",{name:"Mark collected",exact:true}).count(),0);await section("drops","Drops");await section("menu","Menu & recipes");await section("inventory","Inventory");await visible(page.getByRole("heading",{name:"Fixture potatoes"}));await checkWidth("stock loaded");
   await section("kitchen","Kitchen & pickup");await page.getByRole("region",{name:"Kitchen and pickup",exact:true}).locator(".kitchen-scope select").first().selectOption(drop);await visible(page.getByText("White Ford F-150"));await checkWidth("kitchen loaded");await page.screenshot({path:"ui-audit-results/kitchen-"+width+".png",fullPage:true});
-  await page.emulateMedia({media:"print"});assert.equal(await page.getByText("White Ford F-150").isVisible(),false);await page.emulateMedia({media:"screen"});
-  await section("finances","Finances");await page.getByRole("region",{name:"Finances",exact:true}).locator("select").first().selectOption(drop);await visible(page.getByText("Estimated booked contribution",{exact:true}));await checkWidth("finance loaded");
-  await section("payments","Payments");await page.getByRole("region",{name:"Payments",exact:true}).locator("select:visible").first().selectOption(drop);await visible(page.getByRole("heading",{name:/Verified test orders/}));await checkWidth("payments loaded");await page.getByRole("button",{name:"Customer notifications",exact:true}).click();await page.getByRole("region",{name:"Payments",exact:true}).locator("select:visible").first().selectOption(drop);await visible(page.getByText("0 notification intents in selected drop"));await checkWidth("notifications");
+  await page.emulateMedia({media:"print"});assert.equal(await page.getByText("White Ford F-150").isVisible(),false);await page.emulateMedia({media:"screen"});await page.waitForFunction(()=>!matchMedia("print").matches);
+  await section("finances","Finances");await page.locator("#finance-drop").waitFor({state:"visible"});await page.locator("#finance-drop").selectOption(drop);await visible(page.getByText("Estimated booked contribution",{exact:true}));await checkWidth("finance loaded");
+  await section("payments","Payments");await page.locator("#payment-drop").selectOption(drop);await visible(page.getByRole("heading",{name:/Verified test orders/}));await checkWidth("payments loaded");await page.getByRole("button",{name:"Customer notifications",exact:true}).click();await page.locator("#notification-drop").selectOption(drop);await visible(page.getByText("0 notification intents in selected drop"));await checkWidth("notifications");
   await section("settings","Settings");assert.deepEqual(unexpected,[]);console.log("PASS",width);
- }catch(e){failures.push(width+": "+String(e));await page.screenshot({path:"ui-audit-results/failure-"+width+".png",fullPage:true}).catch(()=>{});console.error("FAIL",width,e);}
+ }catch(e){failures.push(width+": "+String(e));await page.screenshot({path:"ui-audit-results/failure-"+width+".png",fullPage:true}).catch(()=>{});console.error("FAIL",width,e);console.error("Visible state",await page.evaluate(()=>({heading:document.querySelector(".owner-topbar h1")?.textContent,print:matchMedia("print").matches,controls:[...document.querySelectorAll("#finance-drop,#payment-drop,#notification-drop")].map(el=>({id:el.id,visible:!!el.getClientRects().length,disabled:el.disabled,hiddenAncestor:el.closest("[hidden]")?.getAttribute("aria-label")??null}))})).catch(()=>null));}
  finally{await context.close();}
 }
 await browser.close();assert.deepEqual(failures,[]);
