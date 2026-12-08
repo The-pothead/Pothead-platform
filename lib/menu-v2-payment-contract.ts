@@ -21,9 +21,9 @@ export function v2PaymentQuote(reservationId:string,amounts:Amounts,createdAt:nu
  if(sub!==amounts.subtotalCents||taxable!==amounts.taxableCents||(p.rounding==="order_half_up"?round(taxable):lineTax)!==amounts.taxCents)throw Error("PH_INVALID_V2_PAYMENT_QUOTE");
  return {reservationId,amounts:structuredClone(amounts),createdAt,expiresAt:createdAt+2100};
 }
-export function decideV2Payment(record:V2PaymentRecord,session:SessionFacts){
+export function decideV2Payment(record:V2PaymentRecord,session:SessionFacts,environment:"pothead-v2-test"|"pothead-v2-customer-test"="pothead-v2-test"){
  const q=record.quote,a=q.amounts;
- if(!record.sessionId||session.id!==record.sessionId||!/^cs_test_[A-Za-z0-9]+$/.test(session.id)||session.livemode!==false||session.mode!=="payment"||session.currency!==a.currency||session.amount_subtotal!==a.subtotalCents||session.amount_total!==a.totalCents||session.client_reference_id!==q.reservationId||session.metadata?.reservation_id!==q.reservationId||session.metadata?.environment!=="pothead-v2-test"||session.expires_at!==q.expiresAt||session.total_details?.amount_tax!==a.taxCents||session.total_details?.amount_discount!==0||session.total_details?.amount_shipping!==0)return "manual_review" as const;
+ if(!record.sessionId||session.id!==record.sessionId||!/^cs_test_[A-Za-z0-9]+$/.test(session.id)||session.livemode!==false||session.mode!=="payment"||session.currency!==a.currency||session.amount_subtotal!==a.subtotalCents||session.amount_total!==a.totalCents||session.client_reference_id!==q.reservationId||session.metadata?.reservation_id!==q.reservationId||session.metadata?.environment!==environment||session.expires_at!==q.expiresAt||session.total_details?.amount_tax!==a.taxCents||session.total_details?.amount_discount!==0||session.total_details?.amount_shipping!==0)return "manual_review" as const;
  if(session.status==="complete"&&session.payment_status==="paid"&&typeof session.payment_intent==="string"&&/^pi_[A-Za-z0-9]+$/.test(session.payment_intent)){
   if(record.hold==="converted")return record.confirmedPaymentIntent===session.payment_intent?"already_confirmed":"manual_review";
   return record.hold==="held"&&!record.confirmedPaymentIntent?"confirm_once":"manual_review";
