@@ -433,3 +433,60 @@ test("customer recovery retrieves fresh provider evidence and retries failures w
  assert.equal(failed.failed,1);
  assert.deepEqual(calls,["schedule","read","fail"]);
 });
+
+import {customerCheckoutConfig,parseCustomerCheckoutInput,checkedCustomerMenu,customerMenuProjection,runCustomerCheckout} from "../lib/customer-checkout-transport.ts";
+import {checkoutProof} from "../lib/customer-checkout-session.ts";
+function customerMenuFixture(){
+ const slotId="a0000000-0000-4000-8000-000000000003";
+ return {drop:savedDrop,saved:savedMenu(),remaining:{potato:4,container:2,"recipe:classic":1,"ingredient:garlic_butter":32,"ingredient:cheddar":80,"drink:lemonade":0,"drink:bottled_water":4,dessert:2,["slot:"+slotId]:3},slots:[{id:slotId,startsAt:"2026-12-09T12:00:00Z",endsAt:"2026-12-09T12:20:00Z",remaining:3}],salesCloseAt:"2026-12-09T11:00:00Z"};
+}
+test("customer published-menu response is sanitized and inventory hints do not expose the private budget",()=>{
+ const fixture=customerMenuFixture(),p=customerMenuProjection(checkedCustomerMenu(fixture,savedDrop.id));
+ assert.equal(p.menu.catalog.recipes[0].priceCents,1099);
+ assert.equal(p.slots[0].remaining,3);
+ assert.deepEqual(p.stock.soldOutDrinks,["lemonade"]);
+ assert.equal(p.stock.potatoAvailable,true);
+ assert.equal("remaining" in p,false);
+ assert.equal("saved" in p,false);
+ assert.equal(JSON.stringify(p).includes("PRIVATE"),false);
+ assert.throws(()=>checkedCustomerMenu(null,savedDrop.id),/PH_DROP_CLOSED/);
+ assert.throws(()=>checkedCustomerMenu({...fixture,remaining:{potato:-1}},savedDrop.id),/PH_CUSTOMER_CHECKOUT_UNAVAILABLE/);
+ assert.throws(()=>parseCustomerCheckoutInput({action:"menu",dropId:savedDrop.id,proof:"fake"}),/PH_INVALID_CHECKOUT_COMMAND/);
+ assert.equal(customerCheckoutConfig({VERCEL_ENV:"production"}),null);
+});
+test("customer checkout issues opaque cookie and reserves with authoritative pricing; retry survives gate shutdown",async()=>{
+ const now=1800000000,fixture=customerMenuFixture(),menu=snapshotMenu(fixture.saved,fixture.drop),calls=[];
+ const requestId="a0000000-0000-4000-8000-000000000004",slotId=fixture.slots[0].id;
+ const command={requestId,slotId,quote:{dropId:savedDrop.id,version:menu.catalog.version,potatoes:[newPotato("classic",menu.catalog,menu.availability)],extras:emptyExtras()}};
+ let saved=null,reservation=null;
+ const worker=async(action,proof,payload)=>{
+  calls.push(action);
+  if(action==="issue"){saved={id:proof.id,digest:proof.digest,issuedAt:payload.issuedAt,expiresAt:payload.issuedAt+7200};return saved;}
+  if(action==="session")return proof.id===saved?.id&&proof.digest===saved?.digest?saved:null;
+  if(action==="menu"){assert.equal(proof,null);return fixture;}
+  if(action==="recover")return reservation;
+  if(action==="reserve"){
+   assert.equal(payload.p_quote.subtotalCents,1099);
+   assert.equal(payload.p_demand.potato,1);
+   assert.equal(payload.p_demand["slot:"+slotId],1);
+   reservation={id:requestId,slotId,state:"held",subtotalCents:1099,revision:2};return reservation;
+  }
+  if(action==="current")return {...reservation,dropId:savedDrop.id};
+ };
+ const start=await runCustomerCheckout({action:"start"},undefined,now,true,worker);
+ assert.equal(start.result.expiresAt,now+7200);
+ assert.equal(checkoutProof(start.cookie.value).digest,saved.digest);
+ assert.equal(JSON.stringify(start.result).includes(saved.digest),false);
+ assert.deepEqual(calls.splice(0),["issue"]);
+ const input=parseCustomerCheckoutInput({action:"reserve",command});
+ const result=await runCustomerCheckout(input,start.cookie.value,now,true,worker);
+ assert.equal(result.result.subtotalCents,1099);
+ assert.equal(result.result.dropId,savedDrop.id);
+ assert.deepEqual(calls.splice(0),["session","recover","menu","reserve"]);
+ assert.deepEqual(await runCustomerCheckout(input,start.cookie.value,now,false,worker),result);
+ assert.deepEqual(calls.splice(0),["session","recover"]);
+ assert.equal((await runCustomerCheckout({action:"current"},start.cookie.value,now,false,worker)).result.id,requestId);
+ assert.deepEqual(calls.splice(0),["session","current"]);
+ await assert.rejects(runCustomerCheckout(input,issueCheckoutCapability(now).cookieValue,now,true,worker),/PH_CHECKOUT_SESSION_REQUIRED/);
+ await assert.rejects(runCustomerCheckout({action:"start"},undefined,now,false,worker),/PH_V2_CUSTOMER_DISABLED/);
+});
