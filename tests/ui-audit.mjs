@@ -48,16 +48,28 @@ for(const width of [320,390,768,1280]){
   const individualSources=await page.locator(".ph-comic-crew-grid img").evaluateAll(imgs=>imgs.map(img=>img.getAttribute("src")));
   assert.deepEqual(individualSources.map(src=>src.split("/").pop()).sort(),["cowboy.webp","detective.webp","diner.webp","fisherman.webp","flower.webp","main.webp","scientist.webp"]);
   for(const src of individualSources){const asset=await context.request.get(origin+src);assert.equal(asset.status(),200,"Missing original character art: "+src);assert.match(asset.headers()["content-type"]??"",/image\/webp/);}
+  await visible(page.locator(".ph-issue-masthead"));
+  assert.equal(await page.locator(".ph-cover-sticker").count(),1);
+  assert.equal(await page.locator(".ph-scroll-panel.ph-comic-panel").count(),3);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  assert.equal(await page.locator(".ph-comic-panel .ph-comic-art").first().evaluate(el=>getComputedStyle(el).animationName),"none");
+  await page.emulateMedia({reducedMotion:"no-preference"});
   await checkWidth("rebranded homepage");
   await page.screenshot({path:"ui-audit-results/home-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local");
   await page.waitForFunction(()=>[...document.querySelectorAll(".ph-wordmark img,.ph-mascot-portrait img")].length>=2&&[...document.querySelectorAll(".ph-wordmark img,.ph-mascot-portrait img")].every(img=>img.complete&&img.naturalWidth>0));
   assert.equal(await page.locator(".storefront-shell").evaluate(el=>getComputedStyle(el).color),"rgb(37, 34, 30)");
+  assert.equal(await page.locator(".ph-chapter-progress button[aria-current=step]").innerText().then(s=>s.replace(/\s+/g," ").trim()),"01 Drop");
   await page.getByRole("button",{name:/Fictional UI audit drop/}).click();
   await page.getByRole("button",{name:"Add Fixture potato"}).click();
+  await visible(page.locator(".ph-bag-capacity"));
+  assert.equal(await page.locator(".ph-capacity-pips [data-filled=true]").count(),1);
+  assert.equal(await page.locator(".ph-chapter-progress button[aria-current=step]").innerText().then(s=>s.replace(/\s+/g," ").trim()),"02 Potatoes");
+  if(width<=800){const bag=await page.locator(".ph-bag").boundingBox(),cta=await page.locator(".ph-bag-next").boundingBox();assert.ok(bag&&cta&&bag.y>=0&&cta.y+cta.height<=850&&cta.height>=44,"Mobile checkout action outside viewport");}
   await checkWidth("bag");
   await page.screenshot({path:"ui-audit-results/bag-"+width+".png",fullPage:true});
   await page.getByRole("button",{name:"Continue to pickup",exact:true}).filter({visible:true}).first().click();
+  assert.equal(await page.locator(".ph-chapter-progress button[data-completed=true]").count(),2);
   await page.getByRole("radio",{name:/5:00 PM/}).check();
   await page.getByRole("textbox",{name:"First name"}).fill("Fictional");
   assert.equal(await page.locator(".ph-step-lockup .ph-comic-mini img").count(),1);
