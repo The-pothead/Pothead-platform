@@ -198,3 +198,81 @@
  .ph-section-lockup .ph-comic-mini,.ph-step-lockup .ph-comic-mini,.ph-status-panel .ph-comic-mini{width:64px}
  .ph-compact-intro h1{font-size:27px}
 }
+
+/* PH-050: comic cover, scroll chapter rhythm, and checkout polish.
+   Illustrations remain decorative; all content and actions work without animation. */
+@media screen {
+ .ph-issue-masthead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px 12px;padding:9px 0;border-bottom:1px solid var(--brand-rule);font-family:var(--ph-label);font-size:clamp(12px,1.7vw,16px);letter-spacing:.09em;color:var(--brand-ink)}
+ .storefront-shell .ph-cover{gap:clamp(16px,3vw,38px);padding-top:clamp(16px,4vw,48px);padding-bottom:clamp(14px,3vw,32px)}
+ .ph-cover h1{font-size:clamp(40px,6.35vw,88px);line-height:.99}
+ .ph-cover .ph-hero-copy{max-width:34ch}
+ .ph-cover .ph-actions .ph-primary{gap:14px;padding-inline:24px;font-size:17px}
+ .ph-cover .ph-actions .ph-primary span{font-size:22px;line-height:1}
+ .ph-cover .ph-comic-hero{background-color:var(--brand-paper);background-image:radial-gradient(#B82D2524 1px,transparent 1px);background-size:8px 8px;padding-top:32px}
+ .ph-cover .ph-comic-art-hero{background:#fffdf8;border-radius:44% 44% 0 0;max-width:440px}
+ .ph-cover-sticker{position:absolute;top:12px;right:10px;z-index:2;display:grid;place-items:center;text-align:center;transform:rotate(7deg);width:clamp(56px,8vw,86px);aspect-ratio:1;background:var(--brand-gold);color:var(--brand-ink);border:2px solid var(--brand-ink);outline:3px solid var(--brand-paper);border-radius:50%;box-shadow:3px 3px 0 var(--brand-ink);font-family:var(--ph-label);font-size:clamp(13px,2vw,21px);font-weight:700;line-height:.95;pointer-events:none}
+ .ph-chapter-heading{display:flex;flex-direction:column;gap:6px;scroll-margin-top:22px;border-top:3px solid var(--brand-ink);padding-top:14px;margin:38px 0 0}
+ .ph-chapter-kicker{align-self:flex-start;background:var(--brand-gold);border:2px solid var(--brand-ink);padding:5px 10px;font-family:var(--ph-label);font-size:16px;letter-spacing:.08em;color:var(--brand-ink)}
+ .ph-chapter-heading h2{font-family:var(--ph-display);font-weight:400;font-size:clamp(28px,4vw,46px);text-transform:uppercase;margin:0;line-height:1.1}
+ .ph-comic-how{margin-top:16px}
+ .ph-comic-panel:nth-child(2){background-color:#fff9ed}
+ .ph-comic-panel:nth-child(3){background-color:#fffdf8}
+ .ph-comic-panel .ph-comic-art{border-bottom:2px solid var(--brand-ink)}
+ .ph-comic-panel .ph-comic-caption{border-top:0}
+ .ph-comic-panel .ph-comic-beat{gap:0}
+ .ph-comic-crew-grid .ph-comic-character:nth-child(3n+1){background-color:#fbe9d2}
+ .ph-comic-crew-grid .ph-comic-character:nth-child(3n+2){background-color:#f4e5c9}
+ .ph-comic-crew-grid .ph-comic-character-lead{background-color:var(--brand-paper)}
+ .ph-comic-character-lead::after{content:"";position:absolute;inset:8px;border:1px dashed var(--brand-russet);pointer-events:none;z-index:-1}
+ .storefront-shell .ph-chapter-progress{gap:5px;margin:4px 0 20px}
+ .storefront-shell .ph-chapter-progress button{display:flex;gap:8px;align-items:center;justify-content:center;min-height:58px;padding:8px;font-family:var(--ph-body);font-size:12px;font-weight:700;line-height:1.25;border:1px solid var(--brand-rule);border-radius:3px;white-space:normal;min-width:0;overflow-wrap:anywhere}
+ .ph-progress-number{display:grid;flex:0 0 27px;place-items:center;width:27px;height:27px;background:var(--brand-soft);border:1px solid var(--brand-rule);color:var(--brand-ink);font-family:var(--ph-label);font-size:18px;font-weight:700}
+ .storefront-shell .ph-chapter-progress button[data-completed=true]{border-color:var(--brand-olive)}
+ .storefront-shell .ph-chapter-progress button[data-completed=true] .ph-progress-number{background:#E6EACD;color:#385434;border-color:var(--brand-olive)}
+ .storefront-shell .ph-chapter-progress button[aria-current=step]{background:var(--brand-ink);color:var(--brand-paper);border:1px solid var(--brand-ink);box-shadow:0 3px 0 var(--brand-gold)}
+ .storefront-shell .ph-chapter-progress button[aria-current=step] .ph-progress-number{background:var(--brand-gold);border-color:var(--brand-gold);color:var(--brand-ink)}
+ .storefront-shell .ph-potato-row{transition:background-color 150ms ease,border-color 150ms ease;position:relative}
+ .storefront-shell .ph-potato-row[data-in-bag=true]{border-color:var(--brand-red);box-shadow:inset 4px 0 0 var(--brand-red)}
+ .storefront-shell .ph-potato-row[data-in-bag=true] .stepper span{color:var(--brand-red)}
+ .storefront-shell .ph-bag{border:2px solid var(--brand-ink);border-radius:3px;box-shadow:4px 4px 0 var(--brand-ink)}
+ .ph-bag-capacity{display:flex;gap:8px;align-items:center;margin:12px 0 16px}
+ .ph-capacity-pips{display:flex;gap:4px;flex:1;max-width:150px}
+ .ph-capacity-pips span{display:block;flex:1;height:9px;border:1px solid var(--brand-russet);background:var(--brand-soft);border-radius:2px}
+ .ph-capacity-pips span[data-filled=true]{background:var(--brand-red);border-color:var(--brand-red)}
+ .ph-bag-capacity small{font-family:var(--ph-label);font-size:15px;color:var(--brand-ink);font-weight:700}
+ .storefront-shell .ph-bag-next{font-size:15px;line-height:1.3;min-height:48px}
+}
+@supports (animation-timeline: view()) {
+ @media screen and (prefers-reduced-motion: no-preference) {
+  @keyframes ph-panel-arrival {from{transform:translateY(8px);opacity:.88}to{transform:translateY(0);opacity:1}}
+  .ph-scroll-panel .ph-comic-art,.ph-scroll-panel .ph-crew-art{animation:ph-panel-arrival linear both;animation-timeline:view();animation-range:entry 0% entry 85%}
+ }
+}
+@media screen and (max-width:800px) {
+ .storefront-shell .ph-bag{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,1.2fr);gap:4px 12px;align-items:center;border:0;border-top:2px solid var(--brand-ink);border-radius:0;box-shadow:0 -5px 18px #25221e22;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
+ .ph-bag-heading{grid-column:1;grid-row:1;flex-direction:row;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:3px 8px;min-width:0}
+ .ph-bag-heading .eyebrow{margin:0;font-size:10px}
+ .ph-bag-heading h2{font-size:12px;line-height:1.2}
+ .ph-bag-total{font-size:26px;line-height:1}
+ .ph-bag-capacity{grid-column:1;grid-row:2;margin:0;gap:4px}
+ .ph-bag-capacity small{font-size:12px;line-height:1}
+ .ph-capacity-pips{max-width:90px}
+ .ph-capacity-pips span{height:6px}
+ .storefront-shell .ph-bag-next{grid-column:2;grid-row:1 / span 2;width:100%;max-width:none;min-width:0;min-height:48px;padding:10px 7px;font-size:14px}
+ .ph-order-has-bag{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+}
+@media screen and (max-width:700px) {
+ .ph-issue-masthead{font-size:12px;letter-spacing:.04em}
+ .ph-cover h1{font-size:clamp(34px,9vw,56px)}
+ .ph-cover .ph-comic-art-hero{max-width:330px}
+ .ph-cover .ph-actions{margin-top:16px}
+ .ph-cover .ph-actions .ph-primary{font-size:15px;padding-inline:12px}
+ .ph-chapter-heading{margin-top:28px}
+ .storefront-shell .ph-chapter-progress button{flex-direction:column;gap:4px;padding:6px 3px;font-size:11px;min-height:64px}
+ .ph-progress-number{flex-basis:24px;width:24px;height:24px;font-size:16px}
+}
+@media screen and (max-width:340px){
+ .storefront-shell .ph-bag{padding-left:9px;padding-right:9px;gap:4px 7px}
+ .ph-bag-total{font-size:23px}
+ .storefront-shell .ph-bag-next{font-size:13px}
+}
