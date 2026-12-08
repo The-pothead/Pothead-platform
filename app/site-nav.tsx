@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {BrandWordmark} from "./brand-art";
+import {ExploreNav} from "./explore-nav";
 import {previewAuth} from "../lib/preview-api";
 import {authConfig} from "../lib/owner-auth";
 export default function SiteNav({ownerPage=false,checkoutPage=false,orderView=false,crewPage=false}:{ownerPage?:boolean;checkoutPage?:boolean;orderView?:boolean;crewPage?:boolean}){
@@ -7,7 +8,8 @@ export default function SiteNav({ownerPage=false,checkoutPage=false,orderView=fa
  const ownerHref=config?new URL("/owner",config.origin).href:"/owner";
  const homeHref=config?new URL("/",config.origin).href:"/";
  const permanent=process.env.VERCEL_ENV==="production";
- const discovery=!!preview&&!ownerPage&&!checkoutPage&&!crewPage;
+ if(preview&&!permanent&&!ownerPage)return <ExploreNav page={orderView?"orders":checkoutPage?"drops":crewPage?"crew":"menu"} homeHref={homeHref}/>;
+ const discovery=false;
  const orderHref=preview?new URL("/guest/checkout",preview.origin).href:permanent?"/guest/checkout":homeHref+"#order";
  return <header className="site-header">
   <Link href={homeHref} className="brand" aria-label="The Pothead home"><BrandWordmark compact/></Link>

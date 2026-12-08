@@ -1,6 +1,6 @@
 import {notFound,redirect} from "next/navigation";
 import {cookies,headers} from "next/headers";
-import SiteNav from "../site-nav";
+import {ExploreNav} from "../explore-nav";
 import MenuBuilder from "./menu-builder";
 import {ownerWorkspaceConfig,ownerRpc} from "../../lib/preview-api";
 import {COOKIE} from "../../lib/owner-auth";
@@ -30,5 +30,5 @@ export default async function Page({searchParams}:{searchParams:Promise<{drop?:s
   if(!r.ok||!r.data?.saved||r.data.drop?.id!==drop)notFound();
   try{snapshot=snapshotMenu(r.data.saved,r.data.drop);}catch{notFound();}
  }else if(process.env.VERCEL_ENV==="production")notFound();
- return <div className="storefront-shell"><main className="wrap"><a className="ph-skip" href="#menu-content">Skip to menu</a><SiteNav/><div id="menu-content"><MenuBuilder key={snapshot?.catalog.version??"fixture"} snapshot={snapshot}/></div><footer className="ph-footer">THE POTHEAD · Get Baked. Get Loaded.</footer></main></div>;
+ return <div className="storefront-shell"><main className="wrap"><a className="ph-skip" href="#menu-content">Skip to menu</a><ExploreNav page="menu" menuHref={snapshot&&drop?"/menu?drop="+encodeURIComponent(drop):"/menu"}/><div id="menu-content"><MenuBuilder key={snapshot?.catalog.version??"fixture"} snapshot={snapshot}/></div><footer className="ph-footer">THE POTHEAD · Get Baked. Get Loaded.</footer></main></div>;
 }

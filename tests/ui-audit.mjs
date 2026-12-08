@@ -51,6 +51,9 @@ for(const width of [320,390,768,1280]){
  const checkWidth=async label=>{const size=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}));assert.ok(size.scroll<=size.client+2,label+": "+JSON.stringify(size));};
  try{
   await page.goto(origin+"/menu");
+  const sharedNav=()=>page.getByRole("navigation",{name:width<=850?"Mobile storefront navigation":"Storefront navigation",exact:true});
+  const navLabels=["Home","Menu","Drops","Explore","My order"];const assertNav=async(active)=>{await visible(sharedNav());assert.deepEqual(await sharedNav().getByRole("link").allTextContents(),navLabels);assert.equal(await sharedNav().locator("[aria-current=page]").innerText(),active);};
+  await assertNav("Menu");
   await visible(page.getByRole("heading",{name:"Pick your potato."}));
   assert.equal(await page.locator(".ph-menu-card").count(),7);
   await checkWidth("menu catalog");
@@ -62,6 +65,8 @@ for(const width of [320,390,768,1280]){
   await visible(page.getByRole("button",{name:"Add to bag · $18.48",exact:true}));
   await checkWidth("menu customizer");
   if(width<=800){const action=await page.getByRole("button",{name:"Add to bag · $18.48",exact:true}).boundingBox();assert.ok(action&&action.y>=0&&action.y+action.height<=850&&action.height>=44);}
+  await sharedNav().getByRole("link",{name:"Home",exact:true}).click();await visible(page.getByRole("alertdialog",{name:"Leave your current build?"}));await page.getByRole("button",{name:"Keep building",exact:true}).click();assert.ok(page.url().endsWith("/menu"));await assertNav("Menu");
+  if(width<=850){const nav=await sharedNav().boundingBox(),summary=await page.locator(".ph-builder-summary").boundingBox();assert.ok(nav&&summary&&summary.y+summary.height<=nav.y+1,"Builder summary overlaps navigation");}
   await page.screenshot({path:"ui-audit-results/menu-customizer-"+width+".png",fullPage:true});
   await page.getByRole("button",{name:"Add to bag · $18.48",exact:true}).click();
   await page.getByRole("button",{name:"Add Mac and cheese",exact:true}).click();
@@ -141,8 +146,8 @@ for(const width of [320,390,768,1280]){
   assert.equal(await page.locator('#orders a[href="/checkout/receipt"]').count(),1);
   assert.equal(await page.locator('#orders a[href="/guest/checkout?view=order"]').count(),1);
   const discoveryNav=page.getByRole("navigation",{name:width<=850?"Mobile storefront navigation":"Storefront navigation"});
-  await visible(discoveryNav);
-  assert.equal(await discoveryNav.getByRole("link",{name:"Menu preview",exact:true}).getAttribute("href"),"/menu");
+  await visible(discoveryNav);await assertNav("Home");
+  assert.equal(await discoveryNav.getByRole("link",{name:"Menu",exact:true}).getAttribute("href"),"/menu");
   await visible(page.getByText("Preview storefront · no real sales.",{exact:true}));
   const dropLink=discoveryNav.getByRole("link",{name:"Drops",exact:true});
   assert.equal(await dropLink.getAttribute("href"),"#drops");
@@ -156,7 +161,7 @@ for(const width of [320,390,768,1280]){
   await page.screenshot({path:"ui-audit-results/brand-home-"+width+".png",fullPage:true});
   await page.getByRole("link",{name:"Meet the Crew",exact:false}).click();
   await visible(page.getByRole("heading",{name:"Meet the Crew.",exact:true}));
-  await checkWidth("crew discovery navigation");
+  await assertNav("Explore");await checkWidth("crew discovery navigation");
   await page.goto(origin+"/ui-audit-local?view=character-states");
   for(const state of ["confirmed","preparing","ready","collected"]){const panel=page.locator(`[data-fixture-state="${state}"] .ph-character-moment`);await visible(panel);assert.equal(await panel.getAttribute("data-character"),state==="collected"?"sunny-sprout":"betty-baker");}
   assert.equal(await page.locator("[data-fixture-state=cancelled] .ph-character-moment,[data-fixture-state=refund] .ph-character-moment").count(),0);
@@ -172,7 +177,7 @@ for(const width of [320,390,768,1280]){
   await visible(page.locator(".ph-bag-capacity"));
   assert.equal(await page.locator(".ph-capacity-pips [data-filled=true]").count(),1);
   assert.equal(await page.locator(".ph-chapter-progress button[aria-current=step]").innerText().then(s=>s.replace(/\s+/g," ").trim()),"02 Potatoes");
-  if(width<=800){const bag=await page.locator(".ph-bag").boundingBox(),cta=await page.locator(".ph-bag-next").boundingBox();assert.ok(bag&&cta&&bag.y>=0&&cta.y+cta.height<=850&&cta.height>=44,"Mobile checkout action outside viewport");}
+  await assertNav("Drops");if(width<=800){const bag=await page.locator(".ph-bag").boundingBox(),cta=await page.locator(".ph-bag-next").boundingBox(),nav=await sharedNav().boundingBox();assert.ok(bag&&cta&&nav&&bag.y>=0&&cta.y+cta.height<=nav.y+1&&cta.height>=44,"Mobile checkout action overlaps navigation");}
   await checkWidth("bag");
   await page.screenshot({path:"ui-audit-results/bag-"+width+".png",fullPage:true});
   await page.getByRole("button",{name:"Continue to pickup",exact:true}).filter({visible:true}).first().click();

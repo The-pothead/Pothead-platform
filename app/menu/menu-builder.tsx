@@ -1,5 +1,6 @@
 "use client";
-import {useRef,useState} from "react";
+import {useEffect,useRef,useState} from "react";
+import {NAVIGATION_CHECK} from "../explore-nav";
 import {MascotPortrait,CharacterMomentPanel} from "../brand-art";
 import {soldOutCharacterMoment} from "../../lib/characters";
 import KitchenRehearsal from "./kitchen-rehearsal";
@@ -17,6 +18,7 @@ export default function MenuBuilder({snapshot,customer}:{snapshot?:SnapshotMenu;
  const bagLimit=Math.min(4,available.dropCapacity??4);
  const [bag,setBag]=useState<PotatoDraft[]>([]),[extras,setExtras]=useState<Extras>(emptyExtras),[draft,setDraft]=useState<PotatoDraft|null>(null),[editIndex,setEditIndex]=useState<number|null>(null),[view,setView]=useState<"menu"|"customize"|"review"|"checkout">("menu"),[error,setError]=useState("");
  const heading=useRef<HTMLHeadingElement>(null);
+ useEffect(()=>{const guard=(event:Event)=>{if(bag.length>0||draft!==null)event.preventDefault();};window.addEventListener(NAVIGATION_CHECK,guard);return ()=>window.removeEventListener(NAVIGATION_CHECK,guard);},[bag.length,draft]);
  function go(next:typeof view){setView(next);setError("");requestAnimationFrame(()=>heading.current?.focus());}
  function start(key:string,index:number|null=null){setDraft(index===null?newPotato(key,catalog,available):structuredClone(bag[index]));setEditIndex(index);go("customize");}
  function patchSlot(slot:string,changes:Partial<Slot>){setDraft(d=>d?{...d,slots:d.slots.map(s=>s.slot===slot?{...s,...changes}:s)}:d);}
