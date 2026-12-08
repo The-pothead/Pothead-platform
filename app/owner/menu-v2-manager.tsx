@@ -1,5 +1,6 @@
 "use client";
 import {useRef,useState} from "react";
+import DropMenuV2 from "./drop-menu-v2";
 type Kind="recipe"|"topping"|"side"|"drink"|"policy"|"drop";
 type Payload=Record<string,unknown>;
 type Entry={kind:Kind;key:string;revision:number;payload:Payload;saved_at?:string};
@@ -37,5 +38,6 @@ export default function MenuV2Manager(){
  {entry.kind==="drop"&&<>{textField("dessertName","Dessert name")}{textField("description","Description",1000,true)}{textField("servingSize","Serving size",100)}{numberField("servings","Available servings")}{textField("allergens","Allergen notes",1000,true)}{check("allergensVerified","Allergen information verified")}{textField("photoUrl","Optional photo URL",500)}</>}
  {entry.kind==="policy"&&<>{priceField("comboCents","Combo upgrade")}{priceField("containerCents","Separate container")}{numberField("paidLimit","Paid toppings per potato")}{numberField("waterLimit","Free water limit (blank = unset)",true)}{numberField("sideLimit","Side limit (blank = unset)",true)}{numberField("drinkLimit","Drink limit (blank = unset)",true)}</>}
  <button className="cta" disabled={busy||(!dirty&&!pending)} onClick={save}>{pending?"Retry exact save":"Save draft revision"}</button>{pending&&<button disabled={busy} onClick={()=>{if(window.confirm("Reload to reconcile the previous save before editing?")){setPending(null);setEntry(null);setDraft({});setDirty(false);void work(async()=>setData(await send({action:"menu_v2"})));}}}>Reconcile saved revision</button>}</>}</div></div></>}
+ {data&&<DropMenuV2 drops={data.drops}/>}
  </section>;
 }
