@@ -41,7 +41,9 @@ export async function customerEdge(req:Request,env:Env,send:typeof fetch=fetch,n
    runCustomerRefundBatch(c.secret,c.allowRefund,customerRefundStore(c.key,send),send,now)
   ]);
   const payment=result[0].status==="fulfilled"?result[0].value:null,refund=result[1].status==="fulfilled"?result[1].value:null;
-  const ok=!!payment&&payment.failed===0&&payment.reviews===0&&!!refund&&refund.state!=="uncertain"&&refund.result?.state!=="review";
-  return reply(ok?200:503,{ok,payment,refund:refund?{processed:refund.processed,state:refund.state??refund.result?.state??"unknown"}:null});
+  const detail=refund?.result as {state?:unknown}|null|undefined;
+  const state=refund?.state??(typeof detail?.state==="string"?detail.state:"unknown");
+  const ok=!!payment&&payment.failed===0&&payment.reviews===0&&!!refund&&["idle","attached","succeeded"].includes(state);
+  return reply(ok?200:503,{ok,payment,refund:refund?{processed:refund.processed,state}:null});
  }catch{return reply(503);}
 }
