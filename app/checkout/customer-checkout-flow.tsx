@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
+import {NAVIGATION_CHECK} from "../explore-nav";
 import CustomerTrackingPanel from "./customer-tracking";
 import {MascotPortrait} from "../brand-art";
 import {dollars} from "../../lib/menu-v2";
@@ -22,6 +23,9 @@ function readDetails(v:unknown):PickupDetails|null{
 export default function CustomerCheckoutFlow({request,hints,localSubtotal,onBack}:{request?:MenuV2QuoteRequest;hints?:CustomerMenuHints;localSubtotal?:number;onBack?:()=>void}){
  const [slot,setSlot]=useState(""),[reservation,setReservation]=useState<OwnedReservation|null>(null),[payment,setPayment]=useState<CustomerPaymentStatus|null>(null),[details,setDetails]=useState<PickupDetails>(empty),[hasDetails,setHasDetails]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[attempted,setAttempted]=useState(false),[loaded,setLoaded]=useState(false);
  const lock=useRef(false),requestId=useRef<string|null>(null),heading=useRef<HTMLHeadingElement>(null);
+ const savedDetails=useRef<PickupDetails>(empty);
+ const unsavedDetails=payment?.state==="reserved"&&(Object.keys(details) as (keyof PickupDetails)[]).some(key=>details[key]!==savedDetails.current[key]);
+ useEffect(()=>{const protect=(event:Event)=>{if(unsavedDetails)event.preventDefault();};window.addEventListener(NAVIGATION_CHECK,protect);return ()=>window.removeEventListener(NAVIGATION_CHECK,protect);},[unsavedDetails]);
  const recoverOnly=!request;
  const activeId=reservation?.id??null;
  const pending=isPending(payment);
@@ -40,7 +44,7 @@ export default function CustomerCheckoutFlow({request,hints,localSubtotal,onBack
   setPayment(p);
   if(!isTerminal(p)){
    const saved=readDetails(await customerPost("pickup",{action:"read",id:r.id}));
-   if(saved){setDetails(saved);setHasDetails(true);}
+   if(saved){savedDetails.current=saved;setDetails(saved);setHasDetails(true);}
   }
   requestAnimationFrame(()=>heading.current?.focus());
  }
@@ -68,7 +72,7 @@ export default function CustomerCheckoutFlow({request,hints,localSubtotal,onBack
    if(payment.state==="reserved"){
     const saved=readDetails(await customerPost("pickup",{action:"save",id:reservation.id,details}));
     if(!saved)throw Error("PH_INVALID_PICKUP_DETAILS");
-    setDetails(saved);setHasDetails(true);
+    savedDetails.current=saved;setDetails(saved);setHasDetails(true);
    }
    const next=readCustomerPayment(await customerPost("payment",{action:"checkout",id:reservation.id}),reservation.id);
    setPayment(next);
@@ -99,7 +103,7 @@ export default function CustomerCheckoutFlow({request,hints,localSubtotal,onBack
     setPayment(next);
     if(!isTerminal(next)){
      const saved=readDetails(await customerPost("pickup",{action:"read",id:current.id},controller.signal));
-     if(!cancelled&&saved){setDetails(saved);setHasDetails(true);}
+     if(!cancelled&&saved){savedDetails.current=saved;setDetails(saved);setHasDetails(true);}
     }
    }catch(e){if(!cancelled)setError(message(e));}
    finally{if(!cancelled)setLoaded(true);}
