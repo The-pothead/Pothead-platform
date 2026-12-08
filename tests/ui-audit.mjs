@@ -52,7 +52,7 @@ for(const width of [320,390,768,1280]){
  try{
   await page.goto(origin+"/menu");
   const sharedNav=()=>page.getByRole("navigation",{name:width<=850?"Mobile storefront navigation":"Storefront navigation",exact:true});
-  const navLabels=["Home","Menu","Drops","Explore","My order"];const assertNav=async(active)=>{await visible(sharedNav());assert.deepEqual(await sharedNav().getByRole("link").allTextContents(),navLabels);assert.equal(await sharedNav().locator("[aria-current=page]").innerText(),active);};
+  const navLabels=["Home","Menu","Drops","Explore","My order"];const assertNav=async(active)=>{await visible(sharedNav());assert.deepEqual(await sharedNav().getByRole("link").allTextContents(),navLabels);await visible(sharedNav().getByRole("link",{name:active,exact:true}).and(sharedNav().locator("[aria-current=page]")));assert.equal(await sharedNav().locator("[aria-current=page]").count(),1);assert.equal(await sharedNav().locator("[aria-current=page]").innerText(),active);};
   await assertNav("Menu");
   await visible(page.getByRole("heading",{name:"Pick your potato."}));
   assert.equal(await page.locator(".ph-menu-card").count(),7);
@@ -118,7 +118,7 @@ for(const width of [320,390,768,1280]){
   await checkWidth("rebranded homepage");
   await page.screenshot({path:"ui-audit-results/home-"+width+".png",fullPage:true});
   await page.getByRole("link",{name:"Meet the Crew",exact:false}).first().click();
-  await visible(page.getByRole("heading",{name:"Meet the Crew.",exact:true}));
+  await page.waitForURL(url=>url.pathname==="/crew"); await visible(page.getByRole("heading",{name:"Meet the Crew.",exact:true,level:1}));
   assert.equal(await page.locator(".ph-profile-card").count(),7);
   const crewDirectory=page.getByRole("navigation",{name:"Jump to character",exact:true});await visible(crewDirectory);assert.equal(await crewDirectory.getByRole("link").count(),7);await crewDirectory.getByRole("link",{name:"Dr. Mash",exact:true}).click();await page.waitForURL(url=>url.hash==="#dr-mash");assert.equal(await page.locator("#dr-mash").getAttribute("tabindex"),"-1");
   assert.equal(await page.locator(".ph-profile-lead").count(),1);
@@ -152,15 +152,15 @@ for(const width of [320,390,768,1280]){
   const dropLink=discoveryNav.getByRole("link",{name:"Drops",exact:true});
   assert.equal(await dropLink.getAttribute("href"),"#drops");
   await dropLink.click();
-  await page.waitForURL(url=>url.hash==="#drops");
+  await page.waitForURL(url=>url.hash==="#drops");await assertNav("Drops");
   await page.waitForFunction(()=>{const el=document.getElementById("drops");if(!el)return false;const r=el.getBoundingClientRect();return r.top>=-2&&r.top<window.innerHeight/2;});
-  const orderLink=discoveryNav.getByRole("link",{name:"My order",exact:true});await orderLink.click();await page.waitForURL(url=>url.hash==="#orders");await visible(page.locator("#orders"));assert.equal(await page.locator("#orders").getAttribute("tabindex"),"-1");
+  const orderLink=discoveryNav.getByRole("link",{name:"My order",exact:true});await orderLink.click();await page.waitForURL(url=>url.hash==="#orders");await visible(page.locator("#orders"));assert.equal(await page.locator("#orders").getAttribute("tabindex"),"-1");await assertNav("My order");
   await checkWidth("discovery storefront");
   for(const img of await page.locator(".ph-brand-home .ph-comic-art img").all()){await img.scrollIntoViewIfNeeded();await img.evaluate(el=>el.decode());}
   await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:"ui-audit-results/brand-home-"+width+".png",fullPage:true});
   await page.getByRole("link",{name:"Meet the Crew",exact:false}).click();
-  await visible(page.getByRole("heading",{name:"Meet the Crew.",exact:true}));
+  await page.waitForURL(url=>url.pathname==="/crew"); await visible(page.getByRole("heading",{name:"Meet the Crew.",exact:true,level:1}));
   await assertNav("Explore");await checkWidth("crew discovery navigation");
   await page.goto(origin+"/ui-audit-local?view=character-states");
   for(const state of ["confirmed","preparing","ready","collected"]){const panel=page.locator(`[data-fixture-state="${state}"] .ph-character-moment`);await visible(panel);assert.equal(await panel.getAttribute("data-character"),state==="collected"?"sunny-sprout":"betty-baker");}
