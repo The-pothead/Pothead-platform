@@ -594,3 +594,38 @@ test("receipt transport uses separate read-only proof and omits checkout proof o
  assert.deepEqual(calls[1],{p_action:"read",p_id:id,p_digest:cap.proof.digest,p_session:null,p_checkout_digest:null});
  await assert.rejects(receiptAccess("sb_secret_fixture_0123456789",session.cookieValue,undefined,send),/PH_RECEIPT_ACCESS_REQUIRED/);
 });
+
+import {customerEdge,customerEdgeConfig} from "../lib/customer-edge-commerce.ts";
+import {createHmac as edgeFixtureHmac} from "node:crypto";
+test("dedicated customer edge denies wrong project, credentials and disabled work; signed unrelated events ignored",async()=>{
+ const now=1800000000,origin="https://yozgttytfcfornpsxcie.supabase.co",url=origin+"/functions/v1/pothead-customer-sandbox",env={SUPABASE_URL:origin,SUPABASE_SECRET_KEYS:JSON.stringify({default:"sb_secret_fixture_0123456789"}),POTHEAD_STRIPE_SECRET_KEY:"sk_test_fixture",POTHEAD_MENU_V2_CUSTOMER_WEBHOOK_SECRET:"whsec_fixture",POTHEAD_MENU_V2_CUSTOMER_WORKER_SECRET:"a".repeat(64)};
+ assert.equal(customerEdgeConfig({...env,SUPABASE_URL:"https://zwosrfdbjmdyieyorryt.supabase.co"}),null);
+ assert.equal(customerEdgeConfig({...env,POTHEAD_STRIPE_SECRET_KEY:"sk_live_fixture"}),null);
+ assert.equal(customerEdgeConfig(env).enabled,false);
+ const calls=[];
+ const send=async(u,init)=>{calls.push({u,body:init.body});if(u.endsWith("/account"))return Response.json({object:"account",id:"acct_1UjDXh6fw1yRX0kQ"});if(u.endsWith("/pothead_commerce_worker"))return Response.json({code:"P0001",message:"PH_INVALID_WORKER_REQUEST"},{status:400});return Response.json("queued");};
+ const req=(headers,body)=>new Request(url,{method:"POST",headers,body:JSON.stringify(body)});
+ const auth={Authorization:"Bearer "+"a".repeat(64)};
+ assert.equal((await customerEdge(req({}, {action:"tick"}),env,send,()=>now)).status,401);
+ assert.equal(calls.length,0);
+ const probe=await customerEdge(req(auth,{action:"probe"}),env,send,()=>now);
+ assert.equal(probe.status,200);
+ assert.deepEqual(await probe.json(),{ok:true,stripeVerified:true,databaseVerified:true,edgeEnabled:false,refundSubmissionEnabled:false});
+ calls.length=0;
+ assert.equal((await customerEdge(req(auth,{action:"tick"}),env,send,()=>now)).status,503);
+ assert.equal(calls.length,1);
+ const evt={object:"event",id:"evt_customerfixture",livemode:false,type:"checkout.session.completed",data:{object:{object:"checkout.session",livemode:false,id:"cs_test_customerfixture",client_reference_id:"55555555-5555-4555-8555-555555555555",metadata:{environment:"pothead-v2-customer-test",reservation_id:"55555555-5555-4555-8555-555555555555"}}}};
+ const signed=e=>({"stripe-signature":"t="+now+",v1="+edgeFixtureHmac("sha256","whsec_fixture").update(now+"."+JSON.stringify(e)).digest("hex")});
+ assert.equal((await customerEdge(req(signed(evt),evt),env,send,()=>now)).status,503);
+ const active={...env,POTHEAD_MENU_V2_CUSTOMER_EDGE_ENABLED:"true"};
+ calls.length=0;
+ assert.equal((await customerEdge(req({"stripe-signature":"invalid"},evt),active,send,()=>now)).status,400);
+ assert.equal(calls.length,0);
+ const legacy=structuredClone(evt);legacy.data.object.metadata.environment="pothead-test";
+ assert.equal((await customerEdge(req(signed(legacy),legacy),active,send,()=>now)).status,200);
+ assert.equal(calls.length,0);
+ assert.equal((await customerEdge(req(signed(evt),evt),active,send,()=>now)).status,200);
+ assert.equal(calls.length,1);
+ assert.deepEqual(JSON.parse(calls[0].body),{p_action:"enqueue",p_payload:{event:evt.id,reservation:evt.data.object.client_reference_id,session:evt.data.object.id}});
+ assert.equal((await customerEdge(req(signed(evt),evt),active,async()=>Response.json({error:"fixture"},{status:503}),()=>now)).status,503);
+});
