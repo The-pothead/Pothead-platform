@@ -240,3 +240,17 @@ test("V2 sandbox session adapter preserves payload and idempotency; checks exact
  await v2SandboxSession("sk_test_Fixture",attached,created+400,async(url,o)=>{assert.equal(url,"https://api.stripe.com/v1/checkout/sessions/"+facts.id);assert.equal(o.method,"GET");assert.equal(o.body,undefined);return Response.json(facts);});
  for(const bad of [{...facts,amount_total:1},{...facts,livemode:true},{...facts,url:"https://example.invalid/"},{...facts,id:"cs_test_Other"}])await assert.rejects(v2SandboxSession("sk_test_Fixture",attached,created,async()=>Response.json(bad)),/PH_STRIPE_RECONCILIATION_REQUIRED/);
 });
+
+import {retrieveV2SandboxEvidence} from "../lib/menu-v2-stripe-test.ts";
+test("V2 provider retrieval accepts only matching test session evidence and strips customer data",async()=>{
+ const {q,k,policy}=amountFixture(),amounts=checkoutAmounts(q,k,{...policy,mode:"fictional_no_tax",rateBasisPoints:0});
+ const id="55555555-5555-4555-8555-555555555555",created=1800000000;
+ const row={reservation_id:id,amounts,created_epoch:created,expires_epoch:created+2100,return_origin:"https://fixture.vercel.app",phase:"creating",session_id:null};
+ const facts={object:"checkout.session",id:"cs_test_Fixture",livemode:false,mode:"payment",status:"complete",payment_status:"paid",currency:"usd",amount_subtotal:amounts.subtotalCents,amount_total:amounts.totalCents,client_reference_id:id,metadata:{reservation_id:id,environment:"pothead-v2-test",unrelated:"ignored"},expires_at:row.expires_epoch,payment_intent:"pi_Fixture",total_details:{amount_tax:0,amount_discount:0,amount_shipping:0},customer_details:{email:"fixture@example.invalid"}};
+ const evidence=await retrieveV2SandboxEvidence("sk_test_Fixture",row,facts.id,async(url,o)=>{assert.equal(url,"https://api.stripe.com/v1/checkout/sessions/"+facts.id);assert.equal(o.method,"GET");return Response.json(facts);});
+ assert.equal(evidence.payment_intent,"pi_Fixture");assert.equal(Object.hasOwn(evidence,"customer_details"),false);assert.equal(Object.hasOwn(evidence.metadata,"unrelated"),false);
+ for(const bad of [{...facts,amount_total:1},{...facts,livemode:true},{...facts,status:"expired",payment_status:"unpaid"},{...facts,id:"cs_test_other"}])await assert.rejects(retrieveV2SandboxEvidence("sk_test_Fixture",row,facts.id,async()=>Response.json(bad)),/PH_STRIPE_RECONCILIATION_REQUIRED/);
+ const expired=await retrieveV2SandboxEvidence("sk_test_Fixture",row,facts.id,async()=>Response.json({...facts,status:"expired",payment_status:"unpaid",payment_intent:null}));
+ assert.equal(expired.status,"expired");
+ await assert.rejects(retrieveV2SandboxEvidence("sk_test_Fixture",{...row,phase:"attached",session_id:"cs_test_Other"},facts.id,async()=>{throw Error("unexpected call");}),/PH_STRIPE_RECONCILIATION_REQUIRED/);
+});
