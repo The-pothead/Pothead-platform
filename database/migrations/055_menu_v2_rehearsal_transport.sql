@@ -24,7 +24,7 @@ begin
   select max(revision) into rev from pothead_private.menu_v2_drop_snapshots where drop_id=p_drop;
   select budget into plan from pothead_private.menu_v2_stock_plans where drop_id=p_drop and revision=rev;
   if not found then raise exception 'PH_STOCK_PLAN_REQUIRED';end if;
-  return jsonb_build_object('revision',rev,'slots',(select coalesce(jsonb_agg(jsonb_build_object('id',s.id,'startsAt',s.starts_at,'endsAt',s.ends_at,'remaining',greatest(0,(plan->>('slot:'||s.id::text))::bigint-coalesce((select sum((h.demand->>('slot:'||s.id::text))::bigint) from pothead_private.menu_v2_stock_holds h where h.drop_id=p_drop and h.revision=rev and h.state='held'),0))) order by s.starts_at),'[]'::jsonb) from pothead_private.pickup_slots s where s.drop_id=p_drop and plan ? ('slot:'||s.id::text)));
+  return jsonb_build_object('revision',rev,'slots',(select coalesce(jsonb_agg(jsonb_build_object('id',s.id,'startsAt',s.starts_at,'endsAt',s.ends_at,'remaining',greatest(0,(plan->>('slot:'||s.id::text))::bigint-coalesce((select sum((sh.demand->>('slot:'||s.id::text))::bigint) from pothead_private.menu_v2_stock_holds sh where sh.drop_id=p_drop and sh.revision=rev and sh.state='held'),0))) order by s.starts_at),'[]'::jsonb) from pothead_private.pickup_slots s where s.drop_id=p_drop and plan ? ('slot:'||s.id::text)));
  end if;
  if p_id is null then raise exception 'PH_INVALID_V2_REHEARSAL';end if;
  if p_action='reserve' then
