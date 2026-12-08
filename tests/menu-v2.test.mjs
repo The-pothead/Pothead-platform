@@ -81,3 +81,16 @@ test("snapshot dessert must be verified and matching; absent default ingredient 
  assert.throws(()=>quotePotato({...newPotato("classic",menu.catalog,menu.availability),comboDrink:"lemonade"},menu.availability,menu.catalog),/Combo requires/);
  raw.selection.omissions={};assert.throws(()=>snapshotMenu(raw,savedDrop),/Missing required topping/);
 });
+
+import {parseMenuV2QuoteRequest,authoritativePreviewQuote} from "../lib/menu-v2-quote-request.ts";
+test("owner server preview quote ignores client price claims by rejecting unexpected fields and checks saved revision",()=>{
+ const menu=snapshotMenu(savedMenu(),savedDrop),draft=newPotato("classic",menu.catalog,menu.availability);
+ const request={dropId:savedDrop.id,version:menu.catalog.version,potatoes:[draft],extras:emptyExtras()};
+ const parsed=parseMenuV2QuoteRequest(request);
+ assert.equal(authoritativePreviewQuote(parsed,menu).subtotalCents,1099);
+ assert.throws(()=>authoritativePreviewQuote({...parsed,version:savedDrop.id+":1"},menu),/PH_STALE_MENU_V2/);
+ for(const malformed of [{...request,subtotalCents:1},{...request,potatoes:[{...draft,priceCents:1}]},{...request,potatoes:[{...draft,slots:[{...draft.slots[0],eighths:1}]}]},{...request,potatoes:[{...draft,notes:"x".repeat(501)}]},{...request,extras:{sides:{},drinks:{bottled_water:1.5}}},{...request,extras:{sides:{},drinks:JSON.parse('{"__proto__":1}')}},{...request,version:"2.0"},{...request,potatoes:Array(5).fill(draft)}]){
+  assert.throws(()=>parseMenuV2QuoteRequest(malformed),/PH_INVALID_MENU_V2_QUOTE/);
+ }
+ assert.throws(()=>authoritativePreviewQuote(parseMenuV2QuoteRequest({...request,extras:{sides:{},drinks:{bottled_water:2}}}),menu),/water limit/);
+});
