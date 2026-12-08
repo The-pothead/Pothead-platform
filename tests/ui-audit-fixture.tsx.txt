@@ -2,8 +2,11 @@
 import PaidGuest from "../guest/checkout/paid-guest";
 import DemoOperations from "../owner/demo-operations";
 import {BrandWordmark,MascotPortrait} from "../brand-art";
+import MenuBuilder from "../menu/menu-builder";
+import {BASE_CATALOG,DEMO_AVAILABILITY} from "../../lib/menu-v2";
 export default async function Page({searchParams}:{searchParams:Promise<{view?:string}>}){
  const {view}=await searchParams;
+ if(view==="menu-v2")return <div className="storefront-shell"><main className="wrap"><MenuBuilder snapshot={{label:"Fictional saved menu",catalog:{...BASE_CATALOG,version:"11111111-1111-4111-8111-111111111111:1"},availability:DEMO_AVAILABILITY}}/></main></div>;
  if(view==="owner")return <main className="owner-app"><DemoOperations/></main>;
  return <div className="storefront-shell"><main className="wrap"><header className="site-header"><a href="/ui-audit-local" className="brand"><BrandWordmark compact/></a><nav className="site-nav" aria-label="Main navigation"><a href="/ui-audit-local">Order</a><a href="/ui-audit-local?view=order">My order</a></nav></header><section className="ph-compact-intro"><div className="ph-section-lockup"><h1>{view==="order"?"My order.":"Order pickup."}</h1><MascotPortrait lead={view!=="order"}/></div><p className="ph-test-note">Fictional local browser audit.</p></section><PaidGuest key={view==="order"?"order":"checkout"} orderView={view==="order"}/></main></div>;
 }
