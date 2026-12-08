@@ -29,7 +29,7 @@ export async function POST(req:Request){
   const result=await rehearsalWorker(c.key,input.action,input.drop,"id" in input?input.id:null,envelope);
   return reply({ok:true,previewOnly:true,result});
  }catch(e){
-  const code=e instanceof Error?e.message:"";const known=["PH_PREVIEW_DISABLED","PH_V2_REHEARSAL_DISABLED","PH_INVALID_V2_REHEARSAL","PH_DRAFT_ONLY","PH_MENU_V2_CONFLICT","PH_STOCK_PLAN_REQUIRED","PH_STOCK_SHORTAGE","PH_STOCK_HOLDS_ACTIVE","PH_IDEMPOTENCY_CONFLICT","PH_INVALID_STOCK_DEMAND","PH_INVALID_DROP"];
+  const code=e instanceof Error?e.message:"";const known=["PH_PREVIEW_DISABLED","PH_V2_REHEARSAL_DISABLED","PH_INVALID_V2_REHEARSAL","PH_DRAFT_ONLY","PH_MENU_V2_CONFLICT","PH_STOCK_PLAN_REQUIRED","PH_STOCK_SHORTAGE","PH_STOCK_HOLDS_ACTIVE","PH_IDEMPOTENCY_CONFLICT","PH_INVALID_STOCK_DEMAND","PH_INVALID_DROP","PH_PAYMENT_REVIEW"];
   return reply({ok:false,code:known.includes(code)?code:"PH_V2_REHEARSAL_UNCERTAIN"},known.includes(code)?409:503);
  }
 }
