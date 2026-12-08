@@ -341,3 +341,63 @@ test("customer checkout accepts only request ID, slot ID and validated bag, neve
  assert.throws(()=>parseCheckoutCommand({...command,quote:{...command.quote,subtotalCents:1}}),/PH_INVALID_MENU_V2_QUOTE/);
  assert.throws(()=>parseCheckoutCommand({...command,quote:{...command.quote,potatoes:[]}}),/PH_INVALID_MENU_V2_QUOTE/);
 });
+
+import {CUSTOMER_TEST_ORIGIN,customerTestSessionParameters,openCustomerTestCheckout,retrieveCustomerTestEvidence} from "../lib/customer-stripe-test.ts";
+import {customerPaymentConfig,parseCustomerPaymentAction,runCustomerPayment,settleCustomerPayment} from "../lib/customer-payment-orchestration.ts";
+function customerTestFixture(){
+ const {q,k}=amountFixture(),id="55555555-5555-4555-8555-555555555555",created=1800000000;
+ const amounts=checkoutAmounts(q,k,{id:"customer_fictional_sandbox",revision:1,mode:"fictional_no_tax",rateBasisPoints:0,rounding:"order_half_up",taxable:Object.fromEntries(paymentCharges(q,k).map(c=>[c.kind+":"+c.key,false]))});
+ const row={reservation_id:id,amounts,created_epoch:created,expires_epoch:created+2100,return_origin:CUSTOMER_TEST_ORIGIN,phase:"creating",session_id:null};
+ const facts={object:"checkout.session",id:"cs_test_CustomerFixture",livemode:false,mode:"payment",status:"open",payment_status:"unpaid",currency:"usd",amount_subtotal:amounts.subtotalCents,amount_total:amounts.totalCents,client_reference_id:id,metadata:{reservation_id:id,environment:"pothead-v2-customer-test"},expires_at:row.expires_epoch,payment_intent:null,total_details:{amount_tax:0,amount_discount:0,amount_shipping:0},url:"https://checkout.stripe.com/c/pay/cs_test_CustomerFixture"};
+ return {q,k,id,created,row,facts};
+}
+test("customer Stripe test adapter uses isolated identity, exact origin and stable idempotency",async()=>{
+ const {row,facts,created,id}=customerTestFixture();
+ const p=customerTestSessionParameters(row);
+ assert.equal(p.get("metadata[environment]"),"pothead-v2-customer-test");
+ assert.equal(p.get("success_url"),CUSTOMER_TEST_ORIGIN+"/checkout?testCheckout=returned");
+ assert.throws(()=>customerTestSessionParameters({...row,return_origin:"https://the-pothead.vercel.app"}),/PH_INVALID_V2_PAYMENT_QUOTE/);
+ const calls=[];const send=async(url,init)=>{calls.push({url,init});return Response.json(facts);};
+ assert.equal((await openCustomerTestCheckout("sk_test_fixture",row,created,send)).sessionId,facts.id);
+ assert.equal(calls[0].init.headers["Idempotency-Key"],"pothead-v2-customer-test-checkout:"+id);
+ assert.equal(calls[0].init.method,"POST");
+ await openCustomerTestCheckout("sk_test_fixture",{...row,phase:"attached",session_id:facts.id},created,send);
+ assert.equal(calls[1].init.method,"GET");
+ await assert.rejects(openCustomerTestCheckout("sk_live_fixture",row,created,send),/PH_STRIPE_TEST_ONLY/);
+ await assert.rejects(openCustomerTestCheckout("sk_test_fixture",row,created,async()=>Response.json({...facts,metadata:{...facts.metadata,environment:"pothead-v2-test"}})),/PH_STRIPE_RECONCILIATION_REQUIRED/);
+ const paid={...facts,status:"complete",payment_status:"paid",payment_intent:"pi_CustomerFixture",customer_details:{email:"fixture@example.invalid"}};
+ const evidence=await retrieveCustomerTestEvidence("sk_test_fixture",row,facts.id,async()=>Response.json(paid));
+ assert.equal(evidence.payment_intent,paid.payment_intent);
+ assert.equal("customer_details" in evidence,false);
+ await assert.rejects(retrieveCustomerTestEvidence("sk_test_fixture",row,facts.id,async()=>Response.json({...paid,amount_total:1})),/PH_STRIPE_RECONCILIATION_REQUIRED/);
+});
+test("customer payment stages and begins before provider creation, reconciles without browser proof",async()=>{
+ const {q,k,id,row,facts}=customerTestFixture();let state="reserved",stored=null;const calls=[];
+ const worker=async(action,payload)=>{calls.push(action);if(action==="read")return {id,state,stored,quote:q,kitchen:k};if(action==="stage"){assert.deepEqual(payload.amounts,row.amounts);state="unstarted";stored={...row,phase:"unstarted"};}if(action==="begin"&&state==="unstarted"){state="creating";stored={...row};}return stored;};
+ const settlement=async(action,payload)=>{calls.push("settlement:"+action);if(action==="read")return {id,state,stored};if(action==="attach"){assert.equal(payload.session,facts.id);state="attached";stored={...row,phase:"attached",session_id:facts.id};return stored;}if(action==="reconcile"){assert.equal(payload.id,facts.id);state="paid";return {id,decision:"confirm_once"};}};
+ const provider={open:async()=>{calls.push("provider");return {sessionId:facts.id,url:facts.url};},retrieve:async()=>{calls.push("retrieve");return {...facts,status:"complete",payment_status:"paid",payment_intent:"pi_CustomerFixture"};}};
+ const input=parseCustomerPaymentAction({action:"checkout",id});
+ await assert.rejects(runCustomerPayment(input,false,worker,settlement,provider),/PH_V2_CUSTOMER_PAYMENT_DISABLED/);
+ assert.deepEqual(calls.splice(0),["read"]);
+ assert.equal((await runCustomerPayment(input,true,worker,settlement,provider)).url,facts.url);
+ assert.deepEqual(calls.splice(0),["read","stage","read","begin","provider","settlement:attach","read"]);
+ assert.equal((await runCustomerPayment(input,true,worker,settlement,provider)).url,facts.url);
+ assert.deepEqual(calls.splice(0),["read","begin","provider","read"]);
+ assert.equal((await settleCustomerPayment(id,settlement,provider)).state,"paid");
+ assert.deepEqual(calls.splice(0),["settlement:read","retrieve","settlement:reconcile","settlement:read"]);
+ assert.equal((await settleCustomerPayment(id,settlement,provider)).state,"paid");
+ assert.deepEqual(calls.splice(0),["settlement:read"]);
+ assert.throws(()=>parseCustomerPaymentAction({action:"checkout",id,amount:1}),/PH_INVALID_CUSTOMER_PAYMENT/);
+ assert.throws(()=>parseCustomerPaymentAction({action:"reconcile",id,session:facts.id}),/PH_INVALID_CUSTOMER_PAYMENT/);
+ assert.equal(customerPaymentConfig({VERCEL_ENV:"production"}),null);
+});
+test("uncertain customer checkout never releases capacity or starts a replacement",async()=>{
+ const {id,q,k,row}=customerTestFixture();const calls=[];
+ const worker=async(action)=>{calls.push(action);return action==="read"?{id,state:"creating",stored:row,quote:q,kitchen:k}:row;};
+ const settlement=async(action)=>{calls.push(action);return {id,state:"creating",stored:row};};
+ const provider={open:async()=>{throw Error("provider timeout");},retrieve:async()=>{throw Error("unexpected retrieval");}};
+ await assert.rejects(runCustomerPayment({action:"checkout",id},true,worker,settlement,provider),/provider timeout/);
+ assert.deepEqual(calls.splice(0),["read","begin"]);
+ await assert.rejects(settleCustomerPayment(id,settlement,provider),/PH_STRIPE_RECONCILIATION_REQUIRED/);
+ assert.deepEqual(calls,["read"]);
+});
