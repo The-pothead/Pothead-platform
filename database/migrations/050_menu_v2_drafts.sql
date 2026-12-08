@@ -78,7 +78,7 @@ begin
  if k='recipe' then
   if p-(array['label','priceCents','enabled','allergens','description','slots'])<>'{}'::jsonb or not pothead_private.menu_v2_text(p->'description',0,2000) or jsonb_typeof(p->'slots') is distinct from 'object' or not pothead_private.menu_v2_int(p->'slots'->'butter',1,320) then raise exception 'PH_INVALID_MENU_V2';end if;
   for x in select * from jsonb_each(p->'slots') loop
-   if not pothead_private.menu_v2_int(x.value,1,320) or not exists(select 1 from pothead_private.menu_v2_revisions r where r.kind='topping' and r.key=x.key) then raise exception 'PH_INVALID_MENU_V2';end if;
+   if x.key='garlic_butter' or not pothead_private.menu_v2_int(x.value,1,320) or not exists(select 1 from pothead_private.menu_v2_revisions r where r.kind='topping' and r.key=x.key) then raise exception 'PH_INVALID_MENU_V2';end if;
   end loop;
  elsif k='topping' then
   if p-(array['label','category','addEighths','priceCents','enabled','allergens','supplier','inventorySku'])<>'{}'::jsonb or coalesce(p->>'category','') not in ('Protein','Cheese/dairy','Specialty','Produce','Sauce') or not pothead_private.menu_v2_int(p->'addEighths',1,320) or not pothead_private.menu_v2_text(p->'supplier',0,200) or not pothead_private.menu_v2_text(p->'inventorySku',0,80) then raise exception 'PH_INVALID_MENU_V2';end if;
@@ -110,17 +110,21 @@ create function pothead_private.menu_v2_save(p_id uuid,p_kind text,p_key text,p_
 declare prior pothead_private.menu_v2_revisions%rowtype; current_revision integer; saved pothead_private.menu_v2_revisions%rowtype;
 begin
  perform pothead_private.preview_require_owner();
- if p_id is null or p_key is null or p_key !~ '^[a-z0-9_][a-z0-9_-]{0,79}$' or p_expected is null or p_expected<0 then raise exception 'PH_INVALID_MENU_V2';end if;
+ if p_id is null or p_kind is null or p_kind not in ('recipe','topping','side','drink','policy','drop') or p_payload is null or p_key is null or p_key !~ '^[a-z0-9_][a-z0-9_-]{0,79}$' or p_expected is null or p_expected<0 then raise exception 'PH_INVALID_MENU_V2';end if;
  -- Serialize draft writes, including a repeated request ID across different keys.
  perform pg_advisory_xact_lock(504902);
  select * into prior from pothead_private.menu_v2_revisions where request_id=p_id;
  if found then
-  if prior.kind<>p_kind or prior.key<>p_key or prior.revision<>p_expected+1 or prior.payload<>p_payload then raise exception 'PH_IDEMPOTENCY_CONFLICT';end if;
+  if prior.kind<>p_kind or prior.key<>p_key or prior.revision<>p_expected+1 or prior.payload is distinct from p_payload then raise exception 'PH_IDEMPOTENCY_CONFLICT';end if;
   return to_jsonb(prior)-'saved_by'-'request_id';
  end if;
  select coalesce(max(revision),0) into current_revision from pothead_private.menu_v2_revisions where kind=p_kind and key=p_key;
  if current_revision<>p_expected then raise exception 'PH_MENU_V2_CONFLICT';end if;
  if current_revision=0 and p_kind not in ('recipe','drop') then raise exception 'PH_INVALID_MENU_V2';end if;
+ if p_kind='drop' then
+  perform 1 from pothead_private.drops where id::text=p_key and status='draft' for update;
+  if not found then raise exception 'PH_DRAFT_ONLY';end if;
+ end if;
  perform pothead_private.menu_v2_validate(p_kind,p_key,p_payload);
  insert into pothead_private.menu_v2_revisions(kind,key,revision,payload,request_id,saved_by) values(p_kind,p_key,current_revision+1,p_payload,p_id,auth.uid()) returning * into saved;
  return to_jsonb(saved)-'saved_by'-'request_id';
