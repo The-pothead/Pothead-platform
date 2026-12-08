@@ -706,3 +706,6 @@ test("PH-053D4 campaign editor generates safe keys and validates specific fields
  assert.equal(brandEditorError("promotion",{...p,body:""},null,null,0),"Enter a campaign message.");
  for(const status of ["draft","published","archived"])assert.doesNotThrow(()=>parseBrandCommand({action:"save",request,kind:"promotion",key:campaignKey(p.title,request),expected:0,status,payload:p,starts:null,ends:null,drop:null,order:0}));
 });
+
+import {readExperimentArchive} from "../lib/experiment-archive.ts";
+test("PH-053E2 historical archive rejects private metadata and duplicate experiments",()=>{const e={number:1,label:"Historical fixture",description:"Past recipe",releaseLabel:"Past drop",pickupEnd:"2026-01-01T20:00:00Z"};assert.deepEqual(readExperimentArchive({previewOnly:true,experiments:[e]}),[e]);for(const experiments of [[e,e],[{...e,orderId:"private"}],[{...e,pickupEnd:"invalid"}],[{...e,number:0}]])assert.throws(()=>readExperimentArchive({previewOnly:true,experiments}));});
