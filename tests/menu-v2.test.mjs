@@ -47,3 +47,37 @@ test("combo water and unavailable dessert rejected; bag aggregates sides and dri
  assert.equal(q.subtotalCents,1299+599+349+199);assert.equal(q.demand.mac_and_cheese,112);assert.equal(q.beverages.dr_pepper,2);assert.equal(q.beverages.bottled_water,1);assert.equal(q.dessertServings,1);
  assert.throws(()=>quoteBag([],emptyExtras(),a),/Add a potato/);
 });
+
+import {snapshotMenu} from "../lib/menu-v2-snapshot.ts";
+const savedDrop={id:"00000000-0000-4000-8000-000000000050",label:"Fixture saved drop",capacity:25};
+function savedMenu(){
+ const record=(payload,revision=1)=>({revision,payload:{enabled:true,...payload}});
+ return {drop_id:savedDrop.id,revision:2,catalog:{
+ "recipe:classic":record({label:"The Classic",priceCents:1099,slots:{butter:8,bacon:16,cheddar:20}},2),
+ "topping:butter":record({label:"Regular butter",category:"Cheese/dairy",priceCents:50,addEighths:4}),
+ "topping:garlic_butter":record({label:"Garlic butter",category:"Cheese/dairy",priceCents:50,addEighths:4}),
+ "topping:bacon":record({label:"Bacon",category:"Protein",priceCents:150,addEighths:8}),
+ "topping:cheddar":record({label:"Cheddar cheese",category:"Cheese/dairy",priceCents:125,addEighths:8,supplier:"PRIVATE",inventorySku:"PRIVATE"}),
+ "drink:lemonade":record({label:"Lemonade",size:"24 fl oz",priceCents:299,combo:true}),
+ "drink:bottled_water":record({label:"Bottled water",size:"16.9 fl oz",priceCents:0,combo:false}),
+ "policy:default":record({comboCents:649,containerCents:75,paidLimit:2,waterLimit:1,sideLimit:null,drinkLimit:2})
+ },selection:{recipes:{classic:1},toppings:["garlic_butter","cheddar"],sides:[],drinks:["lemonade","bottled_water"],omissions:{classic:["bacon"]},dessertRevision:1},dessert:{revision:1,payload:{dessertName:"Brownie",servingSize:"1 slice",servings:2,allergensVerified:true}}};
+}
+test("saved drop uses frozen prices, explicit omissions, garlic butter fallback and snapshot policy",()=>{
+ const menu=snapshotMenu(savedMenu(),savedDrop),c=menu.catalog,a=menu.availability;
+ assert.equal(c.version,savedDrop.id+":2");assert.equal(c.recipes.length,1);assert.equal(c.recipes[0].priceCents,1099);
+ assert.equal(JSON.stringify(menu).includes("PRIVATE"),false);
+ const d=newPotato("classic",c,a);
+ assert.equal(d.slots.find(s=>s.slot==="butter").ingredient,"garlic_butter");assert.equal(d.slots.some(s=>s.slot==="bacon"),false);
+ const q=quotePotato({...d,comboDrink:"lemonade",slots:d.slots.map(s=>s.slot==="cheddar"?{...s,portion:"extra",side:true}:s)},a,c);
+ assert.equal(q.subtotalCents,1099+125+75+649);assert.equal(q.version,c.version);
+ assert.throws(()=>quoteBag([d,d],emptyExtras(),a,c),/item limit/);
+ assert.throws(()=>quoteBag([d],{sides:{},drinks:{bottled_water:2}},a,c),/water limit/);
+ assert.throws(()=>quoteBag([{...d,comboDrink:"lemonade"}],{sides:{},drinks:{lemonade:2}},a,c),/Drink limit/);
+});
+test("snapshot dessert must be verified and matching; absent default ingredient must be approved",()=>{
+ const raw=savedMenu();raw.dessert.payload.allergensVerified=false;
+ const menu=snapshotMenu(raw,savedDrop);assert.equal(menu.availability.dessert,null);
+ assert.throws(()=>quotePotato({...newPotato("classic",menu.catalog,menu.availability),comboDrink:"lemonade"},menu.availability,menu.catalog),/Combo requires/);
+ raw.selection.omissions={};assert.throws(()=>snapshotMenu(raw,savedDrop),/Missing required topping/);
+});
