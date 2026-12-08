@@ -561,7 +561,7 @@ test("customer refund provider uses immutable full amount and distinct stable id
 test("customer refund worker verifies sandbox, rechecks lease and leaves ambiguous result retryable",async()=>{
  const {j,facts}=customerRefundFixture(),calls=[];
  const store={claim:async allow=>{calls.push("claim");assert.equal(allow,true);return j;},authorize:async()=>{calls.push("authorize");return true;},finish:async(_,f)=>{calls.push("finish");assert.deepEqual(f,facts);return {state:"succeeded"};},fail:async()=>{calls.push("fail");}};
- const send=async(url,init)=>{if(url.endsWith("/account")){calls.push("account");return Response.json({object:"account",id:"acct_1UjDXh6fw1yRX0kQ"});}calls.push("provider");return Response.json(facts);};
+ const send=async(url)=>{if(url.endsWith("/account")){calls.push("account");return Response.json({object:"account",id:"acct_1UjDXh6fw1yRX0kQ"});}calls.push("provider");return Response.json(facts);};
  assert.deepEqual(await runCustomerRefundBatch("sk_test_fixture",true,store,send,()=>j.firstSubmitEpoch),{processed:1,result:{state:"succeeded"}});
  assert.deepEqual(calls.splice(0),["account","claim","authorize","provider","finish"]);
  await runCustomerRefundBatch("sk_test_fixture",true,{...store,authorize:async()=>false},send,()=>j.firstSubmitEpoch);
