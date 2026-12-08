@@ -1,6 +1,7 @@
 // Server-side customer-test payment orchestration. No public route or webhook handler.
 import {paymentCharges,checkoutAmounts} from "./menu-v2-checkout-amounts.ts";
 import {CUSTOMER_TEST_ORIGIN,openCustomerTestCheckout,retrieveCustomerTestEvidence,type StoredCustomerTestQuote} from "./customer-stripe-test.ts";
+import {verifySandboxAccount} from "./commerce-transport.ts";
 import {isTestCheckoutUrl} from "./payment-contract.ts";
 import type {SessionFacts} from "./payment-contract";
 type Stored=Omit<StoredCustomerTestQuote,"phase">&{phase:"unstarted"|"creating"|"attached"};
@@ -45,7 +46,8 @@ export function customerSettlementWorker(key:string,id:string,send:typeof fetch=
  return (action,payload)=>rpc(key,"pothead_menu_v2_customer_settlement_worker",{p_action:action,p_id:id,p_payload:payload},send);
 }
 export function customerTestProvider(secret:string):CustomerProvider{
- return {open:row=>openCustomerTestCheckout(secret,row,Math.floor(Date.now()/1000)),retrieve:(row,id)=>retrieveCustomerTestEvidence(secret,row,id)};
+ async function verify(){if(!await verifySandboxAccount({secret}))throw Error("PH_SANDBOX_ACCOUNT_UNVERIFIED");}
+ return {open:async row=>{await verify();return openCustomerTestCheckout(secret,row,Math.floor(Date.now()/1000));},retrieve:async(row,id)=>{await verify();return retrieveCustomerTestEvidence(secret,row,id);}};
 }
 function checkedRead(v:unknown,id:string):SettlementRead{
  const r=v as SettlementRead;
