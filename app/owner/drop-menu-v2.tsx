@@ -1,5 +1,6 @@
 "use client";
 import {useRef,useState} from "react";
+import DropStockV2 from "./drop-stock-v2";
 type Catalog=Record<string,{revision:number;payload:Record<string,unknown>}>;
 type Selection={recipes:Record<string,number|null>;toppings:string[];sides:string[];drinks:string[];omissions:Record<string,string[]>;dessertRevision:number|null};
 type Snapshot={revision:number;selection:Selection;catalog:Catalog;dessert:{revision:number;payload:Record<string,unknown>}|null;saved_at:string};
@@ -29,5 +30,6 @@ export default function DropMenuV2({drops}:{drops:{id:string;label:string}[]}){
  {(["toppings","sides","drinks"] as const).map(group=><details key={group} className="ph-v2-drop-group"><summary>{group[0].toUpperCase()+group.slice(1)} · {selection[group].length} enabled</summary><div className="ph-v2-drop-options">{available(currentCatalog,group==="toppings"?"topping":group==="sides"?"side":"drink").map(r=><label className="ph-v2-check" key={r.key}><input type="checkbox" disabled={locked} checked={selection[group].includes(r.key)} onChange={e=>toggle(group,r.key,e.target.checked)}/>{r.label}</label>)}</div></details>)}
  {data.saved&&<p><a href={"/menu?drop="+encodeURIComponent(data.drop.id)} target="_blank" rel="noopener noreferrer">Preview saved customer menu ↗</a></p>}<h4>Weekly dessert</h4><p>{currentDessert?String(currentDessert.payload.dessertName||"Unnamed dessert")+" · "+String(currentDessert.payload.servings)+" servings · "+(currentDessert.payload.allergensVerified===true?"Allergen review marked complete":"Allergen review pending"):"Not configured"}</p>
  <button className="cta" disabled={busy||!reviewCurrent||data.drop.status!=="draft"||(!dirty&&!pending&&!!data.saved)} onClick={save}>{pending?"Retry exact snapshot save":"Save menu snapshot"}</button>{pending&&<button disabled={busy} onClick={()=>{if(window.confirm("Reload the saved snapshot before editing again?")){setPending(null);void work(async()=>{const d:Data=await send({action:"menu_v2_drop",drop});setData(d);setSelection(d.saved?structuredClone(d.saved.selection):fresh(d));setReviewCurrent(!d.saved||sameVersions(d.saved.catalog,d.catalog)&&d.saved.selection.dessertRevision===(d.dessert?.revision??null));setDirty(false);});}}}>Reconcile save</button>}</>}
+ {data?.saved&&data.drop.status==="draft"&&!dirty&&!pending&&!busy&&<DropStockV2 key={data.drop.id+":"+data.saved.revision} drop={data.drop.id} revision={data.saved.revision}/>}
  </section>;
 }
