@@ -44,9 +44,9 @@ export type Portion="none"|"light"|"regular"|"extra";
 export type Slot={slot:string;ingredient:string;portion:Portion;side:boolean};
 export type AddOn={ingredient:string;side:boolean};
 export type PotatoDraft={recipeKey:string;slots:Slot[];addons:AddOn[];comboDrink:string|null;notes:string};
-export type Availability={menuKeys:readonly string[];ingredientKeys:readonly string[];drinkKeys:readonly string[];dessert:{key:string;label:string;servings:number}|null};
+export type Availability={menuKeys:readonly string[];ingredientKeys:readonly string[];drinkKeys:readonly string[];sideKeys:readonly string[];dessert:{key:string;label:string;servings:number}|null};
 // A fictional, non-transactional UI fixture. Real drops must use a server-authoritative snapshot.
-export const DEMO_AVAILABILITY:Availability={menuKeys:RECIPES.map(r=>r.key),ingredientKeys:TOPPINGS.map(t=>t.key),drinkKeys:DRINKS.map(d=>d.key),dessert:{key:"fixture-dessert",label:"Weekly dessert (test selection)",servings:4}};
+export const DEMO_AVAILABILITY:Availability={menuKeys:RECIPES.map(r=>r.key),ingredientKeys:TOPPINGS.map(t=>t.key),drinkKeys:DRINKS.map(d=>d.key),sideKeys:SIDES.map(d=>d.key),dessert:{key:"fixture-dessert",label:"Weekly dessert (test selection)",servings:4}};
 export function newPotato(key:string):PotatoDraft{
  const r=recipe(key);if(!r)throw Error("Unknown potato.");
  return {recipeKey:key,slots:Object.keys(r.slots).map(slot=>({slot,ingredient:slot,portion:"regular",side:false})),addons:[],comboDrink:null,notes:""};
@@ -86,4 +86,32 @@ export function quotePotato(d:PotatoDraft,a:Availability){
  if(d.comboDrink!==null&&(!drink?.combo||!a.drinkKeys.includes(drink.key)||!a.dessert||a.dessert.servings<1))throw Error("Combo requires an eligible drink and available dessert.");
  const comboCents=drink?COMBO_CENTS:0;
  return {recipeKey:r.key,version:MENU_VERSION,baseCents:r.priceCents,toppingCents,containers,containerCents:containers*CONTAINER_CENTS,comboCents,subtotalCents:r.priceCents+toppingCents+containers*CONTAINER_CENTS+comboCents,paidAdditions:paidCount(d),ingredients:lines,combo:drink&&a.dessert?{drink:drink.key,dessert:a.dessert.key}:null,notes:d.notes};
+}
+
+export type Extras={sides:Record<string,number>;drinks:Record<string,number>};
+export const emptyExtras=():Extras=>({sides:{},drinks:{}});
+export function quoteBag(potatoes:readonly PotatoDraft[],extras:Extras,a:Availability){
+ if(!Array.isArray(potatoes)||!potatoes.length)throw Error("Add a potato before selecting extras.");
+ // The existing supervised sandbox is limited to four potatoes, not a new commercial policy.
+ if(potatoes.length>4)throw Error("Test bag limit: four potatoes.");
+ const lines=potatoes.map(p=>quotePotato(p,a));
+ const comboCount=lines.filter(p=>p.combo).length;
+ if(comboCount>(a.dessert?.servings??0))throw Error("Not enough dessert servings for these combos.");
+ let extrasCents=0;
+ const demand:Record<string,number>={},beverages:Record<string,number>={},sideServings:Record<string,number>={};
+ const addDemand=(key:string,n:number)=>{demand[key]=(demand[key]??0)+n;};
+ for(const line of lines){for(const i of line.ingredients)addDemand(i.ingredient,i.eighths);if(line.combo)beverages[line.combo.drink]=(beverages[line.combo.drink]??0)+1;}
+ for(const [key,n] of Object.entries(extras.sides)){
+  const side=SIDES.find(s=>s.key===key);
+  if(!side||!Number.isSafeInteger(n)||n<0||!a.sideKeys.includes(key)||(n>0&&side.ingredient&&!a.ingredientKeys.includes(side.ingredient)))throw Error("Invalid or unavailable side.");
+  if(!n)continue;extrasCents+=n*side.priceCents;sideServings[key]=n;if(side.ingredient)addDemand(side.ingredient,n*side.eighths);
+ }
+ for(const [key,n] of Object.entries(extras.drinks)){
+  const drink=DRINKS.find(d=>d.key===key);
+  if(!drink||!Number.isSafeInteger(n)||n<0||!a.drinkKeys.includes(key))throw Error("Invalid or unavailable drink.");
+  if(!n)continue;extrasCents+=n*drink.priceCents;beverages[key]=(beverages[key]??0)+n;
+ }
+ const subtotalCents=lines.reduce((sum,p)=>sum+p.subtotalCents,extrasCents);
+ if(!Number.isSafeInteger(subtotalCents)||Object.values(demand).some(n=>!Number.isSafeInteger(n))||Object.values(beverages).some(n=>!Number.isSafeInteger(n)))throw Error("Quantity exceeds supported range.");
+ return {lines,extrasCents,subtotalCents,demand,beverages,sideServings,dessertServings:comboCount,jumboPotatoes:lines.length,containers:lines.reduce((sum,p)=>sum+p.containers,0)};
 }
