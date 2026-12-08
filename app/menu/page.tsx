@@ -7,10 +7,19 @@ import {COOKIE} from "../../lib/owner-auth";
 import {snapshotMenu} from "../../lib/menu-v2-snapshot";
 import type {SnapshotMenu} from "../../lib/menu-v2-snapshot";
 import type {Metadata} from "next";
+import {customerCheckoutConfig,customerCheckoutWorker,checkedCustomerMenu,customerMenuProjection} from "../../lib/customer-checkout-transport";
+import {CustomerNav} from "../checkout/customer-nav";
 export const metadata:Metadata={title:"Menu builder | The Pothead",robots:{index:false,follow:false}};
 export const dynamic="force-dynamic";
-export default async function Page({searchParams}:{searchParams:Promise<{drop?:string}>}){
- const {drop}=await searchParams;
+export default async function Page({searchParams}:{searchParams:Promise<{drop?:string;customer?:string}>}){
+ const {drop,customer}=await searchParams;
+ if(customer==="1"){
+  const cfg=customerCheckoutConfig();
+  if(!cfg?.enabled||typeof drop!=="string"||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(drop)||(await headers()).get("host")!==new URL(cfg.origin).host)notFound();
+  let menu;
+  try{menu=customerMenuProjection(checkedCustomerMenu(await customerCheckoutWorker(cfg.key)("menu",null,{dropId:drop}),drop));}catch{notFound();}
+  return <div className="storefront-shell"><main className="wrap"><CustomerNav dropId={drop}/><MenuBuilder key={menu.menu.catalog.version} snapshot={menu.menu} customer={menu}/><footer className="ph-footer">THE POTHEAD · Get Baked. Get Loaded.</footer></main></div>;
+ }
  let snapshot:SnapshotMenu|undefined;
  if(drop!==undefined){
   if(typeof drop!=="string"||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(drop))notFound();
