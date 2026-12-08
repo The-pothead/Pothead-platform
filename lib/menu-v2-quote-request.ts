@@ -20,7 +20,7 @@ export function parseMenuV2QuoteRequest(v:unknown):MenuV2QuoteRequest{
   const d=exact(v,["recipeKey","slots","addons","comboDrink","notes"]);
   const slots=array(d.slots,1,27).map((v):Slot=>{const s=exact(v,["slot","ingredient","portion","side"]);if(!portions.includes(s.portion as Portion))bad();return {slot:key(s.slot),ingredient:key(s.ingredient),portion:s.portion as Portion,side:bool(s.side)};});
   const addons=array(d.addons,0,27).map((v):AddOn=>{const a=exact(v,["ingredient","side"]);return {ingredient:key(a.ingredient),side:bool(a.side)};});
-  if(typeof d.notes!=="string"||d.notes.length>500||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(d.notes))throw Error("PH_INVALID_MENU_V2_QUOTE");
+  if(typeof d.notes!=="string"||d.notes.length>500||Array.from(d.notes).some(ch=>{const n=ch.charCodeAt(0);return n<32&&n!==9&&n!==10&&n!==13;}))throw Error("PH_INVALID_MENU_V2_QUOTE");
   return {recipeKey:key(d.recipeKey),slots,addons,comboDrink:d.comboDrink===null?null:key(d.comboDrink),notes:d.notes};
  });
  const e=exact(p.extras,["sides","drinks"]);
