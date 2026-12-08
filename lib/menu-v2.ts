@@ -1,5 +1,5 @@
 // Owner-approved menu baseline: The Pothead Master Menu Configuration Specification V2, pp. 1–5.
-// Prepared topping weights use eighths of an ounce (integer) to represent light chives exactly.
+// Catalog topping weights use eighths of an ounce; light portions can be half an eighth.
 // This is a versioned development baseline, not a live drop or inventory record.
 export const MENU_VERSION="2.0";
 export const CATEGORY_ORDER=["Protein","Cheese/dairy","Specialty","Produce","Sauce"] as const;
@@ -122,6 +122,6 @@ export function quoteBag(potatoes:readonly PotatoDraft[],extras:Extras,a:Availab
  if(c.drinkLimit!==null&&Object.values(beverages).reduce((sum,n)=>sum+n,0)>c.drinkLimit)throw Error("Drink limit exceeded.");
  if(c.waterLimit!==null&&(beverages.bottled_water??0)>c.waterLimit)throw Error("Free water limit exceeded.");
  const subtotalCents=lines.reduce((sum,p)=>sum+p.subtotalCents,extrasCents);
- if(!Number.isSafeInteger(subtotalCents)||Object.values(demand).some(n=>!Number.isSafeInteger(n))||Object.values(beverages).some(n=>!Number.isSafeInteger(n)))throw Error("Quantity exceeds supported range.");
+ if(!Number.isSafeInteger(subtotalCents)||Object.values(demand).some(n=>!Number.isSafeInteger(n*2))||Object.values(beverages).some(n=>!Number.isSafeInteger(n)))throw Error("Quantity exceeds supported range.");
  return {lines,extrasCents,subtotalCents,demand,beverages,sideServings,dessertServings:comboCount,jumboPotatoes:lines.length,containers:lines.reduce((sum,p)=>sum+p.containers,0)};
 }
