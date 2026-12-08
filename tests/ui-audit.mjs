@@ -9,10 +9,10 @@ const orders=[{id:order,drop:catalog[0].label,status:"confirmed",quantity:1,subt
 const receipt={orderId:order,status:"confirmed",quantity:1,subtotalCents:1400,drop:catalog[0].label,pickupStartsAt:starts,pickupEndsAt:ends,lines:[{name:"Fixture potato",quantity:1,unitCents:1400}]};
 await mkdir("ui-audit-results",{recursive:true});
 const browser=await chromium.launch({headless:true});
-let failures=[];
+const failures=[];
 for(const width of [320,390,768,1280]){
  const context=await browser.newContext({viewport:{width,height:850},serviceWorkers:"block"});
- const page=await context.newPage();let reservation=false,price=1400,unexpected=[];
+ const page=await context.newPage();let reservation=false,price=1400;const unexpected=[];
  page.on("pageerror",e=>unexpected.push(String(e)));
  await context.route("**/*",async route=>{
   const req=route.request(),u=new URL(req.url());
