@@ -1,6 +1,6 @@
 # PH-053 — Character universe and storefront experience
 
-Status: planning audit complete; application implementation not started.
+Status: PH-053A character foundation implemented; verification pending. PH-053B–E not started.
 Baseline: a3c13b1b47cb9dc81c1108388543d5c7bd7aec8c; Verify cloud alpha 48106534015 and PH-050 isolated browser acceptance 48106533484 passed. PH-052D hosted acceptance paused: dedicated preview edge function deployed, dedicated Stripe sandbox webhook created disabled, two owner-managed Supabase secrets pending. All customer ordering/payment/refund/recovery gates remain disabled. No production changes or hosted migrations authorized by this roadmap.
 
 ## Owner-approved requirements
@@ -58,3 +58,7 @@ Spud Pond public archive and customer voting, idea submissions, advanced Secret 
 - Preserve PH-052D baseline and complete supervised commerce acceptance after two Supabase credentials, separate activation authorization, verified end-to-end orders/refunds and safe shutdown. A UI-only checkpoint is not a production release.
 - Never apply a new hosted migration, change a feature/payment gate, modify existing hosted records, create provider transactions or publish to production under the UI roadmap. Existing canonical preview branch remains the development target; no branch switch that would silently break origin-pinned checkout.
 - No app code changed during audit. Source inspection and read-only schema checks complete; actual visual/mobile performance and accessibility tests pending implementation.
+
+## PH-053A implementation
+
+Central semantic registry, backward-compatible ComicArt and MascotPortrait wrappers, CharacterArt, CharacterSpeech, CrewCard and CrewProfiles; named crew strip and preview-only `/crew` Potato Patch. Menu welcome uses Bud; bag uses Betty; customization remains food-focused. Legacy checkout compatibility remains until PH-053C. Existing approved WebP art is reused; no replacement artwork or storage changes. New browser assertions cover all seven profiles, lead identity, alt text and viewport overflow. Local fixture, existing protected checkout, owner routes, gates and schema preserved. Hosted homepage redirect and navigation consolidation deliberately remain PH-053B. No production deploy or database mutations.

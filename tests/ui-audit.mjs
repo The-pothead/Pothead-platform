@@ -109,6 +109,16 @@ for(const width of [320,390,768,1280]){
   await page.emulateMedia({reducedMotion:"no-preference"});
   await checkWidth("rebranded homepage");
   await page.screenshot({path:"ui-audit-results/home-"+width+".png",fullPage:true});
+  await page.getByRole("link",{name:"Meet the Crew",exact:false}).first().click();
+  await visible(page.getByRole("heading",{name:"Meet the Crew.",exact:true}));
+  assert.equal(await page.locator(".ph-profile-card").count(),7);
+  assert.equal(await page.locator(".ph-profile-lead").count(),1);
+  assert.equal(await page.locator(".ph-profile-lead h2").innerText(),"Bud the Spud");
+  assert.deepEqual(await page.locator(".ph-profile-card h2").allTextContents(),["Bud the Spud","Dr. Mash","Spudnik","Buck Russet","Betty Baker","Sunny Sprout","Grumpy Gus"]);
+  assert.equal(await page.locator(".ph-character-speech").count(),7);
+  assert.equal(await page.locator(".ph-profile-art img[alt]:not([alt=''])").count(),7);
+  await checkWidth("Potato Patch");
+  await page.screenshot({path:"ui-audit-results/crew-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local");
   await page.waitForFunction(()=>[...document.querySelectorAll(".ph-wordmark img,.ph-mascot-portrait img")].length>=2&&[...document.querySelectorAll(".ph-wordmark img,.ph-mascot-portrait img")].every(img=>img.complete&&img.naturalWidth>0));
   assert.equal(await page.locator(".storefront-shell").evaluate(el=>getComputedStyle(el).color),"rgb(37, 34, 30)");

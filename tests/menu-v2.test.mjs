@@ -629,3 +629,14 @@ test("dedicated customer edge denies wrong project, credentials and disabled wor
  assert.deepEqual(JSON.parse(calls[0].body),{p_action:"enqueue",p_payload:{event:evt.id,reservation:evt.data.object.client_reference_id,session:evt.data.object.id}});
  assert.equal((await customerEdge(req(signed(evt),evt),active,async()=>Response.json({error:"fixture"},{status:503}),()=>now)).status,503);
 });
+
+import {CHARACTERS,CHARACTER_BY_ID,CHARACTER_BY_ART,CHARACTER_MOMENTS,characterArtPath} from "../lib/characters.ts";
+import {existsSync as brandAssetExists} from "node:fs";
+test("PH-053A approved seven-character registry has unique identities, art and intentional experiences",()=>{
+ assert.equal(CHARACTERS.length,7);
+ for(const field of ["id","art","name","experience","phrase"])assert.equal(new Set(CHARACTERS.map(c=>c[field])).size,7);
+ assert.deepEqual(CHARACTERS.filter(c=>c.lead).map(c=>c.id),["bud"]);
+ assert.deepEqual(CHARACTERS.map(c=>c.name),["Bud the Spud","Dr. Mash","Spudnik","Buck Russet","Betty Baker","Sunny Sprout","Grumpy Gus"]);
+ for(const c of CHARACTERS){assert.equal(CHARACTER_BY_ID[c.id],c);assert.equal(CHARACTER_BY_ART[c.art],c);assert.equal(brandAssetExists(new URL("../public"+characterArtPath(c.id),import.meta.url)),true);assert.equal("recipeKey" in c,false);}
+ assert.deepEqual(Object.values(CHARACTER_MOMENTS).sort(),CHARACTERS.map(c=>c.id).sort());
+});
