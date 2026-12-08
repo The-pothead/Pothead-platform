@@ -9,7 +9,7 @@ export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
 export async function POST(req:Request){
- const c=rehearsalConfig();if(!c)return reply({ok:false,code:"PH_V2_REHEARSAL_DISABLED"},503);
+ const c=rehearsalConfig(process.env,true);if(!c)return reply({ok:false,code:"PH_V2_REHEARSAL_DISABLED"},503);
  if(!sameOrigin(c.cfg,req))return reply({ok:false},403);
  const token=(await cookies()).get(COOKIE)?.value;
  if(!await isOwner(c.cfg,token))return reply({ok:false},403);
@@ -17,6 +17,7 @@ export async function POST(req:Request){
  const raw=await boundedRaw(req,24576);if(!raw)return reply({ok:false,code:"PH_INVALID_V2_REHEARSAL"},400);
  let input:ReturnType<typeof parseRehearsalInput>;
  try{input=parseRehearsalInput(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw)));}catch{return reply({ok:false,code:"PH_INVALID_V2_REHEARSAL"},400);}
+ if((input.action==="reserve"||input.action==="slots")&&!rehearsalConfig())return reply({ok:false,code:"PH_V2_REHEARSAL_DISABLED"},503);
  let envelope:ReturnType<typeof reservationRehearsal>|null=null;
  if(input.action==="reserve"){
   const r=await ownerRpc(c.cfg,token,"menu_v2_drop",{p_drop:input.drop});
@@ -25,7 +26,7 @@ export async function POST(req:Request){
   try{envelope=reservationRehearsal(input.id,input.slot,input.request,snapshotMenu(r.data.saved,r.data.drop));if(envelope.p_drop!==input.drop)throw Error("PH_INVALID_V2_REHEARSAL");}catch(e){return reply({ok:false,code:e instanceof Error&&e.message==="PH_STALE_MENU_V2"?"PH_STALE_MENU_V2":"PH_INVALID_V2_REHEARSAL"},409);}
  }
  try{
-  const result=await rehearsalWorker(c.key,input.action,input.drop,input.action==="slots"?null:input.id,envelope);
+  const result=await rehearsalWorker(c.key,input.action,input.drop,"id" in input?input.id:null,envelope);
   return reply({ok:true,previewOnly:true,result});
  }catch(e){
   const code=e instanceof Error?e.message:"";const known=["PH_PREVIEW_DISABLED","PH_V2_REHEARSAL_DISABLED","PH_INVALID_V2_REHEARSAL","PH_DRAFT_ONLY","PH_MENU_V2_CONFLICT","PH_STOCK_PLAN_REQUIRED","PH_STOCK_SHORTAGE","PH_STOCK_HOLDS_ACTIVE","PH_IDEMPOTENCY_CONFLICT","PH_INVALID_STOCK_DEMAND","PH_INVALID_DROP"];
