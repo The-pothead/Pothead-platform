@@ -12,7 +12,7 @@ const browser=await chromium.launch({headless:true});
 const failures=[];
 for(const width of [320,390,768,1280]){
  const context=await browser.newContext({viewport:{width,height:850},serviceWorkers:"block"});
- const page=await context.newPage();page.setDefaultTimeout(12000);let reservation=false,price=1400;const unexpected=[];let menuRevision=1;let dropSnapshot=null;let menuPayload={label:"The Classic",priceCents:999,enabled:true,description:"",allergens:"",slots:{butter:8,bacon:16}};
+ const page=await context.newPage();page.setDefaultTimeout(12000);let reservation=false,price=1400;const unexpected=[];let menuRevision=1;let dropSnapshot=null;let quoteCalls=0;let menuPayload={label:"The Classic",priceCents:999,enabled:true,description:"",allergens:"",slots:{butter:8,bacon:16}};
  page.on("pageerror",e=>unexpected.push(String(e)));
  await context.route("**/*",async route=>{
   const req=route.request(),u=new URL(req.url());
@@ -24,6 +24,13 @@ for(const width of [320,390,768,1280]){
   if(u.pathname==="/api/guest/history")return reply({ok:true,receipts:reservation?[receipt]:[]});
   if(u.pathname==="/api/guest/paid"&&body.action==="status")return reply({ok:true,result:{state:"converted",receipt}});
   if(u.pathname==="/api/guest/vehicle"&&body.action==="status")return reply({ok:true,result:{revision:0,vehicle:{vehicleMake:"Ford",vehicleModel:"F-150",vehicleColor:"White"}}});
+  if(u.pathname==="/api/owner/menu-v2/quote"){
+   assert.equal(body.dropId,drop);assert.equal(body.version,drop+":1");assert.deepEqual(Object.keys(body).sort(),["dropId","extras","potatoes","version"]);
+   assert.equal(body.potatoes.length,1);assert.equal(body.potatoes[0].recipeKey,"classic");quoteCalls++;
+   const version=drop+":1",subtotalCents=999;
+   if(quoteCalls===2)return route.fulfill({status:409,contentType:"application/json",body:JSON.stringify({ok:false,code:"PH_STALE_MENU_V2"})});
+   return reply({ok:true,version,previewOnly:true,quote:{subtotalCents},kitchen:{version,previewOnly:true,subtotalCents,jumboPotatoes:1,separateContainers:0,tickets:[{number:1,label:"The Classic",ingredients:[{key:"butter",label:"Regular butter",sixteenths:16,placement:"potato"}],modifiers:[],notes:"",combo:null}],prepared:[{key:"butter",label:"Regular butter",totalSixteenths:16,onPotatoSixteenths:16,containerSixteenths:0,sideSixteenths:0}],sides:[],drinks:[],dessert:null}});
+  }
   if(u.pathname==="/api/owner/demo"&&req.method()==="GET")return reply({ok:true,drops:catalog,orders});
   if(u.pathname==="/api/owner/demo"&&body.action==="menu_v2")return reply({ok:true,result:{records:[{kind:"recipe",key:"classic",revision:menuRevision,payload:menuPayload},{kind:"topping",key:"butter",revision:1,payload:{label:"Regular butter",enabled:true}},{kind:"topping",key:"bacon",revision:1,payload:{label:"Bacon",enabled:true}}],drops:[{id:drop,label:"Fixture draft drop"}]}});
   if(u.pathname==="/api/owner/demo"&&body.action==="save_menu_v2"){
@@ -67,6 +74,20 @@ for(const width of [320,390,768,1280]){
   assert.match(await page.getByRole("complementary",{name:"Bag total"}).innerText(),/\$20\.47/);
   await page.getByRole("button",{name:"Remove",exact:true}).click();
   await visible(page.getByRole("heading",{name:"Pick your potato."}));
+  await page.goto(origin+"/ui-audit-local?view=menu-v2");
+  await page.getByRole("button",{name:"Customize The Classic",exact:true}).click();
+  await page.getByRole("button",{name:"Add to bag · $9.99",exact:true}).click();
+  await page.getByRole("button",{name:"Verify server quote",exact:true}).click();
+  await visible(page.getByText("Server verified · $9.99 before tax",{exact:true}));
+  await visible(page.getByRole("heading",{name:"#1 · The Classic",exact:true}));
+  await page.getByText("Prepared ingredient totals",{exact:true}).click();
+  await visible(page.getByText("1 oz total",{exact:true}));
+  await checkWidth("kitchen rehearsal");
+  await page.getByRole("button",{name:"Add Bottled water",exact:true}).click();
+  assert.equal(await page.getByText("Server verified · $9.99 before tax",{exact:true}).count(),0);
+  await page.getByRole("button",{name:"Verify server quote",exact:true}).click();
+  await visible(page.getByText("Saved menu changed. Reload this drop preview and rebuild the bag.",{exact:true}));
+  assert.equal(quoteCalls,2);
   await page.goto(origin+"/");
   await page.evaluate(()=>document.fonts.ready);
   await page.locator(".ph-wordmark img").first().waitFor({state:"visible"});
