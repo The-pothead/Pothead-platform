@@ -24,6 +24,10 @@ export function parseCheckoutCapability(value:unknown):Capability|null{
  return {id:parts[0],secret:parts[1]};
 }
 function digest(c:Capability){return createHash("sha256").update("pothead:v2:checkout-session:v1\\0"+c.id+"\\0"+c.secret,"utf8").digest("hex");}
+export function checkoutProof(value:unknown):{id:string;digest:string}|null{
+ const c=parseCheckoutCapability(value);
+ return c?{id:c.id,digest:digest(c)}:null;
+}
 export function issueCheckoutCapability(now:number){
  if(!validEpoch(now))throw Error("PH_INVALID_CHECKOUT_SESSION");
  const c={id:randomUUID(),secret:randomBytes(32).toString("base64url")};
