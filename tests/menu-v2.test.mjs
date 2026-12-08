@@ -569,3 +569,28 @@ test("customer refund worker verifies sandbox, rechecks lease and leaves ambiguo
  await runCustomerRefundBatch("sk_test_fixture",true,{...store,finish:async()=>{throw Error("lost response");}},send,()=>j.firstSubmitEpoch);
  assert.deepEqual(calls,["account","claim","authorize","provider","fail"]);
 });
+
+import {deriveReceiptCapability,receiptProof,receiptCookieAttributes,receiptAccess} from "../lib/customer-receipt-access.ts";
+test("receipt capability is deterministic for original checkout and cannot authorize checkout",()=>{
+ const now=1800000000,session=issueCheckoutCapability(now),id="55555555-5555-4555-8555-555555555555";
+ const a=deriveReceiptCapability(session.cookieValue,id);
+ assert.deepEqual(deriveReceiptCapability(session.cookieValue,id),a);
+ assert.notEqual(deriveReceiptCapability(issueCheckoutCapability(now).cookieValue,id).value,a.value);
+ assert.equal(a.value.length,101);
+ assert.equal(checkoutProof(a.value),null);
+ assert.equal(receiptProof(session.cookieValue),null);
+ assert.notEqual(a.proof.digest,a.checkout.digest);
+ assert.equal(receiptProof(a.value+"x"),null);
+ assert.deepEqual(receiptCookieAttributes(now,now+2592000),{httpOnly:true,secure:true,sameSite:"lax",path:"/",maxAge:2592000});
+ assert.throws(()=>receiptCookieAttributes(now,now),/PH_RECEIPT_ACCESS_REQUIRED/);
+});
+test("receipt transport uses separate read-only proof and omits checkout proof on recovery",async()=>{
+ const now=1800000000,id="55555555-5555-4555-8555-555555555555",dropId=savedDrop.id,session=issueCheckoutCapability(now),cap=deriveReceiptCapability(session.cookieValue,id);
+ const receipt={id,dropId,state:"ready",pickupAt:"2026-12-09T12:00:00Z",pickupEndsAt:"2026-12-09T12:20:00Z",confirmedAt:"2026-12-08T12:00:00Z",updatedAt:"2026-12-09T11:55:00Z",subtotalCents:1099,taxCents:0,totalCents:1099,lines:[{id:"p1:base",label:"Classic",cents:1099}],previewOnly:true};
+ const calls=[];const send=async(_,init)=>{calls.push(JSON.parse(init.body));return Response.json({receipt,expiresAt:now+2592000});};
+ assert.deepEqual(await receiptAccess("sb_secret_fixture_0123456789",cap.value,session.cookieValue,send),{receipt,expiresAt:now+2592000});
+ assert.equal(calls[0].p_action,"issue");assert.equal(calls[0].p_checkout_digest,session.stored.digest);
+ await receiptAccess("sb_secret_fixture_0123456789",cap.value,undefined,send);
+ assert.deepEqual(calls[1],{p_action:"read",p_id:id,p_digest:cap.proof.digest,p_session:null,p_checkout_digest:null});
+ await assert.rejects(receiptAccess("sb_secret_fixture_0123456789",session.cookieValue,undefined,send),/PH_RECEIPT_ACCESS_REQUIRED/);
+});
