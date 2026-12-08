@@ -102,3 +102,6 @@ Source-only migration 083 projects up to 20 latest distinct experimental identit
 
 ## PH-053E3 — visual issue continuity
 Discovery-only polish: sequential comic chapter numbers 01–08, character-specific subtle halftone panels, price-card typography, speech bubbles with pointers, Sunny-led crew invitation (removes redundant Gus illustration), and a seven-character anchor directory using published display names. Existing approved WebP artwork, menu prices, campaign visibility, and all transactional controls preserved. Added browser assertions for chapter numbers and crew navigation. No hosted write, new migration, or commerce enablement. Visual acceptance on actual protected preview still required. Archive migration 083 remains source-only.
+
+## PH-053E4 — experiment editor acceptance
+New experimental recipe keys derive automatically from the permanent experiment number; normal recipe editing remains unchanged. Specific invalid/duplicate number messages before save; existing DB uniqueness and immutable-number checks remain authoritative for races. Browser acceptance now creates a disabled experiment, saves it, verifies number lock, enables it, confirms opt-in drop selection, and preserves the original signature recipe snapshot test. Fixtures only, no hosted writes or gate changes.
