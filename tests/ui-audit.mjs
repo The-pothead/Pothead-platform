@@ -184,6 +184,18 @@ for(const width of [320,390,768,1280]){
   assert.equal(await page.locator(".ph-chapter-progress button[data-completed=true]").count(),2);
   await page.getByRole("radio",{name:/5:00 PM/}).check();
   await page.getByRole("textbox",{name:"First name"}).fill("Fictional");
+  await sharedNav().getByRole("link",{name:"Home",exact:true}).click();
+  await visible(page.getByRole("alertdialog",{name:"Leave your current build?"}));
+  await page.keyboard.press("Escape");
+  await page.getByRole("alertdialog",{name:"Leave your current build?"}).waitFor({state:"hidden"});
+  assert.equal(await page.getByRole("textbox",{name:"First name"}).inputValue(),"Fictional");
+  await assertNav("Drops");
+  await sharedNav().getByRole("link",{name:"Explore",exact:true}).click();
+  await visible(page.getByRole("alertdialog",{name:"Leave your current build?"}));
+  await page.getByRole("button",{name:"Keep building",exact:true}).click();
+  assert.equal(await page.getByRole("textbox",{name:"First name"}).inputValue(),"Fictional");
+  assert.equal(await page.getByRole("radio",{name:/5:00 PM/}).isChecked(),true);
+
   assert.equal(await page.locator(".ph-step-lockup .ph-comic-mini img").count(),1);
   await checkWidth("checkout");
   await page.screenshot({path:"ui-audit-results/checkout-"+width+".png",fullPage:true});
@@ -193,7 +205,7 @@ for(const width of [320,390,768,1280]){
   assert.equal(await page.getByRole("textbox",{name:"First name"}).inputValue(),"");
   price=1500;await page.reload();await visible(page.getByText("Availability or pricing changed. Review your restored bag."));
   assert.equal(await page.getByRole("button",{name:"Remove Fixture potato"}).isDisabled(),true);
-  reservation=true;await page.goto(origin+"/ui-audit-local?view=order");await visible(page.getByRole("heading",{name:"Confirmed",exact:true}));await visible(page.getByText("White Ford F-150"));await visible(page.locator('.ph-order-summary .ph-character-moment[data-character="betty-baker"]'));await checkWidth("receipt");await page.screenshot({path:"ui-audit-results/receipt-"+width+".png",fullPage:true});
+  reservation=true;await page.goto(origin+"/ui-audit-local?view=order");await visible(page.getByRole("heading",{name:"Confirmed",exact:true}));await visible(page.getByText("White Ford F-150"));await visible(page.locator('.ph-order-summary .ph-character-moment[data-character="betty-baker"]'));await assertNav("My order");await page.getByRole("button",{name:"Change vehicle",exact:true}).click();await page.getByRole("textbox",{name:"Color",exact:true}).fill("Blue");await sharedNav().getByRole("link",{name:"Home",exact:true}).click();await visible(page.getByRole("alertdialog",{name:"Leave your current build?"}));await page.getByRole("button",{name:"Keep building",exact:true}).click();assert.equal(await page.getByRole("textbox",{name:"Color",exact:true}).inputValue(),"Blue");await page.getByRole("button",{name:"Cancel edit",exact:true}).click();await visible(page.getByText("White Ford F-150"));await checkWidth("receipt");await page.screenshot({path:"ui-audit-results/receipt-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local?view=owner");await visible(page.getByRole("heading",{name:"Orders in progress"}));
   await page.waitForFunction(()=>{const img=document.querySelector(".owner-brand .ph-wordmark img");return !!img&&img.complete&&img.naturalWidth>0});assert.equal(await page.locator(".owner-app .ph-mascot-portrait").count(),0);
   await checkWidth("overview");await page.screenshot({path:"ui-audit-results/overview-"+width+".png",fullPage:true});
