@@ -34,3 +34,17 @@ export async function v2SandboxSession(secret:string,row:StoredV2Quote,now:numbe
  if(!s||s.object!=="checkout.session"||(!creating&&s.id!==row.session_id)||decideV2Payment({quote:q,sessionId:s.id,hold:"held",confirmedPaymentIntent:null},s)!=="wait"||s.status!=="open"||s.payment_status!=="unpaid"||!isTestCheckoutUrl(s.url,s.id))throw Error("PH_STRIPE_RECONCILIATION_REQUIRED");
  return {sessionId:s.id,url:s.url};
 }
+
+/** Read a known test session directly from Stripe; never trust a client or webhook
+ * body as evidence. The candidate ID must subsequently match the frozen quote.
+ * This module has no route/worker entry point. */
+export async function retrieveV2SandboxEvidence(secret:string,row:StoredV2Quote,candidateId:string,send:typeof fetch=fetch):Promise<SessionFacts>{
+ if(!secretPattern.test(secret))throw Error("PH_STRIPE_TEST_ONLY");
+ const q=validated(row);
+ if(!/^cs_test_[A-Za-z0-9]+$/.test(candidateId)||candidateId.length>200||(row.phase==="attached"&&candidateId!==row.session_id))throw Error("PH_STRIPE_RECONCILIATION_REQUIRED");
+ const r=await send("https://api.stripe.com/v1/checkout/sessions/"+encodeURIComponent(candidateId),{method:"GET",headers:{Authorization:"Bearer "+secret,"Stripe-Version":STRIPE_API_VERSION,Accept:"application/json"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+ if(!r.ok)throw Error("PH_STRIPE_RECONCILIATION_REQUIRED");
+ const s=await r.json() as SessionFacts&{object?:string};
+ if(!s||s.object!=="checkout.session"||s.id!==candidateId||decideV2Payment({quote:q,sessionId:candidateId,hold:"held",confirmedPaymentIntent:null},s)==="manual_review")throw Error("PH_STRIPE_RECONCILIATION_REQUIRED");
+ return {id:s.id,livemode:s.livemode,mode:s.mode,status:s.status,payment_status:s.payment_status,currency:s.currency,amount_subtotal:s.amount_subtotal,amount_total:s.amount_total,client_reference_id:s.client_reference_id,metadata:{reservation_id:s.metadata.reservation_id,environment:s.metadata.environment},expires_at:s.expires_at,payment_intent:s.payment_intent,total_details:{amount_tax:s.total_details.amount_tax,amount_discount:s.total_details.amount_discount,amount_shipping:s.total_details.amount_shipping}};
+}
