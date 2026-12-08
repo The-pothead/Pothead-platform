@@ -554,3 +554,5 @@
 .ph-lab-menu{margin:26px 0 16px;padding-top:16px;border-top:3px solid var(--brand-ink)}
 .ph-lab-menu h2{margin:0 0 8px;overflow-wrap:anywhere}
 .ph-experiment-number{display:block;margin-bottom:6px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--brand-ink)}
+
+.ph-release-list{display:grid;gap:10px;margin:12px 0 16px}.ph-release-card{border:1.5px solid var(--brand-ink);background:#fffdf8;padding:12px;min-width:0}.ph-release-card h3,.ph-release-card h4{font-family:var(--ph-label);font-size:clamp(18px,2.6vw,24px);line-height:1.1;margin:0 0 8px;overflow-wrap:anywhere}.ph-release-card p{margin:6px 0;overflow-wrap:anywhere}.ph-release-status{font-weight:700}.ph-release-card a{margin-top:8px;max-width:100%;white-space:normal}

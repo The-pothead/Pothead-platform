@@ -3,6 +3,7 @@ import {redirect} from "next/navigation";
 import {headers} from "next/headers";
 import BrandHome from "./brand-home";
 import {publishedBrand} from "../lib/brand-content-server";
+import {publishedDrops} from "../lib/drop-discovery-server";
 import {customerCheckoutConfig} from "../lib/customer-checkout-transport";
 import {previewAuth} from "../lib/preview-api";
 import SiteNav from "./site-nav";
@@ -24,7 +25,9 @@ export default async function Home(){
  if(preview){
   if((await headers()).get("host")!==new URL(preview.origin).host)redirect(preview.origin);
   const customer=customerCheckoutConfig();
-  return <BrandHome orderingEnabled={customer?.enabled===true} recoveryAvailable={!!customer} records={await publishedBrand((await headers()).get("host"))}/>;
+  const host=(await headers()).get("host");
+  const [records,discovery]=await Promise.all([publishedBrand(host),publishedDrops(host)]);
+  return <BrandHome orderingEnabled={customer?.enabled===true} recoveryAvailable={!!customer} records={records} discovery={discovery}/>;
  }
  return <div className="storefront-shell"><main className="wrap">
   <a className="ph-skip" href="#order">Skip to ordering</a>

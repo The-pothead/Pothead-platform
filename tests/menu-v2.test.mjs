@@ -687,3 +687,11 @@ test("PH-053D3A experiment recipes use the same immutable snapshot, quote, and i
  raw.selection.recipes.lab=1;raw.catalog["recipe:lab"].payload.experimentNumber=0;
  assert.throws(()=>snapshotMenu(raw,savedDrop),/Invalid experiment metadata/);
 });
+
+import {readDiscovery,dropMenuHref} from "../lib/drop-discovery.ts";
+test("PH-053D3B discovery validates only bounded presentation fields",()=>{
+ const drop={id:savedDrop.id,label:"Fixture drop",location:"Fixture location",pickupStart:"2027-01-09T23:00:00Z",pickupEnd:"2027-01-10T00:00:00Z",salesClose:"2027-01-09T22:00:00Z",state:"open",experiments:[{key:"lab",number:1,label:"Fixture experiment",description:"Test only",priceCents:1499,soldOut:false}]};
+ assert.deepEqual(readDiscovery({previewOnly:true,drops:[drop]}),[drop]);
+ assert.equal(dropMenuHref(drop.id,true),"/menu?customer=1&drop="+drop.id+"#lab-menu-heading");
+ for(const bad of [{...drop,budget:{}},{...drop,experiments:[{...drop.experiments[0],supplier:"secret"}]},{...drop,state:"sold_out"},{...drop,id:"https://bad.example"}])assert.throws(()=>readDiscovery({previewOnly:true,drops:[bad]}));
+});
