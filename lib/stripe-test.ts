@@ -2,7 +2,7 @@
 // and signed webhook verification are implemented. No live keys accepted.
 import {STRIPE_API_VERSION,PREVIEW_ORIGIN,checkoutParameters,isTestCheckoutUrl,type TestQuote,type SessionFacts} from "./payment-contract.ts";
 type Env=Record<string,string|undefined>;
-export type StripeTestConfig={secret:string};
+export type StripeTestConfig={secret:string;returnOrigin?:string};
 export function stripeTestConfig(env:Env=process.env):StripeTestConfig|null{
  if(env.VERCEL_ENV!=="preview"||env.POTHEAD_STRIPE_TEST_ENABLED!=="true"||env.POTHEAD_AUTH_ENABLED!=="true"||env.POTHEAD_AUTH_PROJECT_REF!=="yozgttytfcfornpsxcie"||env.POTHEAD_AUTH_ORIGIN!==PREVIEW_ORIGIN||!/^sk_test_[A-Za-z0-9]+$/.test(env.POTHEAD_STRIPE_SECRET_KEY??""))return null;
  return {secret:env.POTHEAD_STRIPE_SECRET_KEY!};
@@ -27,7 +27,7 @@ async function stripeRequest(c:StripeTestConfig,path:string,method:"GET"|"POST",
  return response.json();
 }
 export async function createTestSession(c:StripeTestConfig,q:TestQuote,nowSeconds:number,send:typeof fetch=fetch){
- const body=checkoutParameters(q);
+ const body=checkoutParameters(q,c.returnOrigin);
  // Absolute expiry and stable parameters must be retained in persistent storage.
  // Never create/retry with a new key after the session deadline or after Stripe's retention window.
  if(!Number.isSafeInteger(nowSeconds)||nowSeconds<q.createdAt||q.expiresAt-nowSeconds<30*60)throw Error("PH_STRIPE_RECONCILIATION_REQUIRED");
