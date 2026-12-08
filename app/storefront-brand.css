@@ -347,3 +347,35 @@
  .owner-queue-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px;border-top:1px solid var(--ph-line);padding-top:12px}
  .owner-queue-pagination span{font-size:12px;color:var(--ph-muted)}
 }
+
+/* PH-050O — compact operational forms and records. */
+@media screen{
+ .owner-app .owner-operation-form{scroll-margin-top:20px}
+ .owner-app .owner-operation-form[hidden],.owner-app .kitchen-table[hidden]{display:none!important}
+ .owner-app .owner-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:start}
+ .owner-app .owner-field-grid label{min-width:0}
+ .owner-app .owner-field-grid input,.owner-app .owner-field-grid select{width:100%;min-width:0;max-width:100%}
+ .owner-app .owner-field-wide{grid-column:1/-1}
+ .owner-app .owner-form-group{border:0;border-top:1px solid var(--ph-line);padding:12px 0;margin:16px 0;min-width:0}
+ .owner-app .owner-form-group legend{font-weight:800;color:var(--ph-yellow);padding-right:10px}
+ .owner-app .owner-form-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+ .owner-app .owner-form-actions small{flex:1}
+ .owner-app .owner-panel .owner-history-toggle{width:100%;margin:14px 0;text-align:left;min-height:44px}
+ .owner-app .owner-stock-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+ .owner-app .owner-stock-row{margin:0;padding:14px}
+ .owner-app .owner-stock-row h3,.owner-app .owner-drop-card h3{font-size:17px;margin:0;overflow-wrap:anywhere}
+ .owner-stock-quantities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+ .owner-stock-quantities div{min-width:0;border-top:1px solid var(--ph-line);padding-top:9px}
+ .owner-stock-quantities dt{font-size:12px;color:var(--ph-muted)}
+ .owner-stock-quantities dd{margin:5px 0 0;font-size:15px;font-weight:800;overflow-wrap:anywhere}
+ .owner-app .owner-status[data-stock=available]{color:#a9d6b5;background:#21332b;border-color:#3c5947}
+ .owner-app .owner-status[data-stock=unavailable]{color:#ffb4c2;background:#392025;border-color:#9d4b5a}
+ .owner-app .owner-finance-metrics{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
+ .owner-app .owner-finance-metrics strong{font-size:clamp(19px,3vw,27px)}
+}
+@media screen and (max-width:480px){
+ .owner-app .owner-field-grid{grid-template-columns:1fr}
+ .owner-app .owner-form-actions>button{flex:1 1 auto}
+ .owner-app .owner-finance-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .owner-app .owner-stock-row .owner-card-heading{align-items:flex-start;flex-wrap:wrap}
+}
