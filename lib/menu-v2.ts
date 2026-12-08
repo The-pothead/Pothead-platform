@@ -4,7 +4,7 @@
 export const MENU_VERSION="2.0";
 export const CATEGORY_ORDER=["Protein","Cheese/dairy","Specialty","Produce","Sauce"] as const;
 export type Category=typeof CATEGORY_ORDER[number];
-type Topping={key:string;label:string;category:Category;addEighths:number;priceCents:number};
+export type Topping={key:string;label:string;category:Category;addEighths:number;priceCents:number};
 export const TOPPINGS:readonly Topping[]=[
  ["smoked_brisket","Smoked brisket","Protein",16,350],["taco_meat","Taco meat","Protein",16,250],["buffalo_chicken","Buffalo chicken","Protein",16,250],["sausage","Sausage","Protein",16,200],["scrambled_eggs","Scrambled eggs","Protein",16,150],["bacon","Bacon","Protein",8,150],
  ["cheddar","Cheddar cheese","Cheese/dairy",8,100],["cheese_blend","Cheese blend","Cheese/dairy",8,100],["sour_cream","Sour cream","Cheese/dairy",8,50],["butter","Regular butter","Cheese/dairy",4,50],["garlic_butter","Garlic butter","Cheese/dairy",4,50],
@@ -37,33 +37,37 @@ export const DRINKS=[
  {key:"bottled_water",label:"Bottled water",size:"16.9 fl oz",priceCents:0,combo:false}
 ] as const;
 export const COMBO_CENTS=599,CONTAINER_CENTS=50,PAID_LIMIT=5;
-export const topping=(key:string)=>TOPPINGS.find(t=>t.key===key);
-export const recipe=(key:string)=>RECIPES.find(r=>r.key===key);
+export type Side={key:string;label:string;size:string;priceCents:number;ingredient:string|null;eighths:number};
+export type Drink={key:string;label:string;size:string;priceCents:number;combo:boolean};
+export type MenuCatalog={recipes:readonly Recipe[];toppings:readonly Topping[];sides:readonly Side[];drinks:readonly Drink[];comboCents:number;containerCents:number;paidLimit:number;waterLimit:number|null;sideLimit:number|null;drinkLimit:number|null;version:string};
+export const BASE_CATALOG:MenuCatalog={recipes:RECIPES,toppings:TOPPINGS,sides:SIDES,drinks:DRINKS,comboCents:COMBO_CENTS,containerCents:CONTAINER_CENTS,paidLimit:PAID_LIMIT,waterLimit:null,sideLimit:null,drinkLimit:null,version:MENU_VERSION};
+export const topping=(key:string,c:MenuCatalog=BASE_CATALOG)=>c.toppings.find(t=>t.key===key);
+export const recipe=(key:string,c:MenuCatalog=BASE_CATALOG)=>c.recipes.find(r=>r.key===key);
 export const dollars=(cents:number)=>"$"+(cents/100).toFixed(2);
 export type Portion="none"|"light"|"regular"|"extra";
 export type Slot={slot:string;ingredient:string;portion:Portion;side:boolean};
 export type AddOn={ingredient:string;side:boolean};
 export type PotatoDraft={recipeKey:string;slots:Slot[];addons:AddOn[];comboDrink:string|null;notes:string};
-export type Availability={menuKeys:readonly string[];ingredientKeys:readonly string[];drinkKeys:readonly string[];sideKeys:readonly string[];dessert:{key:string;label:string;servings:number}|null};
+export type Availability={menuKeys:readonly string[];ingredientKeys:readonly string[];drinkKeys:readonly string[];sideKeys:readonly string[];itemLimits?:Readonly<Record<string,number|null>>;dropCapacity?:number;dessert:{key:string;label:string;servings:number}|null};
 // A fictional, non-transactional UI fixture. Real drops must use a server-authoritative snapshot.
 export const DEMO_AVAILABILITY:Availability={menuKeys:RECIPES.map(r=>r.key),ingredientKeys:TOPPINGS.map(t=>t.key),drinkKeys:DRINKS.map(d=>d.key),sideKeys:SIDES.map(d=>d.key),dessert:{key:"fixture-dessert",label:"Weekly dessert (test selection)",servings:4}};
-export function newPotato(key:string):PotatoDraft{
- const r=recipe(key);if(!r)throw Error("Unknown potato.");
- return {recipeKey:key,slots:Object.keys(r.slots).map(slot=>({slot,ingredient:slot,portion:"regular",side:false})),addons:[],comboDrink:null,notes:""};
+export function newPotato(key:string,c:MenuCatalog=BASE_CATALOG,a:Availability=DEMO_AVAILABILITY):PotatoDraft{
+ const r=recipe(key,c);if(!r)throw Error("Unknown potato.");
+ return {recipeKey:key,slots:Object.keys(r.slots).map(slot=>({slot,ingredient:slot==="butter"&&!a.ingredientKeys.includes("butter")?"garlic_butter":slot,portion:"regular",side:false})),addons:[],comboDrink:null,notes:""};
 }
 export function paidCount(d:PotatoDraft){return d.addons.length+d.slots.filter(s=>s.portion==="extra").length;}
-export function replacementOptions(slot:string){const original=topping(slot);if(!original)return [];if(slot==="butter")return TOPPINGS.filter(t=>["butter","garlic_butter"].includes(t.key));return TOPPINGS.filter(t=>t.key===slot||(t.category===original.category&&t.category!=="Protein"));}
+export function replacementOptions(slot:string,c:MenuCatalog=BASE_CATALOG){const original=topping(slot,c);if(!original)return [];if(slot==="butter")return c.toppings.filter(t=>["butter","garlic_butter"].includes(t.key));return c.toppings.filter(t=>t.key===slot||(t.category===original.category&&t.category!=="Protein"));}
 export type FinalIngredient={ingredient:string;eighths:number;side:boolean;chargeCents:number};
-export function quotePotato(d:PotatoDraft,a:Availability){
- const r=recipe(d.recipeKey);if(!r||!a.menuKeys.includes(r.key))throw Error("Potato unavailable.");
+export function quotePotato(d:PotatoDraft,a:Availability,c:MenuCatalog=BASE_CATALOG){
+ const r=recipe(d.recipeKey,c);if(!r||!a.menuKeys.includes(r.key))throw Error("Potato unavailable.");
  if(typeof d.notes!=="string"||d.notes.length>500||!Array.isArray(d.slots)||!Array.isArray(d.addons)||d.slots.length!==Object.keys(r.slots).length)throw Error("Invalid customization.");
- if(paidCount(d)>PAID_LIMIT)throw Error("Maximum five paid additions.");
+ if(paidCount(d)>c.paidLimit)throw Error(c.paidLimit===5?"Maximum five paid additions.":`Maximum ${c.paidLimit} paid additions.`);
  const seenSlots=new Set<string>(),ingredients=new Set<string>(),lines:FinalIngredient[]=[];
  let toppingCents=0,containers=0;
  for(const s of d.slots){
   if(!Object.hasOwn(r.slots,s.slot)||seenSlots.has(s.slot)||!["none","light","regular","extra"].includes(s.portion)||typeof s.side!=="boolean")throw Error("Invalid recipe slot.");
   seenSlots.add(s.slot);
-  const t=topping(s.ingredient);if(!t||!replacementOptions(s.slot).some(x=>x.key===s.ingredient))throw Error("Invalid substitution.");
+  const t=topping(s.ingredient,c);if(!t||!replacementOptions(s.slot,c).some(x=>x.key===s.ingredient))throw Error("Invalid substitution.");
   // Required preset ingredient cannot silently be omitted because of stockout.
   if(!a.ingredientKeys.includes(s.slot)&&!(s.slot==="butter"&&a.ingredientKeys.includes(s.ingredient)))throw Error("Required preset ingredient unavailable.");
   if(s.portion==="none"){if(s.side)throw Error("Removed portion cannot be packed.");continue;}
@@ -75,26 +79,29 @@ export function quotePotato(d:PotatoDraft,a:Availability){
   lines.push({ingredient:t.key,eighths,side:s.side,chargeCents});
  }
  for(const add of d.addons){
-  const t=topping(add.ingredient);
+  const t=topping(add.ingredient,c);
   if(!t||typeof add.side!=="boolean"||ingredients.has(t.key)||!a.ingredientKeys.includes(t.key))throw Error("Duplicate or unavailable topping.");
   // Removed default slots must be edited through their slot; do not re-add as a conflicting line.
   if(d.slots.some(s=>s.ingredient===t.key))throw Error("Edit the existing recipe slot.");
   ingredients.add(t.key);toppingCents+=t.priceCents;if(add.side)containers++;
   lines.push({ingredient:t.key,eighths:t.addEighths,side:add.side,chargeCents:t.priceCents});
  }
- const drink=DRINKS.find(x=>x.key===d.comboDrink);
+ const drink=c.drinks.find(x=>x.key===d.comboDrink);
  if(d.comboDrink!==null&&(!drink?.combo||!a.drinkKeys.includes(drink.key)||!a.dessert||a.dessert.servings<1))throw Error("Combo requires an eligible drink and available dessert.");
- const comboCents=drink?COMBO_CENTS:0;
- return {recipeKey:r.key,version:MENU_VERSION,baseCents:r.priceCents,toppingCents,containers,containerCents:containers*CONTAINER_CENTS,comboCents,subtotalCents:r.priceCents+toppingCents+containers*CONTAINER_CENTS+comboCents,paidAdditions:paidCount(d),ingredients:lines,combo:drink&&a.dessert?{drink:drink.key,dessert:a.dessert.key}:null,notes:d.notes};
+ const comboCents=drink?c.comboCents:0;
+ return {recipeKey:r.key,version:c.version,baseCents:r.priceCents,toppingCents,containers,containerCents:containers*c.containerCents,comboCents,subtotalCents:r.priceCents+toppingCents+containers*c.containerCents+comboCents,paidAdditions:paidCount(d),ingredients:lines,combo:drink&&a.dessert?{drink:drink.key,dessert:a.dessert.key}:null,notes:d.notes};
 }
 
 export type Extras={sides:Record<string,number>;drinks:Record<string,number>};
 export const emptyExtras=():Extras=>({sides:{},drinks:{}});
-export function quoteBag(potatoes:readonly PotatoDraft[],extras:Extras,a:Availability){
+export function quoteBag(potatoes:readonly PotatoDraft[],extras:Extras,a:Availability,c:MenuCatalog=BASE_CATALOG){
  if(!Array.isArray(potatoes)||!potatoes.length)throw Error("Add a potato before selecting extras.");
  // The existing supervised sandbox is limited to four potatoes, not a new commercial policy.
  if(potatoes.length>4)throw Error("Test bag limit: four potatoes.");
- const lines=potatoes.map(p=>quotePotato(p,a));
+ const lines=potatoes.map(p=>quotePotato(p,a,c));
+ const counts:Record<string,number>=Object.create(null);
+ for(const p of potatoes){counts[p.recipeKey]=(counts[p.recipeKey]??0)+1;const limit=a.itemLimits?.[p.recipeKey];if(limit!=null&&counts[p.recipeKey]>limit)throw Error("Potato selection exceeds drop item limit.");}
+ if(a.dropCapacity!=null&&potatoes.length>a.dropCapacity)throw Error("Drop capacity exceeded.");
  const comboCount=lines.filter(p=>p.combo).length;
  if(comboCount>(a.dessert?.servings??0))throw Error("Not enough dessert servings for these combos.");
  let extrasCents=0;
@@ -102,15 +109,18 @@ export function quoteBag(potatoes:readonly PotatoDraft[],extras:Extras,a:Availab
  const addDemand=(key:string,n:number)=>{demand[key]=(demand[key]??0)+n;};
  for(const line of lines){for(const i of line.ingredients)addDemand(i.ingredient,i.eighths);if(line.combo)beverages[line.combo.drink]=(beverages[line.combo.drink]??0)+1;}
  for(const [key,n] of Object.entries(extras.sides)){
-  const side=SIDES.find(s=>s.key===key);
+  const side=c.sides.find(s=>s.key===key);
   if(!side||!Number.isSafeInteger(n)||n<0||!a.sideKeys.includes(key)||(n>0&&side.ingredient&&!a.ingredientKeys.includes(side.ingredient)))throw Error("Invalid or unavailable side.");
   if(!n)continue;extrasCents+=n*side.priceCents;sideServings[key]=n;if(side.ingredient)addDemand(side.ingredient,n*side.eighths);
  }
  for(const [key,n] of Object.entries(extras.drinks)){
-  const drink=DRINKS.find(d=>d.key===key);
+  const drink=c.drinks.find(d=>d.key===key);
   if(!drink||!Number.isSafeInteger(n)||n<0||!a.drinkKeys.includes(key))throw Error("Invalid or unavailable drink.");
   if(!n)continue;extrasCents+=n*drink.priceCents;beverages[key]=(beverages[key]??0)+n;
  }
+ if(c.sideLimit!==null&&Object.values(sideServings).reduce((sum,n)=>sum+n,0)>c.sideLimit)throw Error("Side limit exceeded.");
+ if(c.drinkLimit!==null&&Object.values(beverages).reduce((sum,n)=>sum+n,0)>c.drinkLimit)throw Error("Drink limit exceeded.");
+ if(c.waterLimit!==null&&(beverages.bottled_water??0)>c.waterLimit)throw Error("Free water limit exceeded.");
  const subtotalCents=lines.reduce((sum,p)=>sum+p.subtotalCents,extrasCents);
  if(!Number.isSafeInteger(subtotalCents)||Object.values(demand).some(n=>!Number.isSafeInteger(n))||Object.values(beverages).some(n=>!Number.isSafeInteger(n)))throw Error("Quantity exceeds supported range.");
  return {lines,extrasCents,subtotalCents,demand,beverages,sideServings,dessertServings:comboCount,jumboPotatoes:lines.length,containers:lines.reduce((sum,p)=>sum+p.containers,0)};
