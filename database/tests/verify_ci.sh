@@ -1,0 +1,178 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Never accept a remote URL. CI fixture password is disposable, not a production secret.
+export PGHOST=127.0.0.1 PGPORT=5432 PGUSER=postgres PGPASSWORD=pothead-ci-only
+unset PGDATABASE PGSERVICE PGSERVICEFILE PGOPTIONS
+case "${GITHUB_ACTIONS:-}" in true) ;; *) echo 'Use a disposable GitHub Actions service database only.' >&2; exit 1;; esac
+psql -X -d postgres -v ON_ERROR_STOP=1 -f database/tests/bootstrap_ci.sql
+createdb ph012_fresh
+psql -X -d ph012_fresh -v ON_ERROR_STOP=1 -c 'create schema auth; create table auth.users(id uuid primary key);'
+psql -X -d ph012_fresh -v ON_ERROR_STOP=1 -f database/migrations/001_initial.sql
+psql -X -d ph012_fresh -v ON_ERROR_STOP=1 -f database/tests/schema.test.sql
+pg_dump --format=custom --file=/tmp/ph012.dump ph012_fresh
+createdb ph012_restore
+pg_restore --exit-on-error --dbname=ph012_restore /tmp/ph012.dump
+psql -X -d ph012_restore -v ON_ERROR_STOP=1 -f database/tests/schema.test.sql
+createdb ph012_reapply
+psql -X -d ph012_reapply -v ON_ERROR_STOP=1 -c 'create schema auth; create table auth.users(id uuid primary key);'
+psql -X -d ph012_reapply -v ON_ERROR_STOP=1 -f database/migrations/001_initial.sql
+psql -X -d ph012_reapply -v ON_ERROR_STOP=1 -f database/tests/schema.test.sql
+echo 'PH-012: fresh apply, dump/restore, independent reapply all passed.'
+
+# Verify owner authorization in a separate disposable database.
+createdb ph013_auth
+psql -X -d ph013_auth -v ON_ERROR_STOP=1 -c 'create schema auth; create table auth.users(id uuid primary key);'
+psql -X -d ph013_auth -v ON_ERROR_STOP=1 -f database/tests/auth_stub_ci.sql
+psql -X -d ph013_auth -v ON_ERROR_STOP=1 -f database/migrations/001_initial.sql
+psql -X -d ph013_auth -v ON_ERROR_STOP=1 -f database/migrations/002_owner_auth.sql
+psql -X -d ph013_auth -v ON_ERROR_STOP=1 -f database/tests/owner_auth.test.sql
+echo 'PH-013: disposable authorization checks passed.'
+
+# PH-014 candidate, isolated fixtures and two-client concurrency checks.
+createdb ph014_orders
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -c 'create schema auth; create table auth.users(id uuid primary key);'
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/auth_stub_ci.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/001_initial.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/002_owner_auth.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/003_demo_ordering.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/order_fixtures_ci.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/demo_order.test.sql
+bash database/tests/order_race_ci.sh
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/004_preview_operations.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/preview_operations.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/005_guest_test_pass.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/guest_pass.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/006_drop_management.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/drop_management.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/007_recipe_versions.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/recipe_versions.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/008_stock_ledger.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/stock_ledger.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/009_order_stock.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/order_stock.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/010_kitchen_snapshot.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/kitchen_snapshot.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/011_finance_preview.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/finance_preview.test.sql
+
+# Cross-module lifecycle and shared-stock race: last, because fixtures commit.
+bash database/tests/operations_race_ci.sh
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/012_payment_holds.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/payment_holds.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/013_payment_reconciliation.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/payment_reconciliation.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/014_payment_jobs.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/payment_jobs.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/015_refund_ledger.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/refund_ledger.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/016_owner_payments.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/owner_payments.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/017_commerce_worker.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/commerce_worker.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/018_owner_checkout.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/owner_checkout.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/019_refund_worker.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/refund_worker.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/020_checkout_receipt.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/checkout_receipt.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/021_refund_receipt.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/refund_receipt.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/022_paid_guest.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/paid_guest.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/023_edge_commerce_guard.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/edge_commerce_guard.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/024_unknown_creation_scan.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/unknown_creation_scan.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/025_external_audit_queue.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/external_audit_queue.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/026_external_audit_integration.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/external_audit_queue.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/027_refund_preflight.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/refund_preflight.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/028_legacy_review_evidence.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/legacy_review_evidence.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/029_notification_intents.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/notification_intents.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/030_notification_rehearsal.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/notification_rehearsal.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/031_notification_reminder_rehearsal.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/notification_reminders.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/032_checkout_contacts.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/033_pickup_contact_report.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/checkout_contacts.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/034_notification_test_outbox.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/notification_test_outbox.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/035_notification_scheduler_gate.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/notification_scheduler_gate.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/036_notification_provider_events.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/notification_provider_events.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/037_notification_bounce_simulator.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/notification_bounce_simulator.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/038_sms_order_consent.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/sms_order_consent.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/039_sms_order_withdrawal.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/sms_order_withdrawal.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/040_sms_rehearsal.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/sms_rehearsal.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/041_sms_scheduler_gate.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/042_drop_waitlist.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/drop_waitlist.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/043_waitlist_availability_rehearsal.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/waitlist_rehearsal.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/044_waitlist_test_delivery.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/waitlist_test_delivery.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/045_vehicle_pickup.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/vehicle_pickup.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/046_browser_checkout.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/browser_checkout.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/047_browser_order_history.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/browser_order_history.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/048_receipt_recovery_rehearsal.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/receipt_recovery.test.sql
+
+# Persistent final race fixtures must run after every rollback-only suite.
+bash database/tests/commerce_race_ci.sh

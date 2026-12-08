@@ -1,0 +1,41 @@
+\set ON_ERROR_STOP on
+begin;
+update pothead_private.commerce_control set browser_checkout_enabled=true,receipt_recovery_rehearsal_enabled=true,browser_history_enabled=true,checkout_enabled=true,worker_enabled=true where singleton;
+insert into pothead_private.stock_movements(id,inventory_item_id,kind,quantity_base,purchase_cost_cents,note,actor_user_id) values(gen_random_uuid(),'20000000-0000-4000-8000-000000000002','purchase',2,100,'CI history','00000000-0000-4000-8000-000000000001');
+select set_config('pothead.checkout_slot',(select id::text from pothead_private.pickup_slots where drop_id='41000000-0000-4000-8000-000000000001' order by starts_at limit 1),true);
+-- CI-only synthetic owner fixture, matching existing fulfillment regression suite.
+select set_config('request.jwt.claims','{"role":"authenticated","is_anonymous":false,"sub":"00000000-0000-4000-8000-000000000001","session_id":"00000000-0000-4000-8000-000000000011"}',true);
+do $$ declare c text:=repeat('d',64);n text:=repeat('e',64);other text:=repeat('f',64);h uuid;o uuid;q jsonb;facts jsonb;r jsonb;challenge text:=repeat('1',64);session_digest text:=repeat('2',64);begin
+ if has_function_privilege('anon','public.pothead_browser_order_history(text)','EXECUTE') or has_function_privilege('authenticated','public.pothead_browser_order_history(text)','EXECUTE') or has_table_privilege('service_role','pothead_private.guest_passes','SELECT') then raise exception 'history grant leak';end if;
+ perform public.pothead_issue_browser_checkout(c,null);
+ perform public.pothead_issue_browser_checkout(other,null);
+ q:=public.pothead_paid_guest_contact_reserve(c,'41000000-0000-4000-8000-000000000001',current_setting('pothead.checkout_slot')::uuid,'[{"menu_id":"classic","quantity":1,"quoted_price_cents":1000}]','{"firstName":"Test","lastName":"","email":"test@example.invalid","phone":"+19035550123","vehicleMake":"Ford","vehicleModel":"F-150","vehicleColor":"White","emailMarketingOptIn":false}');
+ h:=(q->>'reservationId')::uuid;
+ if jsonb_array_length(public.pothead_browser_order_history(c)->'receipts')<>0 then raise exception 'unpaid receipt exposed';end if;
+ perform pothead_private.payment_begin_create(h);
+ perform pothead_private.payment_attach_session(h,'cs_test_'||replace(h::text,'-',''));
+ facts:=jsonb_build_object('id','cs_test_'||replace(h::text,'-',''),'livemode',false,'mode','payment','status','complete','payment_status','paid','currency','usd','amount_subtotal',1000,'amount_total',1000,'client_reference_id',h::text,'metadata',jsonb_build_object('reservation_id',h::text,'environment','pothead-test'),'expires_at',(q->>'expiresAt')::bigint,'payment_intent','pi_'||replace(h::text,'-',''),'total_details',jsonb_build_object('amount_tax',0,'amount_discount',0,'amount_shipping',0));
+ r:=pothead_private.apply_test_payment_observation(h,'evt_'||replace(h::text,'-',''),facts->>'id',facts);
+ if r->>'decision'<>'confirm_once' then raise exception 'fixture conversion failed';end if;
+ select converted_order_id into o from pothead_private.payment_holds where id=h;
+ if has_function_privilege('anon','public.pothead_prepare_receipt_recovery(uuid,text,text)','EXECUTE') or has_function_privilege('authenticated','public.pothead_redeem_receipt_recovery(text,text)','EXECUTE') or has_function_privilege('anon','public.pothead_read_recovered_receipt(text)','EXECUTE') or has_table_privilege('service_role','pothead_private.receipt_recovery_challenges','SELECT') or has_table_privilege('service_role','pothead_private.recovered_receipt_sessions','INSERT') then raise exception 'recovery grant leak';end if;
+ if public.pothead_prepare_receipt_recovery(o,'wrong@example.invalid',challenge) or public.pothead_prepare_receipt_recovery(o,'test@real.example',challenge) or public.pothead_prepare_receipt_recovery(gen_random_uuid(),'test@example.invalid',challenge) then raise exception 'mismatched contact accepted';end if;
+ if not public.pothead_prepare_receipt_recovery(o,'test@example.invalid',challenge) then raise exception 'recovery challenge missing';end if;
+ if public.pothead_prepare_receipt_recovery(o,'test@example.invalid',repeat('3',64)) then raise exception 'cooldown bypass';end if;
+ if public.pothead_redeem_receipt_recovery(repeat('4',64),session_digest) or public.pothead_redeem_receipt_recovery(challenge,challenge) then raise exception 'invalid challenge accepted';end if;
+ if not public.pothead_redeem_receipt_recovery(challenge,session_digest) then raise exception 'recovery redeem failed';end if;
+ if public.pothead_redeem_receipt_recovery(challenge,repeat('5',64)) then raise exception 'challenge reused';end if;
+ r:=public.pothead_read_recovered_receipt(session_digest);
+ if r->>'orderId' is distinct from o::text or r->>'status'<>'confirmed' or r::text like '%cs_test_%' or r::text like '%@example.invalid%' or r::text like '%F-150%' then raise exception 'recovered receipt missing or leaked';end if;
+ begin perform public.pothead_read_recovered_receipt(repeat('5',64));raise exception 'unrelated session accepted';exception when raise_exception then if sqlerrm<>'PH_RECOVERY_UNAVAILABLE' then raise;end if;end;
+ begin perform public.pothead_paid_guest_worker(session_digest,'status',null,null,null);raise exception 'receipt session granted checkout';exception when raise_exception then if sqlerrm<>'PH_INVALID_PASS' then raise;end if;end;
+ update pothead_private.commerce_control set checkout_enabled=false where singleton;
+ if public.pothead_read_recovered_receipt(session_digest)<>r then raise exception 'receipt recovery dependent on checkout gate';end if;
+ update pothead_private.recovered_receipt_sessions set created_at=now()-interval '8 days',expires_at=now()-interval '1 day' where digest=session_digest;
+ begin perform public.pothead_read_recovered_receipt(session_digest);raise exception 'expired receipt session accepted';exception when raise_exception then if sqlerrm<>'PH_RECOVERY_UNAVAILABLE' then raise;end if;end;
+ update pothead_private.commerce_control set receipt_recovery_rehearsal_enabled=false where singleton;
+ begin perform public.pothead_read_recovered_receipt(session_digest);raise exception 'disabled gate bypass';exception when raise_exception then if sqlerrm<>'PH_RECOVERY_DISABLED' then raise;end if;end;
+ begin update pothead_private.commerce_control set receipt_recovery_send_enabled=true where singleton;raise exception 'live mail enabled';exception when check_violation then null;end;
+ raise notice 'PH-050E3 PASS: exact fictional contact binding, one-use exchange, cooldown, receipt-only scope, expiry and outbound gate';
+end $$;
+rollback;

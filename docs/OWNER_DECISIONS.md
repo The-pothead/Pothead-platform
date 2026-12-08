@@ -24,3 +24,11 @@ Source: owner responses to D01–D07 in the roadmap and owner decision guide v1.
 - D01 cost ceiling is qualitative; use no new paid resources absent approval, and establish safe environment isolation.
 - D08–D14 still open: payment methods/holds/tips, tax/refunds/no-shows, notifications, pickup handoff, branding/domain, business readiness, pilot date/location/authorization. D14 pilot quantity is already set at 25 potatoes; order count may be lower.
 - No live payments or actual customer data until prior release and legal/operational gates pass.
+
+
+## Approved customer communication and pickup requirements — 2026-12-07
+Owner created a separate Resend account and explicitly approved required first name, email, phone, vehicle make/model/color; optional last name and marketing consent; no customer registration; reminder 60 minutes before pickup. Use distinct unchecked email-marketing opt-in; no SMS marketing consent or sending until PH-041 policy and evidence. Vehicle information is for curbside order identification; active owner pickup queue only, not printed prep sheets. New guest reservation binds validated contact once; legacy sandbox orders are not backfilled. Preview only; no real customer data until release. Resend account creation is not API credential/sender verification or paid plan approval.
+
+
+## 2026-12-07 — PH-042 pickup scope decision
+Owner explicitly prefers vehicle identification and defers QR codes for now. MVP uses the already-required vehicle make, model and color with customer first name and optional last name; owner may confirm the order reference/name if vehicles are ambiguous. No mandatory customer pickup PIN, QR generation or scanner for this phase. Preserve existing private guest order access, owner-only active pickup lookup, secure vehicle corrections without changing order/payment/inventory facts, and duplicate-safe fulfillment. Future QR/PIN enhancement is optional post-MVP, not a launch blocker. This narrows PH-042 only; other acceptance and production gates remain unchanged.

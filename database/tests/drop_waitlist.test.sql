@@ -1,0 +1,63 @@
+\set ON_ERROR_STOP on
+begin;
+update pothead_private.commerce_control set checkout_enabled=true,worker_enabled=true,waitlist_enabled=true;
+select set_config('request.jwt.claims','{"role":"authenticated","is_anonymous":false,"sub":"00000000-0000-4000-8000-000000000001","session_id":"00000000-0000-4000-8000-000000000011"}',true);
+set local role authenticated;
+do $$ begin
+ perform set_config('pothead.wait_a',public.pothead_preview_issue_guest_pass()->>'code',true);
+ perform set_config('pothead.wait_b',public.pothead_preview_issue_guest_pass()->>'code',true);
+ perform set_config('pothead.wait_c',public.pothead_preview_issue_guest_pass()->>'code',true);
+end $$;
+reset role;
+do $$ begin
+ if has_table_privilege('anon','pothead_private.drop_waitlist','SELECT') or has_table_privilege('authenticated','pothead_private.drop_waitlist','SELECT') or has_table_privilege('service_role','pothead_private.drop_waitlist','INSERT') or has_function_privilege('anon','public.pothead_guest_waitlist(text,text,uuid,text,boolean)','EXECUTE') or has_function_privilege('authenticated','public.pothead_guest_waitlist(text,text,uuid,text,boolean)','EXECUTE') or has_function_privilege('service_role','public.pothead_preview_waitlist(uuid)','EXECUTE') then raise exception 'waitlist grants leaked';end if;
+end $$;
+set local role service_role;
+do $$ declare d uuid:='41000000-0000-4000-8000-000000000001';a text:=current_setting('pothead.wait_a');begin
+ begin perform public.pothead_guest_waitlist(a,'join',d,'test@example.invalid',true);raise exception 'available drop accepted waitlist';exception when raise_exception then if sqlerrm<>'PH_WAITLIST_UNAVAILABLE' then raise;end if;end;
+end $$;
+reset role;
+-- An actual existing demo order fixture is preferred to fabricated payment state.
+do $$ declare d uuid:='41000000-0000-4000-8000-000000000001';s uuid;begin
+ -- Prior committed race fixture may contain a collected order; fill relative to actual booked count.
+ select id into s from pothead_private.pickup_slots where drop_id=d order by starts_at limit 1;
+ insert into pothead_private.stock_movements(id,inventory_item_id,kind,quantity_base,purchase_cost_cents,note,actor_user_id) values(gen_random_uuid(),'20000000-0000-4000-8000-000000000002','purchase',1,50,'CI waitlist fixture','00000000-0000-4000-8000-000000000001');
+ update pothead_private.drops set capacity_potatoes=1+(select coalesce(sum(quantity_potatoes),0) from pothead_private.orders where drop_id=d and status<>'cancelled') where id=d;
+ perform pothead_private.place_demo_order(d,s,gen_random_uuid(),'[{"menu_id":"classic","quantity":1,"quoted_price_cents":1000}]');
+ if not pothead_private.waitlist_capacity_full(d,clock_timestamp()) then raise exception 'fixture not full';end if;
+ perform set_config('pothead.wait_orders',(select count(*)::text from pothead_private.orders),true);
+ perform set_config('pothead.wait_holds',(select count(*)::text from pothead_private.payment_holds),true);
+end $$;
+set local role service_role;
+do $$ declare d uuid:='41000000-0000-4000-8000-000000000001';a text:=current_setting('pothead.wait_a');b text:=current_setting('pothead.wait_b');c text:=current_setting('pothead.wait_c');r jsonb;begin
+ begin perform public.pothead_guest_waitlist(a,'join',d,'test@example.invalid',false);raise exception 'no consent accepted';exception when raise_exception then if sqlerrm<>'PH_INVALID_WAITLIST' then raise;end if;end;
+ begin perform public.pothead_guest_waitlist(a,'join',d,'test@gmail.com',true);raise exception 'nonfixture recipient accepted';exception when raise_exception then if sqlerrm<>'PH_INVALID_WAITLIST' then raise;end if;end;
+ if public.pothead_guest_waitlist(a,'join',d,'test@example.invalid',true)->>'state'<>'submitted' then raise exception 'join failed';end if;
+ if public.pothead_guest_waitlist(a,'join',d,'test@example.invalid',true)->>'state'<>'waiting' then raise exception 'retry failed';end if;
+ if public.pothead_guest_waitlist(b,'join',d,'test@example.invalid',true)->>'state'<>'submitted' then raise exception 'duplicate email exposed';end if;
+ if jsonb_array_length(public.pothead_guest_waitlist(b,'status',null,null,null)->'entries')<>0 then raise exception 'cross-pass leak';end if;
+ perform public.pothead_guest_waitlist(c,'join',d,'second@example.invalid',true);
+ perform public.pothead_guest_waitlist(b,'withdraw',d,null,null);
+ r:=public.pothead_guest_waitlist(a,'status',null,null,null);
+ if r->'entries'->0->>'state'<>'waiting' or r->'entries'->0?'email' then raise exception 'cross-pass withdrawal or PII leak';end if;
+ perform public.pothead_guest_waitlist(a,'withdraw',d,null,null);
+ perform public.pothead_guest_waitlist(a,'withdraw',d,null,null);
+ if public.pothead_guest_waitlist(a,'join',d,'test@example.invalid',true)->>'state'<>'withdrawn' then raise exception 'withdrawal silently reversed';end if;
+end $$;
+reset role;
+set local role authenticated;
+do $$ declare r jsonb;begin
+ r:=public.pothead_preview_waitlist('41000000-0000-4000-8000-000000000001');
+ if (r->>'total')::int<>2 or (r->>'waiting')::int<>1 or (r->>'withdrawn')::int<>1 then raise exception 'owner counts mismatch: %',r;end if;
+end $$;
+reset role;
+do $$ begin
+ if (select count(*) from pothead_private.orders)<>current_setting('pothead.wait_orders')::bigint or (select count(*) from pothead_private.payment_holds)<>current_setting('pothead.wait_holds')::bigint then raise exception 'waitlist mutated commerce';end if;
+ update pothead_private.drops set status='closed' where id='41000000-0000-4000-8000-000000000001';
+end $$;
+set local role service_role;
+do $$ begin
+ if public.pothead_guest_waitlist(current_setting('pothead.wait_c'),'status',null,null,null)->'entries'->0->>'state'<>'expired' then raise exception 'closed waitlist still active';end if;
+end $$;
+reset role;
+rollback;
