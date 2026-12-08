@@ -19,8 +19,8 @@ for(const width of [320,390,768,1280]){
   if(u.origin!==origin){unexpected.push("External request blocked: "+u.origin);return route.abort();}
   if(!u.pathname.startsWith("/api/"))return route.continue();
   const reply=body=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(body)});
-  if(u.pathname==="/api/owner/brand"){if(body.action==="read")return reply({ok:true,result:{previewOnly:true,records:brandRecords}});assert.equal(body.action,"save");assert.equal(body.kind,"profile");assert.equal(body.key,"bud");assert.equal(body.expected,brandRecords.length);const row={kind:body.kind,key:body.key,revision:body.expected+1,status:body.status,payload:body.payload,starts_at:body.starts,ends_at:body.ends,drop_id:body.drop,display_order:body.order};brandRecords=[row];return reply({ok:true,result:row});}
   const body=req.postDataJSON?.()??{};
+  if(u.pathname==="/api/owner/brand"){if(body.action==="read")return reply({ok:true,result:{previewOnly:true,records:brandRecords}});assert.equal(body.action,"save");assert.equal(body.kind,"profile");assert.equal(body.key,"bud");assert.equal(body.expected,brandRecords.length);const row={kind:body.kind,key:body.key,revision:body.expected+1,status:body.status,payload:body.payload,starts_at:body.starts,ends_at:body.ends,drop_id:body.drop,display_order:body.order};brandRecords=[row];return reply({ok:true,result:row});}
   if(u.pathname==="/api/guest/session")return reply({ok:true,sessionTag:"a".repeat(64),result:{drops:catalog.map(d=>({...d,items:d.items.map(i=>({...i,price_cents:price}))})),reservationId:reservation?order:null}});
   if(u.pathname==="/api/guest/history")return reply({ok:true,receipts:reservation?[receipt]:[]});
   if(u.pathname==="/api/guest/paid"&&body.action==="status")return reply({ok:true,result:{state:"converted",receipt}});
