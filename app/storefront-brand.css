@@ -379,3 +379,15 @@
  .owner-app .owner-finance-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
  .owner-app .owner-stock-row .owner-card-heading{align-items:flex-start;flex-wrap:wrap}
 }
+
+/* PH-050P — shared ledger/notification views and operational settings. */
+@media screen{
+ .owner-app .owner-panel [hidden]{display:none!important}
+ .owner-app .owner-settings-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+ .owner-app .owner-settings-facts div{padding:12px;border:1px solid var(--ph-line);border-radius:8px;background:var(--ph-raised);min-width:0}
+ .owner-app .owner-settings-facts dt{font-size:12px;color:var(--ph-muted)}
+ .owner-app .owner-settings-facts dd{margin:5px 0 0;font-weight:700;overflow-wrap:anywhere}
+ .owner-app .owner-panel .owner-queue-tabs{flex-wrap:wrap}
+ .owner-app .owner-panel .owner-queue-tabs button{min-height:44px}
+ .owner-app .owner-panel .notice button{margin-top:8px}
+}
