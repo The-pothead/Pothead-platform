@@ -6,6 +6,7 @@ import Link from "next/link";
 import {BrandWordmark} from "../brand-art";
 import DropManager from "./drop-manager";
 import MenuManager from "./menu-manager";
+import MenuV2Manager from "./menu-v2-manager";
 import StockManager from "./stock-manager";
 import KitchenManager from "./kitchen-manager";
 import FinanceManager from "./finance-manager";
@@ -95,7 +96,7 @@ export default function DemoOperations({initialSection="overview",initialPayment
     </details>
    </section>
    <section className="owner-panel" hidden={section!=="drops"} aria-label="Drops"><DropManager drops={drops} refresh={refresh} stale={!!loadError} openKitchen={openKitchen} openFinance={openFinance} openPayments={openDropPayments}/><WaitlistManager drops={drops}/></section>
-   <section className="owner-panel" hidden={section!=="menu"} aria-label="Menu and recipes"><MenuManager/></section>
+   <section className="owner-panel" hidden={section!=="menu"} aria-label="Menu and recipes"><MenuV2Manager/><details className="owner-data-scope"><summary>Legacy menu &amp; recipes</summary><MenuManager/></details></section>
    <section className="owner-panel" hidden={section!=="inventory"} aria-label="Inventory"><StockManager active={section==="inventory"}/></section>
    <section className="owner-panel" hidden={section!=="kitchen"} aria-label="Kitchen and pickup"><KitchenManager drops={drops} refresh={refresh} active={section==="kitchen"} openPayment={openPayment} target={kitchenTarget}/></section>
    <section className="owner-panel" hidden={section!=="finances"} aria-label="Finances"><FinanceManager drops={drops} active={section==="finances"} target={financeTarget}/></section>
