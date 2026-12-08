@@ -10,6 +10,7 @@ import {COOKIE,isOwner} from "../../../lib/owner-auth";
 export const dynamic="force-dynamic";
 export default async function Page({searchParams}:{searchParams:Promise<{checkout?:string;view?:string}>}){
  const params=await searchParams,returned=params.checkout==="returned"||params.checkout==="cancelled",orderView=params.view==="order"||returned,diagnostics=params.view==="diagnostics"&&!returned;
+ if(process.env.VERCEL_ENV==="production"){const target=new URL("https://the-pothead-git-ph-011-application-foundation-v-and-l.vercel.app/guest/checkout");if(orderView)target.searchParams.set("view","order");redirect(target.href);}
  const cfg=previewAuth(),host=(await headers()).get("host"),token=(await cookies()).get(COOKIE)?.value;
  if(cfg&&host!==new URL(cfg.origin).host){const target=new URL("/guest/checkout",cfg.origin);if(returned)target.searchParams.set("checkout",params.checkout!);else if(orderView)target.searchParams.set("view","order");else if(diagnostics)target.searchParams.set("view","diagnostics");redirect(target.href);}
  const authorized=diagnostics&&!!cfg&&host===new URL(cfg.origin).host&&await isOwner(cfg,token);
