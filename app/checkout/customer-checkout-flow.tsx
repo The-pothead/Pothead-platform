@@ -1,0 +1,153 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+import Link from "next/link";
+import {MascotPortrait} from "../brand-art";
+import {dollars} from "../../lib/menu-v2";
+import type {MenuV2QuoteRequest} from "../../lib/menu-v2-quote-request";
+import type {PickupDetails} from "../../lib/customer-pickup-details";
+import {checkoutMessage,customerPost,pickupTime,readCustomerPayment,readOwnedReservation,type CustomerMenuHints,type OwnedReservation,type CustomerPaymentStatus} from "../../lib/customer-checkout-ui";
+
+const empty:PickupDetails={name:"",phone:"",color:"",make:"",model:""};
+const isPending=(p:CustomerPaymentStatus|null)=>p?.state==="creating"||p?.state==="attached";
+const isTerminal=(p:CustomerPaymentStatus|null)=>p?.state==="paid"||p?.state==="expired_unpaid"||p?.state==="released";
+const message=(e:unknown)=>checkoutMessage(e instanceof Error?e.message:"");
+function readDetails(v:unknown):PickupDetails|null{
+ if(v===null)return null;
+ if(!v||typeof v!=="object")throw Error("PH_INVALID_PICKUP_DETAILS");
+ const b=v as Record<string,unknown>;
+ if(!["name","phone","color","make","model"].every(k=>typeof b[k]==="string"))throw Error("PH_INVALID_PICKUP_DETAILS");
+ return {name:b.name as string,phone:b.phone as string,color:b.color as string,make:b.make as string,model:b.model as string};
+}
+export default function CustomerCheckoutFlow({request,hints,localSubtotal,onBack}:{request?:MenuV2QuoteRequest;hints?:CustomerMenuHints;localSubtotal?:number;onBack?:()=>void}){
+ const [slot,setSlot]=useState(""),[reservation,setReservation]=useState<OwnedReservation|null>(null),[payment,setPayment]=useState<CustomerPaymentStatus|null>(null),[details,setDetails]=useState<PickupDetails>(empty),[hasDetails,setHasDetails]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[attempted,setAttempted]=useState(false),[loaded,setLoaded]=useState(false);
+ const lock=useRef(false),requestId=useRef<string|null>(null),heading=useRef<HTMLHeadingElement>(null);
+ const recoverOnly=!request;
+ const activeId=reservation?.id??null;
+ const pending=isPending(payment);
+ const terminal=isTerminal(payment);
+ const selected=hints?.slots.find(s=>s.id===slot);
+ const eligible=hints?.slots.filter(s=>s.remaining>=(request?.potatoes.length??1))??[];
+ function update(field:keyof PickupDetails,value:string){setDetails(old=>({...old,[field]:value}));}
+ async function operation(fn:()=>Promise<void>){
+  if(lock.current)return;
+  lock.current=true;setBusy(true);setError("");
+  try{await fn();}catch(e){setError(message(e));}finally{lock.current=false;setBusy(false);setLoaded(true);}
+ }
+ async function inspect(r:OwnedReservation){
+  setReservation(r);
+  const p=readCustomerPayment(await customerPost("payment",{action:"status",id:r.id}),r.id);
+  setPayment(p);
+  if(!isTerminal(p)){
+   const saved=readDetails(await customerPost("pickup",{action:"read",id:r.id}));
+   if(saved){setDetails(saved);setHasDetails(true);}
+  }
+  requestAnimationFrame(()=>heading.current?.focus());
+ }
+ async function resume(){
+  await operation(async()=>{
+   const current=readOwnedReservation(await customerPost("checkout",{action:"current"}));
+   if(current)await inspect(current);else setError("No order was found in this browser session.");
+  });
+ }
+ async function reserve(){
+  if(!request||!selected||selected.remaining<request.potatoes.length)return;
+  await operation(async()=>{
+   await customerPost("checkout",{action:"start"});
+   const current=readOwnedReservation(await customerPost("checkout",{action:"current"}));
+   if(current&&current.state!=="released"){await inspect(current);return;}
+   requestId.current??=crypto.randomUUID();setAttempted(true);
+   const r=readOwnedReservation(await customerPost("checkout",{action:"reserve",command:{requestId:requestId.current,slotId:slot,quote:request}}));
+   if(!r||r.id!==requestId.current||r.dropId!==request.dropId||r.slotId!==slot)throw Error("PH_CUSTOMER_CHECKOUT_UNAVAILABLE");
+   await inspect(r);
+  });
+ }
+ async function pay(){
+  if(!reservation||!payment||terminal)return;
+  await operation(async()=>{
+   if(payment.state==="reserved"){
+    const saved=readDetails(await customerPost("pickup",{action:"save",id:reservation.id,details}));
+    if(!saved)throw Error("PH_INVALID_PICKUP_DETAILS");
+    setDetails(saved);setHasDetails(true);
+   }
+   const next=readCustomerPayment(await customerPost("payment",{action:"checkout",id:reservation.id}),reservation.id);
+   setPayment(next);
+   if(next.url)window.location.assign(next.url);
+  });
+ }
+ async function refresh(){
+  if(!activeId)return;
+  await operation(async()=>setPayment(readCustomerPayment(await customerPost("payment",{action:"status",id:activeId}),activeId)));
+ }
+ async function cancel(){
+  if(!activeId||!payment||!["reserved","unstarted"].includes(payment.state))return;
+  await operation(async()=>setPayment(readCustomerPayment(await customerPost("payment",{action:"cancel",id:activeId}),activeId)));
+ }
+ // Returning from Stripe never means paid. Retrieve the owned reservation, then poll only stored status.
+ useEffect(()=>{
+  if(!recoverOnly)return;
+  const controller=new AbortController();
+  let cancelled=false;
+  async function load(){
+   try{
+    const current=readOwnedReservation(await customerPost("checkout",{action:"current"},controller.signal));
+    if(cancelled)return;
+    if(!current){setError("No order was found in this browser session.");return;}
+    setReservation(current);
+    const next=readCustomerPayment(await customerPost("payment",{action:"status",id:current.id},controller.signal),current.id);
+    if(cancelled)return;
+    setPayment(next);
+    if(!isTerminal(next)){
+     const saved=readDetails(await customerPost("pickup",{action:"read",id:current.id},controller.signal));
+     if(!cancelled&&saved){setDetails(saved);setHasDetails(true);}
+    }
+   }catch(e){if(!cancelled)setError(message(e));}
+   finally{if(!cancelled)setLoaded(true);}
+  }
+  void load();
+  return()=>{cancelled=true;controller.abort();};
+ },[recoverOnly]);
+ useEffect(()=>{
+  if(!activeId||!pending||busy)return;
+  const controller=new AbortController();let stopped=false,timer:ReturnType<typeof setTimeout>|undefined,checks=0;
+  async function poll(){
+   try{
+    const next=readCustomerPayment(await customerPost("payment",{action:"status",id:activeId},controller.signal),activeId!);
+    if(stopped)return;
+    setPayment(next);
+    if(!isPending(next))return;
+   }catch{if(stopped)return;}
+   if(++checks<12&&!stopped)timer=setTimeout(poll,5000);
+  }
+  timer=setTimeout(poll,5000);
+  return()=>{stopped=true;controller.abort();if(timer)clearTimeout(timer);};
+ },[activeId,pending,busy]);
+ return <section className="ph-customer-checkout" aria-labelledby="customer-checkout-title">
+  <div className="ph-menu-top"><div><p className="eyebrow">THE POTHEAD / CHECKOUT</p><h1 id="customer-checkout-title" ref={heading} tabIndex={-1}>{payment?.state==="paid"?"You're loaded.":terminal?"Checkout closed.":reservation?"Pickup & payment.":"Choose pickup."}</h1></div><MascotPortrait rotation={1}/></div>
+  <p className="ph-test-note">Sandbox checkout · use fictional contact details and a Stripe test card only. No real charge or food order.</p>
+  {error&&<p className="notice" role="alert">{error}</p>}
+  {!reservation&&request&&<section className="ph-custom-section">
+   <h2>Pickup time</h2><p>{request.potatoes.length} potato{request.potatoes.length===1?"":"es"} · {dollars(localSubtotal??0)}</p>
+   {!eligible.length?<p>No pickup times currently have enough room for your bag.</p>:<fieldset disabled={busy||attempted}><legend className="muted">Available times (Central time)</legend><div className="ph-checkout-slots">{eligible.map(s=><label key={s.id} className="ph-checkout-slot" data-selected={slot===s.id}><input type="radio" name="pickup-slot" checked={slot===s.id} onChange={()=>setSlot(s.id)}/><span>{pickupTime(s.startsAt)}</span></label>)}</div></fieldset>}
+   <button className="cta" disabled={!slot||busy} onClick={reserve}>{busy?"Checking availability…":attempted?"Recover reservation":"Continue to pickup details"}</button>
+   {!attempted&&onBack&&<button className="ph-back" disabled={busy} onClick={onBack}>← Back to bag</button>}
+   {attempted&&<Link href="/checkout" className="ph-back">Recover checkout</Link>}
+  </section>}
+  {!reservation&&recoverOnly&&<section className="ph-custom-section"><h2>Find your checkout</h2><p role="status">{loaded?"Check this browser for your most recent order.":"Finding your checkout…"}</p><button className="cta" disabled={busy||!loaded} onClick={resume}>Check my order</button></section>}
+  {reservation&&<div className="ph-menu-custom-grid"><div>
+   {payment?.state==="paid"?<section className="ph-custom-section" role="status"><h2>Payment confirmed</h2><p>Your test payment was verified. This is a sandbox confirmation, not a food order.</p><p>Reference: <strong>{reservation.id.slice(0,8).toUpperCase()}</strong></p></section>:terminal?<section className="ph-custom-section"><h2>Reservation released</h2><p>No further payment is needed for this checkout.</p>{request&&<Link className="cta" href={"/menu?customer=1&drop="+request.dropId}>Return to menu</Link>}</section>:!payment?<section className="ph-custom-section"><h2>Checking reservation</h2><button className="cta" disabled={busy} onClick={()=>void operation(()=>inspect(reservation))}>Recover checkout</button></section>:<>
+   {pending?<section className="ph-custom-section"><h2>Waiting for payment confirmation</h2><p role="status">We are checking the original checkout. Do not pay again or create a replacement order.</p><button className="cta" disabled={busy} onClick={refresh}>Check order status</button><button className="ph-back" disabled={busy} onClick={pay}>Resume original test checkout</button></section>:<form className="ph-custom-section ph-pickup-form" onSubmit={e=>{e.preventDefault();void pay();}}>
+    <h2>Pickup contact</h2><fieldset disabled={busy||payment.state!=="reserved"}>
+    <label>Pickup name<input required autoComplete="name" maxLength={80} value={details.name} onChange={e=>update("name",e.target.value)}/></label>
+    <label>Phone number<input required type="tel" autoComplete="tel" maxLength={32} value={details.phone} onChange={e=>update("phone",e.target.value)}/></label>
+    <h2>What are you driving?</h2>
+    <label>Vehicle color<input required maxLength={30} value={details.color} onChange={e=>update("color",e.target.value)}/></label>
+    <div className="ph-pickup-grid"><label>Make<input required maxLength={40} value={details.make} onChange={e=>update("make",e.target.value)}/></label><label>Model<input required maxLength={50} value={details.model} onChange={e=>update("model",e.target.value)}/></label></div>
+    </fieldset>
+    {payment.state==="unstarted"&&<p>{hasDetails?"Saved pickup details are locked for this checkout.":"Pickup details are locked. Recover this checkout before paying."}</p>}
+    <button className="cta" type="submit" disabled={busy||payment.state==="unstarted"&&!hasDetails}>{busy?"Opening checkout…":"Continue to secure test payment"}</button>
+    <button type="button" className="ph-back" disabled={busy} onClick={cancel}>Cancel reservation</button>
+   </form>}
+   </>}
+   </div><aside className="ph-builder-summary" aria-label="Checkout total"><h2>Order summary</h2><dl><div><dt>Subtotal</dt><dd>{dollars(reservation.subtotalCents)}</dd></div><div><dt>Sandbox tax</dt><dd>$0.00</dd></div><div className="ph-builder-total"><dt>Test total</dt><dd>{dollars(reservation.subtotalCents)}</dd></div></dl>{reservation.dropId===request?.dropId&&localSubtotal!==undefined&&localSubtotal!==reservation.subtotalCents&&<p>Showing your existing reservation, not the current bag.</p>}<Link className="ph-back" href="/checkout">My checkout</Link></aside></div>}
+ </section>;
+}
