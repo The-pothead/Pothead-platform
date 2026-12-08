@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP on
 begin;
-insert into pothead_private.preview_gate(enabled) values(true);
+update pothead_private.preview_gate set enabled=true;
 do $$ begin
  if has_function_privilege('anon','public.pothead_preview_menu_v2()','EXECUTE') or has_function_privilege('anon','public.pothead_preview_save_menu_v2(uuid,text,text,integer,jsonb)','EXECUTE') or has_table_privilege('authenticated','pothead_private.menu_v2_revisions','UPDATE') or has_table_privilege('authenticated','pothead_private.menu_v2_revisions','SELECT') then raise exception 'V2 grant leak';end if;
 end $$;
