@@ -27,7 +27,7 @@ export default function PaymentRehearsal({drop,id,onTerminal}:{drop:string;id:st
   finally{guard.current=false;setBusy(false);}
  }
  const terminal=result&&["paid","expired_unpaid","released"].includes(result.state);
- return <details className="ph-v2-drop-group"><summary>Test payment</summary><small className="muted">Sandbox only · no real customer order · fictional zero tax</small>
+ return <section className="ph-v2-drop-group" aria-label="Test payment"><h4>Test payment</h4><small className="muted">Sandbox only · no real customer order · fictional zero tax</small>
  <div><button type="button" disabled={busy} onClick={()=>void act("status")}>Check payment state</button></div>
  {result&&<><p><strong>{states[result.state]}</strong> · {dollars(result.subtotalCents)}</p>{result.session&&<p><small>{result.session}</small></p>}{result.expiresAt&&<p>Session expires {new Date(result.expiresAt*1000).toLocaleString("en-US",{timeZone:"America/Chicago"})} CT</p>}
  {!terminal&&!uncertain&&<button type="button" disabled={busy} onClick={()=>void act("checkout")}>{result.state==="attached"?"Recover test checkout":result.state==="creating"?"Retry same test checkout":"Open test checkout"}</button>}
@@ -36,5 +36,5 @@ export default function PaymentRehearsal({drop,id,onTerminal}:{drop:string;id:st
  </>}
  {notice&&<p role="status">{notice}</p>}
  {uncertain&&<p role="alert">Do not start a replacement payment. Check the original reservation.</p>}
- </details>;
+ </section>;
 }
