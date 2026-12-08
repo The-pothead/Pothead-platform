@@ -124,3 +124,6 @@
 .ph-pickup-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .ph-customer-checkout :is(button,a,input):focus-visible{outline:3px solid #e6ac43;outline-offset:3px}
 @media(max-width:480px){.ph-customer-checkout{margin:14px auto 32px}.ph-pickup-grid{grid-template-columns:1fr;gap:0}.ph-customer-checkout .ph-builder-summary{position:static}.ph-checkout-slots{grid-template-columns:1fr}}
+
+/* Customer order tracking */
+.ph-tracking-steps{list-style:none;padding:0;margin:18px 0;display:grid;gap:10px}.ph-tracking-steps li{display:flex;align-items:center;gap:12px;min-height:42px;font-weight:700}.ph-tracking-steps li span{display:grid;place-items:center;flex:0 0 32px;height:32px;border:2px solid currentColor;border-radius:50%}.ph-tracking-steps li[data-complete=true] span{background:#e6ac43;color:#18160e;border-color:#18160e}.ph-tracking-steps li[aria-current=step]{text-decoration:underline;text-underline-offset:4px}.ph-receipt-line{display:flex;justify-content:space-between;gap:12px;padding:8px 0}.ph-receipt-line dd{margin:0;white-space:nowrap}.ph-tracking summary{min-height:44px;cursor:pointer;font-weight:700;padding:10px 0}
