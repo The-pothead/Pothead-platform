@@ -508,3 +508,19 @@ test("pickup transport derives proof from cookie and rejects invalid ownership w
  assert.deepEqual(await runPickupAction("sb_secret_fixture_0123456789",cap.cookieValue,input,send),input.details);
  await assert.rejects(runPickupAction("sb_secret_fixture_0123456789","invalid",input,send),/PH_CHECKOUT_SESSION_REQUIRED/);
 });
+
+import {readOwnedReservation,readCustomerPayment,checkoutMessage,pickupTime} from "../lib/customer-checkout-ui.ts";
+test("customer UI accepts only owned reservation and test payment status, not arbitrary redirects",()=>{
+ const id="a0000000-0000-4000-8000-000000000004",dropId=savedDrop.id,slotId="a0000000-0000-4000-8000-000000000003";
+ const r={id,dropId,slotId,state:"held",subtotalCents:1099,revision:2};
+ assert.deepEqual(readOwnedReservation(r),r);
+ assert.equal(readOwnedReservation(null),null);
+ assert.throws(()=>readOwnedReservation({...r,subtotalCents:-1}),/PH_CUSTOMER_CHECKOUT_UNAVAILABLE/);
+ const payment={id,state:"attached",subtotalCents:1099,expiresAt:1800002100,url:"https://checkout.stripe.com/c/pay/cs_test_CustomerFixture#example"};
+ assert.deepEqual(readCustomerPayment(payment,id),payment);
+ for(const url of ["https://evil.example/c/pay/cs_test_CustomerFixture","https://checkout.stripe.com/c/pay/cs_live_Fixture","https://checkout.stripe.com@evil.example/c/pay/cs_test_Fixture"])assert.throws(()=>readCustomerPayment({...payment,url},id),/PH_CUSTOMER_PAYMENT_UNCERTAIN/);
+ assert.throws(()=>readCustomerPayment({...payment,state:"paid"},id),/PH_CUSTOMER_PAYMENT_UNCERTAIN/);
+ assert.equal(readCustomerPayment({...payment,url:undefined,state:"paid"},id).state,"paid");
+ assert.match(checkoutMessage("PH_CUSTOMER_PAYMENT_UNCERTAIN"),/Do not start another order/);
+ assert.match(pickupTime("2026-12-09T12:00:00Z"),/6:00 AM CST/);
+});
