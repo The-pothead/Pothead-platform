@@ -9,9 +9,9 @@ export default function SiteNav({ownerPage=false,checkoutPage=false,orderView=fa
  const permanent=process.env.VERCEL_ENV==="production";
  const orderHref=preview?new URL("/guest/checkout",preview.origin).href:permanent?"/guest/checkout":homeHref+"#order";
  return <header className="site-header">
-  <Link href={preview?orderHref:homeHref} className="brand" aria-label="The Pothead home"><BrandWordmark compact/></Link>
+  <Link href={homeHref} className="brand" aria-label="The Pothead home"><BrandWordmark compact/></Link>
   <nav className="site-nav" aria-label="Main navigation">
-   {!preview&&<Link href={homeHref} aria-current={ownerPage||checkoutPage||crewPage?undefined:"page"} className="nav-link">Home</Link>}
+   {<Link href={homeHref} aria-current={ownerPage||checkoutPage||crewPage?undefined:undefined} className="nav-link">Home</Link>}
    {!permanent&&<Link href="/menu" className="nav-link">Menu</Link>}
    <Link href={orderHref} className="nav-link" aria-current={checkoutPage&&!orderView?"page":undefined}>Order</Link>
    {(preview||permanent)&&<Link href={orderHref+"?view=order"} className="nav-link" aria-current={orderView?"page":undefined}>My order</Link>}

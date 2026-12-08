@@ -128,6 +128,26 @@ for(const width of [320,390,768,1280]){
   await page.evaluate(()=>window.scrollTo(0,0));
   await checkWidth("Potato Patch");
   await page.screenshot({path:"ui-audit-results/crew-"+width+".png",fullPage:true});
+  await page.goto(origin+"/ui-audit-local?view=brand-home");
+  await visible(page.getByRole("heading",{name:"Get baked. Get loaded.",exact:true}));
+  await visible(page.getByText("New customer ordering is not open.",{exact:true}));
+  assert.equal(await page.locator(".ph-home-signature-grid article").count(),6);
+  assert.equal(await page.locator("#spud-lab .ph-universe-status").innerText(),"No experiments announced yet.");
+  assert.equal(await page.locator("#secret-stash .ph-universe-status").innerText(),"No new teasers yet.");
+  assert.equal(await page.locator('#orders a[href="/checkout"]').count(),1);
+  assert.equal(await page.locator('#orders a[href="/checkout/receipt"]').count(),1);
+  assert.equal(await page.locator('#orders a[href="/guest/checkout?view=order"]').count(),1);
+  const discoveryNav=page.getByRole("navigation",{name:width<=850?"Mobile storefront navigation":"Storefront navigation"});
+  await visible(discoveryNav);
+  await discoveryNav.getByRole("link",{name:"Drops",exact:true}).click();
+  assert.equal(new URL(page.url()).hash,"#drops");
+  await checkWidth("discovery storefront");
+  for(const img of await page.locator(".ph-brand-home .ph-comic-art img").all()){await img.scrollIntoViewIfNeeded();await img.evaluate(el=>el.decode());}
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.screenshot({path:"ui-audit-results/brand-home-"+width+".png",fullPage:true});
+  await page.getByRole("link",{name:"Meet the Crew",exact:false}).click();
+  await visible(page.getByRole("heading",{name:"Meet the Crew.",exact:true}));
+  await checkWidth("crew discovery navigation");
   await page.goto(origin+"/ui-audit-local");
   await page.waitForFunction(()=>[...document.querySelectorAll(".ph-wordmark img,.ph-mascot-portrait img")].length>=2&&[...document.querySelectorAll(".ph-wordmark img,.ph-mascot-portrait img")].every(img=>img.complete&&img.naturalWidth>0));
   assert.equal(await page.locator(".storefront-shell").evaluate(el=>getComputedStyle(el).color),"rgb(37, 34, 30)");

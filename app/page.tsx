@@ -1,12 +1,15 @@
 import Link from "next/link";
 import {redirect} from "next/navigation";
+import {headers} from "next/headers";
+import BrandHome from "./brand-home";
+import {customerCheckoutConfig} from "../lib/customer-checkout-transport";
 import {previewAuth} from "../lib/preview-api";
 import SiteNav from "./site-nav";
 import {ComicArt,CrewStrip,FoundingCrew,ComicBeat} from "./brand-art";
 import Demo from "./storefront";
 
 export const dynamic="force-dynamic";
-export default function Home(){
+export default async function Home(){
  const preview=previewAuth();
  // Public domain is an entry point, never a path into the preview database.
  if(process.env.VERCEL_ENV==="production")return <div className="storefront-shell"><main className="wrap">
@@ -17,7 +20,11 @@ export default function Home(){
   <div className="ph-chapter-heading" id="how-it-works"><span className="ph-chapter-kicker">THE PICKUP STORY / 02–04</span><h2>From drop to curb.</h2></div><section aria-label="How ordering works" className="ph-comic-how"><div className="ph-comic-panel ph-scroll-panel"><ComicBeat character="detective" caption="On the case." number="02"/><article><span className="ph-step">PICK A DROP</span><strong>Limited batches</strong><p>Choose an available release.</p></article></div><div className="ph-comic-panel ph-scroll-panel"><ComicBeat character="diner" caption="Stack it up." number="03"/><article><span className="ph-step">GET LOADED</span><strong>Choose your potatoes</strong><p>Review your bag and schedule pickup.</p></article></div><div className="ph-comic-panel ph-scroll-panel"><ComicBeat character="cowboy" caption="See you curbside." number="04"/><article><span className="ph-step">PULL UP</span><strong>Curbside pickup</strong><p>Provide vehicle details so we can identify your order.</p></article></div></section>
   <CrewStrip/><div className="ph-comic-finale ph-scroll-panel"><FoundingCrew/></div><footer className="ph-footer"><strong>Get Baked. Get Loaded.</strong><Link href="/owner">Owner access</Link></footer>
  </main></div>;
- if(preview)redirect(new URL("/guest/checkout",preview.origin).href);
+ if(preview){
+  if((await headers()).get("host")!==new URL(preview.origin).host)redirect(preview.origin);
+  const customer=customerCheckoutConfig();
+  return <BrandHome orderingEnabled={customer?.enabled===true} recoveryAvailable={!!customer}/>;
+ }
  return <div className="storefront-shell"><main className="wrap">
   <a className="ph-skip" href="#order">Skip to ordering</a>
   <SiteNav/>
