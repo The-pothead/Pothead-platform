@@ -9,3 +9,6 @@ Source: owner-supplied Brand Standards v01 (December 2026), page 1. The wordmark
 The main character leads the customer experience; the other characters rotate through customer-facing moments. Never permanently assign characters to menu items. The owner workspace uses the visual identity without mascot decoration. The final vector logo, simplified badge and TP monogram are still pending approval. Do not substitute generated lookalikes.
 
 The build exposes the illustrations only when all nine assets are present. Original aspect ratios are preserved. No real food photos were supplied; menu items remain text-only until authentic photography is available.
+
+## Full character edition
+The seven owner-supplied standalone character illustrations supersede the crew-board portrait crops in customer-facing artwork. `comic/*.webp` preserves each complete illustration and its original white background, optimized to 768 × 768. Use CSS composition rather than editing the character. The homepage uses numbered panels and a crew spread; checkout and tracking use compact full-body cameos. Do not attach a character to an individual menu item.
