@@ -7,7 +7,9 @@ begin
  begin perform public.pothead_issue_permanent_checkout(p,null);raise exception 'disabled gate accepted';exception when raise_exception then if sqlerrm<>'PH_CHECKOUT_DISABLED' then raise;end if;end;
  perform public.pothead_issue_browser_checkout(c,null);
  update pothead_private.commerce_control set permanent_checkout_enabled=true where singleton;
- if not public.pothead_issue_permanent_checkout(p,null) or not public.pothead_permanent_guest_allowed(p) or public.pothead_permanent_guest_allowed(c) then raise exception 'origin binding failed';end if;
+ -- Run issuance as a separate statement; STABLE predicates otherwise use the snapshot from before issuance.
+ if not public.pothead_issue_permanent_checkout(p,null) then raise exception 'permanent issuance failed';end if;
+ if not public.pothead_permanent_guest_allowed(p) or public.pothead_permanent_guest_allowed(c) then raise exception 'origin binding failed';end if;
  select order_key into h from pothead_private.guest_passes where digest=encode(sha256(convert_to(p,'UTF8')),'hex');
  select order_key into l from pothead_private.guest_passes where digest=encode(sha256(convert_to(c,'UTF8')),'hex');
  if h is null or l is null or exists(select 1 from pothead_private.payment_holds where id in(h,l)) then raise exception 'unexpected reservation';end if;
