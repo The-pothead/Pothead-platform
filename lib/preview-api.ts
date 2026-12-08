@@ -14,7 +14,7 @@ export function ownerWorkspaceConfig(env:Record<string,string|undefined>=process
  if(permanentOwnerSandbox(env))return authConfig(env);
  return previewConnection(env)?authConfig(env):null;
 }
-export async function ownerRpc(config:AuthConfig,token:unknown,name:"catalog"|"queue"|"place"|"transition"|"issue_guest_pass"|"create_drop"|"drop_status"|"menu"|"inventory_definition"|"save_recipe"|"publish_recipe"|"refresh_draft_menu"|"stock"|"stock_move"|"enable_stock"|"kitchen"|"finance"|"expense"|"void_expense"|"payments"|"approve_refund"|"checkout_reserve"|"notifications"|"waitlist"|"pickup_search"|"menu_v2"|"save_menu_v2"|"menu_v2_drop"|"save_menu_v2_drop"|"menu_v2_stock"|"save_menu_v2_stock",body:unknown={}){
+export async function ownerRpc(config:AuthConfig,token:unknown,name:"catalog"|"queue"|"place"|"transition"|"issue_guest_pass"|"create_drop"|"drop_status"|"menu"|"inventory_definition"|"save_recipe"|"publish_recipe"|"refresh_draft_menu"|"stock"|"stock_move"|"enable_stock"|"kitchen"|"finance"|"expense"|"void_expense"|"payments"|"approve_refund"|"checkout_reserve"|"notifications"|"waitlist"|"pickup_search"|"menu_v2"|"save_menu_v2"|"menu_v2_drop"|"save_menu_v2_drop"|"menu_v2_stock"|"save_menu_v2_stock"|"menu_v2_kitchen",body:unknown={}){
  if(!validToken(token)||!await isOwner(config,token))return {ok:false as const,status:403,data:null};
  try{
  const res=await fetch(config.url+"/rest/v1/rpc/pothead_preview_"+name,{method:"POST",headers:{apikey:config.key,Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
