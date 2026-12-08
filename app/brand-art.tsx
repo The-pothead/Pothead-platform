@@ -25,5 +25,5 @@ export function ComicBeat({character,caption,number}:{character:ComicCharacter;c
 }
 export function CrewStrip(){
  if(!artReady)return null;
- return <section className="ph-comic-crew" aria-labelledby="crew-heading"><header><p className="eyebrow">THE FOUNDING CREW</p><h2 id="crew-heading">Good food.<br/>Questionable personalities.</h2></header><div className="ph-comic-crew-grid">{(["detective","cowboy","diner","main","flower","scientist","fisherman"] as const).map((character,i)=><figure key={character} className={"ph-comic-character "+(character==="main"?"ph-comic-character-lead":"")}><span className="ph-comic-number">{String(i+1).padStart(2,"0")}</span><ComicArt character={character}/></figure>)}</div></section>;
+ return <section className="ph-comic-crew ph-scroll-panel" aria-labelledby="crew-heading"><header><p className="eyebrow">THE FOUNDING CREW</p><h2 id="crew-heading">Good food.<br/>Questionable personalities.</h2></header><div className="ph-comic-crew-grid">{(["detective","cowboy","diner","main","flower","scientist","fisherman"] as const).map((character,i)=><figure key={character} className={"ph-comic-character ph-scroll-panel "+(character==="main"?"ph-comic-character-lead":"")}><span className="ph-comic-number">{String(i+1).padStart(2,"0")}</span><ComicArt character={character}/></figure>)}</div></section>;
 }
