@@ -3,6 +3,7 @@ import {COOKIE,sameOrigin} from "../../../../../lib/owner-auth";
 import {ownerWorkspaceConfig,ownerRpc} from "../../../../../lib/preview-api";
 import {snapshotMenu} from "../../../../../lib/menu-v2-snapshot";
 import {parseMenuV2QuoteRequest,authoritativePreviewQuote} from "../../../../../lib/menu-v2-quote-request";
+import {kitchenPreview} from "../../../../../lib/menu-v2-kitchen";
 export const dynamic="force-dynamic";
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
 export async function POST(req:Request){
@@ -24,6 +25,6 @@ export async function POST(req:Request){
  try{
   const quote=authoritativePreviewQuote(parsed,menu);
   // A read-only rehearsal. The result is NOT a reservation, payment amount or inventory hold.
-  return reply({ok:true,version:menu.catalog.version,previewOnly:true,quote});
+  return reply({ok:true,version:menu.catalog.version,previewOnly:true,quote,kitchen:kitchenPreview(parsed.potatoes,parsed.extras,menu.availability,menu.catalog)});
  }catch(e){return reply({ok:false,code:e instanceof Error&&e.message==="PH_STALE_MENU_V2"?"PH_STALE_MENU_V2":"PH_INVALID_MENU_V2_QUOTE"},409);}
 }
