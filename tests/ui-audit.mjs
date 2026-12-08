@@ -12,13 +12,14 @@ const browser=await chromium.launch({headless:true});
 const failures=[];
 for(const width of [320,390,768,1280]){
  const context=await browser.newContext({viewport:{width,height:850},serviceWorkers:"block"});
- const page=await context.newPage();page.setDefaultTimeout(12000);let reservation=false,price=1400;const unexpected=[];let menuRevision=1;let dropSnapshot=null;let quoteCalls=0;let menuPayload={label:"The Classic",priceCents:999,enabled:true,description:"",allergens:"",slots:{butter:8,bacon:16}};
+ const page=await context.newPage();page.setDefaultTimeout(12000);let reservation=false,price=1400;let brandRecords=[];const unexpected=[];let menuRevision=1;let dropSnapshot=null;let quoteCalls=0;let menuPayload={label:"The Classic",priceCents:999,enabled:true,description:"",allergens:"",slots:{butter:8,bacon:16}};
  page.on("pageerror",e=>unexpected.push(String(e)));
  await context.route("**/*",async route=>{
   const req=route.request(),u=new URL(req.url());
   if(u.origin!==origin){unexpected.push("External request blocked: "+u.origin);return route.abort();}
   if(!u.pathname.startsWith("/api/"))return route.continue();
   const reply=body=>route.fulfill({status:200,contentType:"application/json",body:JSON.stringify(body)});
+  if(u.pathname==="/api/owner/brand"){if(body.action==="read")return reply({ok:true,result:{previewOnly:true,records:brandRecords}});assert.equal(body.action,"save");assert.equal(body.kind,"profile");assert.equal(body.key,"bud");assert.equal(body.expected,brandRecords.length);const row={kind:body.kind,key:body.key,revision:body.expected+1,status:body.status,payload:body.payload,starts_at:body.starts,ends_at:body.ends,drop_id:body.drop,display_order:body.order};brandRecords=[row];return reply({ok:true,result:row});}
   const body=req.postDataJSON?.()??{};
   if(u.pathname==="/api/guest/session")return reply({ok:true,sessionTag:"a".repeat(64),result:{drops:catalog.map(d=>({...d,items:d.items.map(i=>({...i,price_cents:price}))})),reservationId:reservation?order:null}});
   if(u.pathname==="/api/guest/history")return reply({ok:true,receipts:reservation?[receipt]:[]});
@@ -193,6 +194,9 @@ for(const width of [320,390,768,1280]){
   await page.emulateMedia({media:"print"});assert.equal(await page.getByText("White Ford F-150").isVisible(),false);await page.emulateMedia({media:"screen"});await page.waitForFunction(()=>!matchMedia("print").matches);
   await section("finances","Finances");await page.locator("#finance-drop").waitFor({state:"visible"});await page.locator("#finance-drop").selectOption(drop);await visible(page.getByText("Estimated booked contribution",{exact:true}));await checkWidth("finance loaded");
   await section("payments","Payments");await page.locator("#payment-drop").selectOption(drop);await visible(page.getByRole("heading",{name:/Verified test orders/}));await checkWidth("payments loaded");await page.getByRole("button",{name:"Customer notifications",exact:true}).click();await page.locator("#notification-drop").selectOption(drop);await visible(page.getByText("0 notification intents in selected drop"));await checkWidth("notifications");
+  await section("brand","Brand & promotions");await page.getByRole("button",{name:"Load brand content",exact:true}).click();await page.getByLabel("Signature phrase",{exact:true}).fill("Fixture phrase");await page.getByRole("button",{name:"Save draft",exact:true}).click();await visible(page.getByText("Saved · draft · revision 1",{exact:true}));assert.equal(brandRecords[0].payload.phrase,"Fixture phrase");await checkWidth("brand editor");await page.screenshot({path:"ui-audit-results/brand-owner-"+width+".png",fullPage:true});
+  await page.goto(origin+"/ui-audit-local?view=brand-published");await visible(page.getByText("Fictional scheduled teaser",{exact:true}));assert.equal(await page.locator("#secret-stash .ph-universe-status").count(),0);await checkWidth("published promotion");
+  await page.goto(origin+"/ui-audit-local?view=owner");await visible(page.getByRole("heading",{name:"Orders in progress"}));
   await section("settings","Settings");assert.deepEqual(unexpected,[]);console.log("PASS",width);
  }catch(e){failures.push(width+": "+String(e));await page.screenshot({path:"ui-audit-results/failure-"+width+".png",fullPage:true}).catch(()=>{});console.error("FAIL",width,e);console.error("Visible state",await page.evaluate(()=>({heading:document.querySelector(".owner-topbar h1")?.textContent,print:matchMedia("print").matches,controls:[...document.querySelectorAll("#finance-drop,#payment-drop,#notification-drop")].map(el=>({id:el.id,visible:!!el.getClientRects().length,disabled:el.disabled,hiddenAncestor:el.closest("[hidden]")?.getAttribute("aria-label")??null}))})).catch(()=>null));}
  finally{await context.close();}

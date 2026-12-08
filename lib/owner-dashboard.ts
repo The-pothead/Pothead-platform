@@ -7,6 +7,7 @@ export const OWNER_SECTIONS=[
  {id:"kitchen",label:"Kitchen & pickup",description:"Preparation requirements and pickup queues",icon:"kitchen"},
  {id:"finances",label:"Finances",description:"Estimate costs, margins and drop contribution",icon:"finance"},
  {id:"payments",label:"Payments",description:"Monitor test reservations, refunds and payment exceptions",icon:"payments"},
+ {id:"brand",label:"Brand & promotions",description:"Manage character profiles and storefront campaigns",icon:"brand"},
  {id:"settings",label:"Settings",description:"Access, preferences and diagnostics",icon:"settings"}
 ] as const;
 export type Section=typeof OWNER_SECTIONS[number]["id"];
@@ -21,7 +22,7 @@ export function filterOrders<T extends OrderSummary>(orders:T[],status:string,qu
  return orders.filter(o=>(status==="all"||(status==="active"&&isActiveOrder(o.status))||o.status===status)&&(!q||[o.id,o.drop,...o.items.map(i=>i.name)].some(s=>s.toLowerCase().includes(q)))).sort((a,b)=>a.pickup.localeCompare(b.pickup)||a.id.localeCompare(b.id));
 }
 
-export const OWNER_NAV_GROUPS=[{label:"Daily operations",ids:["overview","orders","drops","kitchen"]},{label:"Business",ids:["menu","inventory","finances","payments"]},{label:"Administration",ids:["settings"]}] as const;
+export const OWNER_NAV_GROUPS=[{label:"Daily operations",ids:["overview","orders","drops","kitchen"]},{label:"Business",ids:["menu","inventory","finances","payments"]},{label:"Marketing",ids:["brand"]},{label:"Administration",ids:["settings"]}] as const;
 export function isOwnerSection(value:unknown):value is Section{return typeof value==="string"&&OWNER_SECTIONS.some(s=>s.id===value);}
 
 export const ACTIVE_ORDER_STATUSES=["confirmed","preparing","ready"] as const;

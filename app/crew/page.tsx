@@ -5,6 +5,7 @@ import type {Metadata} from "next";
 import {previewAuth} from "../../lib/preview-api";
 import {ExploreNav} from "../explore-nav";
 import {CrewProfiles} from "../brand-art";
+import {publishedBrand} from "../../lib/brand-content-server";
 export const metadata:Metadata={title:"Meet the Crew | The Pothead",description:"Meet the seven founding characters of The Pothead.",robots:{index:false,follow:false}};
 export const dynamic="force-dynamic";
 export default async function PotatoPatch(){
@@ -14,7 +15,7 @@ export default async function PotatoPatch(){
  return <div className="storefront-shell ph-discovery-shell"><main className="wrap ph-potato-patch">
   <a className="ph-skip" href="#crew-content">Skip to the crew</a><ExploreNav page="crew"/>
   <section className="ph-patch-intro" id="crew-content" aria-labelledby="patch-heading"><p className="eyebrow">THE POTATO PATCH · VOL. 01</p><h1 id="patch-heading">Meet the Crew.</h1><p>Good food. Questionable personalities.</p><div className="ph-actions"><Link className="ph-primary" href="/menu">Explore the menu <span aria-hidden="true">→</span></Link></div></section>
-  <CrewProfiles/>
+  <CrewProfiles records={await publishedBrand((await headers()).get("host"))}/>
   <footer className="ph-footer"><strong>Get Baked. Get Loaded.</strong><Link href={cfg?"/guest/checkout?view=order":"/"}>{cfg?"My order":"Home"}</Link></footer>
  </main></div>;
 }

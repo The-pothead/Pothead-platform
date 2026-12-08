@@ -13,7 +13,7 @@ test("malformed JSON values never throw or pass",()=>{for(const value of [null,u
 test("reject unapproved custom fields, prices and contact data",()=>{assert.equal(validateDemoReview({...bag(),email:"fake@example.test"}).ok,false);assert.equal(validateDemoReview(bag([{...line(1),price:1}])).ok,false);assert.equal(validateDemoReview(bag([{...line(1),customBuild:"extra"}])).ok,false)});
 
 import {OWNER_SECTIONS,overviewMetrics,filterOrders} from "../lib/owner-dashboard.ts";
-test("owner dashboard exposes nine distinct sections and no hidden operations",()=>{assert.deepEqual(OWNER_SECTIONS.map(s=>s.id),["overview","orders","drops","menu","inventory","kitchen","finances","payments","settings"]);});
+test("owner dashboard exposes ten distinct sections and no hidden operations",()=>{assert.deepEqual(OWNER_SECTIONS.map(s=>s.id),["overview","orders","drops","menu","inventory","kitchen","finances","payments","brand","settings"]);});
 test("overview excludes cancellations and distinguishes ready orders from potato counts",()=>{const orders=[{id:"abc",drop:"Pilot",status:"confirmed",quantity:3,subtotal_cents:3000,pickup:"2026-12-10T18:00:00Z",items:[{name:"Classic",quantity:3}]},{id:"def",drop:"Pilot",status:"ready",quantity:2,subtotal_cents:2400,pickup:"2026-12-10T17:40:00Z",items:[{name:"Hotbox",quantity:2}]},{id:"ghi",drop:"Regular",status:"cancelled",quantity:4,subtotal_cents:4000,pickup:"2026-12-10T18:20:00Z",items:[]},{id:"jkl",drop:"Pilot",status:"collected",quantity:1,subtotal_cents:1000,pickup:"2026-12-10T17:20:00Z",items:[]}];assert.deepEqual(overviewMetrics(orders,[{id:"d",label:"Pilot",status:"published",capacity:25,remaining:19}]),{bookedCents:6400,bookedPotatoes:6,awaitingPrep:3,readyOrders:1,collectedCents:1000,publishedDrops:1});assert.deepEqual(filterOrders(orders,"all","pilot").map(o=>o.id),["jkl","def","abc"]);assert.deepEqual(filterOrders(orders,"ready","hotbox").map(o=>o.id),["def"]);assert.equal(filterOrders(orders,"cancelled","pilot").length,0);});
 
 import {quoteFromStoredLines,checkoutParameters,decidePayment,PREVIEW_ORIGIN} from "../lib/payment-contract.ts";
@@ -193,7 +193,7 @@ test("owner service board counts and sorts unfinished orders without terminal or
  assert.equal(filterOrders(orders,"active","Classic").length,3);
  assert.equal(orderStatusLabel("ready"),"Ready for pickup");
  assert.equal(orderStatusLabel("unknown"),"Unknown status");
- assert.equal(new Set(OWNER_NAV_GROUPS.flatMap(g=>g.ids)).size,9);
+ assert.equal(new Set(OWNER_NAV_GROUPS.flatMap(g=>g.ids)).size,10);
 });
 
 import {ownerWorkspaceQuery} from "../lib/owner-payment-navigation.ts";

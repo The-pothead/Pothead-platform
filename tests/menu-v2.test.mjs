@@ -659,3 +659,15 @@ test("PH-053C Gus only responds to actual menu stock hints",()=>{
  assert.equal(soldOutCharacterMoment(["classic"],["classic"],true).id,"grumpy-gus");
  assert.equal(soldOutCharacterMoment(["classic"],[],false).id,"grumpy-gus");
 });
+
+import {parseBrandCommand,readPublicBrand,publishedProfile,promotionsAt} from "../lib/brand-content.ts";
+test("PH-053D2 brand projection rejects private metadata and invalid placement",()=>{
+ const p={title:"Fictional teaser",body:"Test message",character:"spudnik",placement:"secret_stash"};
+ const record={kind:"promotion",key:"teaser",revision:1,payload:p,displayOrder:1};
+ const data=readPublicBrand({previewOnly:true,records:[record]});
+ assert.equal(promotionsAt(data,"secret_stash")[0].title,p.title);
+ assert.equal(publishedProfile(data,"bud").name,"Bud the Spud");
+ for(const bad of [{...record,request_id:"private"},{...record,payload:{...p,character:"bud"}},{...record,payload:{...p,priceCents:1}}])assert.throws(()=>readPublicBrand({previewOnly:true,records:[bad]}));
+ assert.deepEqual(parseBrandCommand({action:"read"}),{action:"read"});
+ assert.throws(()=>parseBrandCommand({action:"read",extra:true}));
+});
