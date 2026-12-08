@@ -28,7 +28,7 @@ export function decideV2Payment(record:V2PaymentRecord,session:SessionFacts){
   if(record.hold==="converted")return record.confirmedPaymentIntent===session.payment_intent?"already_confirmed":"manual_review";
   return record.hold==="held"&&!record.confirmedPaymentIntent?"confirm_once":"manual_review";
  }
- if(session.status==="expired"&&session.payment_status==="unpaid"&&!record.confirmedPaymentIntent)return record.hold==="held"?"release_once":record.hold==="released"?"already_released":"manual_review";
+ if(session.status==="expired"&&session.payment_status==="unpaid"&&session.payment_intent===null&&!record.confirmedPaymentIntent)return record.hold==="held"?"release_once":record.hold==="released"?"already_released":"manual_review";
  if((session.status==="open"||session.status==="complete")&&session.payment_status==="unpaid"&&record.hold==="held"&&!record.confirmedPaymentIntent)return "wait";
  return "manual_review";
 }
