@@ -671,3 +671,19 @@ test("PH-053D2 brand projection rejects private metadata and invalid placement",
  assert.deepEqual(parseBrandCommand({action:"read"}),{action:"read"});
  assert.throws(()=>parseBrandCommand({action:"read",extra:true}));
 });
+
+import {defaultDropRecipes,experimentLabel} from "../lib/menu-v2.ts";
+test("PH-053D3A experiment recipes use the same immutable snapshot, quote, and item limit",()=>{
+ const raw=savedMenu();raw.catalog["recipe:lab"]={revision:1,payload:{enabled:true,label:"Fixture experiment",priceCents:1499,slots:{butter:8,cheddar:16},description:"Fictional recipe",experimentNumber:1}};
+ raw.selection.recipes.lab=1;
+ const menu=snapshotMenu(raw,savedDrop),r=menu.catalog.recipes.find(x=>x.key==="lab");
+ assert.equal(r.experimentNumber,1);assert.equal(r.description,"Fictional recipe");assert.equal(experimentLabel(r.experimentNumber),"Experiment #001");
+ const d=newPotato("lab",menu.catalog,menu.availability);
+ assert.equal(quotePotato(d,menu.availability,menu.catalog).subtotalCents,1499);
+ assert.throws(()=>quoteBag([d,d],emptyExtras(),menu.availability,menu.catalog),/item limit/i);
+ assert.deepEqual(defaultDropRecipes([{key:"classic",payload:{enabled:true}},{key:"lab",payload:{enabled:true,experimentNumber:1}},{key:"retired",payload:{enabled:false}}]),{classic:null});
+ delete raw.selection.recipes.lab;
+ assert.equal(snapshotMenu(raw,savedDrop).catalog.recipes.some(x=>x.key==="lab"),false);
+ raw.selection.recipes.lab=1;raw.catalog["recipe:lab"].payload.experimentNumber=0;
+ assert.throws(()=>snapshotMenu(raw,savedDrop),/Invalid experiment metadata/);
+});

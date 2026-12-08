@@ -12,7 +12,10 @@ export const TOPPINGS:readonly Topping[]=[
  ["chives","Chives","Produce",2,50],["green_onions","Green onions","Produce",4,50],["sliced_jalapenos","Sliced jalapeños","Produce",4,50],["diced_onions","Diced onions","Produce",8,50],["tomato","Diced tomato","Produce",8,50],["lettuce","Lettuce","Produce",4,50],
  ["bbq_sauce","BBQ sauce","Sauce",12,50],["honey_bbq","Honey BBQ","Sauce",12,50],["buffalo_sauce","Buffalo sauce","Sauce",12,50],["hot_sauce","Hot sauce","Sauce",4,50],["ranch","Ranch","Sauce",12,50],["salsa","Salsa","Sauce",12,50],["gravy","Gravy","Sauce",16,50]
 ].map(([key,label,category,addEighths,priceCents])=>({key,label,category,addEighths,priceCents}) as Topping);
-export type Recipe={key:string;label:string;priceCents:number;slots:Readonly<Record<string,number>>};
+export type Recipe={key:string;label:string;priceCents:number;slots:Readonly<Record<string,number>>;experimentNumber?:number;description?:string};
+export function experimentNumber(v:unknown):number|null{return typeof v==="number"&&Number.isSafeInteger(v)&&v>=1&&v<=9999?v:null;}
+export function experimentLabel(n:number){return "Experiment #"+String(n).padStart(3,"0");}
+export function defaultDropRecipes(entries:readonly {key:string;payload:Record<string,unknown>}[]){return Object.fromEntries(entries.filter(e=>e.payload.enabled===true&&!Object.hasOwn(e.payload,"experimentNumber")).map(e=>[e.key,null]));}
 export const RECIPES:readonly Recipe[]=[
  {key:"classic",label:"The Classic",priceCents:999,slots:{butter:8,cheddar:20,sour_cream:16,chives:2,bacon:16}},
  {key:"pothead",label:"The Pothead",priceCents:1599,slots:{butter:8,smoked_brisket:44,jalapeno_baked_beans:32,bbq_sauce:16}},

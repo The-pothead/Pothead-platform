@@ -549,3 +549,8 @@
  .ph-universe-copy .ph-campaign .ph-comic-art{display:none}
 }
 @media screen and (max-width:700px){.ph-brand-editor-grid{grid-template-columns:minmax(0,1fr)}.ph-brand-editor-list{max-height:180px}.ph-campaign{grid-template-columns:minmax(0,75px) minmax(0,1fr)}}
+
+/* PH-053D3A — experiment group inside the existing menu builder. */
+.ph-lab-menu{margin:26px 0 16px;padding-top:16px;border-top:3px solid var(--brand-ink)}
+.ph-lab-menu h2{margin:0 0 8px;overflow-wrap:anywhere}
+.ph-experiment-number{display:block;margin-bottom:6px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--brand-ink)}
