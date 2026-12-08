@@ -695,3 +695,14 @@ test("PH-053D3B discovery validates only bounded presentation fields",()=>{
  assert.equal(dropMenuHref(drop.id,true),"/menu?customer=1&drop="+drop.id+"#lab-menu-heading");
  for(const bad of [{...drop,budget:{}},{...drop,experiments:[{...drop.experiments[0],supplier:"secret"}]},{...drop,state:"sold_out"},{...drop,id:"https://bad.example"}])assert.throws(()=>readDiscovery({previewOnly:true,drops:[bad]}));
 });
+
+import {campaignKey,brandEditorError} from "../lib/brand-content.ts";
+test("PH-053D4 campaign editor generates safe keys and validates specific fields",()=>{
+ const request="12345678-0000-4000-8000-000000000001";
+ assert.equal(campaignKey("CLASSIFIED: Something is brewing",request),"classified-something-is-brewing-12345678");
+ assert.equal(campaignKey("Title",request," Acceptance Test "),"acceptance-test");
+ const p={title:"CLASSIFIED: Something is brewing",body:"Spudnik has intercepted a secret transmission from Dr. Mash’s laboratory.",character:"spudnik",placement:"secret_stash"};
+ assert.equal(brandEditorError("promotion",p,null,null,0),null);
+ assert.equal(brandEditorError("promotion",{...p,body:""},null,null,0),"Enter a campaign message.");
+ for(const status of ["draft","published","archived"])assert.doesNotThrow(()=>parseBrandCommand({action:"save",request,kind:"promotion",key:campaignKey(p.title,request),expected:0,status,payload:p,starts:null,ends:null,drop:null,order:0}));
+});

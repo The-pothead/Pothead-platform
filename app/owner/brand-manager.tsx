@@ -1,10 +1,11 @@
 "use client";
 import {useRef,useState} from "react";
 import {CHARACTERS,type CharacterId} from "../../lib/characters";
-import {PLACEMENTS,PLACEMENT_LABELS,charactersForPlacement,profileDefaults,readOwnerBrand,parseBrandCommand,type BrandRecord,type BrandKind,type BrandStatus,type ProfileFields,type PromotionFields,type Placement,type BrandPayload,type BrandCommand} from "../../lib/brand-content";
+import {PLACEMENTS,PLACEMENT_LABELS,charactersForPlacement,profileDefaults,readOwnerBrand,parseBrandCommand,campaignKey,brandEditorError,type BrandRecord,type BrandKind,type BrandStatus,type ProfileFields,type PromotionFields,type Placement,type BrandPayload,type BrandCommand} from "../../lib/brand-content";
 const freshPromotion=():PromotionFields=>({title:"",body:"",character:"bud",placement:"homepage"});
 const utcInput=(v:string|null)=>v?new Date(v).toISOString().slice(0,16):"";
 const utcDate=(v:string)=>v?new Date(v+"Z").toISOString():null;
+const previewCentral=(v:string)=>{try{return central(utcDate(v));}catch{return "Invalid date";}};
 const central=(v:string|null)=>v?new Date(v).toLocaleString("en-US",{timeZone:"America/Chicago",dateStyle:"medium",timeStyle:"short"})+" CT":"Unscheduled";
 async function send(body:BrandCommand){const r=await fetch("/api/owner/brand",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(15000)});const b=await r.json();if(!r.ok||!b.ok)throw Error(b.code??"PH_REQUEST_FAILED");return b.result;}
 export default function BrandManager({drops}:{drops:{id:string;label:string}[]}){
@@ -17,29 +18,43 @@ export default function BrandManager({drops}:{drops:{id:string;label:string}[]})
  function patch(field:string,value:string){setPayload(p=>({...p,[field]:value}));setDirty(true);}
  async function save(next:BrandStatus){
   if(lock.current||!records)return;
-  let cmd:BrandCommand;try{cmd=pending??parseBrandCommand({action:"save",request:crypto.randomUUID(),kind,key,expected:revision,status:next,payload,starts:kind==="profile"?null:utcDate(starts),ends:kind==="profile"?null:utcDate(ends),drop:kind==="profile"?null:drop||null,order:kind==="profile"?0:order});}catch{setMessage("Check the required fields, campaign key, dates and display order.");return;}
+  let cmd:BrandCommand;
+  try{
+   if(pending)cmd=pending;
+   else{
+    const start=kind==="profile"?null:utcDate(starts),end=kind==="profile"?null:utcDate(ends);
+    const problem=brandEditorError(kind,payload,start,end,kind==="profile"?0:order);
+    if(problem){setMessage(problem);return;}
+    const request=crypto.randomUUID();
+    const id=kind==="promotion"&&revision===0?campaignKey((payload as PromotionFields).title,request,key):key;
+    if(kind==="promotion"&&revision===0&&records.some(r=>r.kind===kind&&r.key===id)){setMessage("This campaign key already exists. Select that campaign or leave the key blank to create a new one.");return;}
+    cmd=parseBrandCommand({action:"save",request,kind,key:id,expected:revision,status:next,payload,starts:start,ends:end,drop:kind==="profile"?null:drop||null,order:kind==="profile"?0:order});
+   }
+  }catch{setMessage("Could not prepare the save. Check dates and field lengths, or reload this page.");return;}
   if(cmd.action!=="save")return;
-  if(!pending&&next!=="draft"&&!window.confirm(next==="published"?"Publish this content to the preview storefront? This does not publish a drop or recipe.":"Archive this content from the storefront?"))return;
+  // Explicit Publish/Archive buttons are the action confirmation; avoid mobile dialog suppression.
+
   lock.current=true;setBusy(true);setMessage("");setPending(cmd);
   try{const [saved]=readOwnerBrand({previewOnly:true,records:[await send(cmd)]});if(saved.kind!==cmd.kind||saved.key!==cmd.key||saved.revision!==cmd.expected+1||saved.status!==cmd.status)throw Error("PH_REQUEST_FAILED");setRecords(rows=>[...(rows??[]).filter(r=>r.kind!==saved.kind||r.key!==saved.key),saved]);apply(saved,saved.kind,saved.key);setPending(null);setMessage("Saved · "+saved.status+" · revision "+saved.revision);}
-  catch(e){const code=e instanceof Error?e.message:"";if(["PH_INVALID_BRAND_CONTENT","PH_BRAND_CONTENT_CONFLICT","PH_BRAND_CONTENT_LIMIT","PH_OWNER_REQUIRED","PH_PREVIEW_DISABLED","PH_IDEMPOTENCY_CONFLICT"].includes(code))setPending(null);setMessage(code==="PH_BRAND_CONTENT_CONFLICT"?"Another revision was saved. Reload before editing.":"Save could not be verified. Retry the unchanged request if available.");}
+  catch(e){const code=e instanceof Error?e.message:"";if(["PH_INVALID_BRAND_CONTENT","PH_BRAND_CONTENT_CONFLICT","PH_BRAND_CONTENT_LIMIT","PH_OWNER_REQUIRED","PH_PREVIEW_DISABLED","PH_IDEMPOTENCY_CONFLICT"].includes(code))setPending(null);setMessage(code==="PH_BRAND_CONTENT_CONFLICT"?"Another revision was saved. Reload before editing.":code==="PH_INVALID_BRAND_CONTENT"?"The server rejected the campaign fields. Check the title, message, dates and placement.":code==="PH_OWNER_REQUIRED"?"Your owner session expired. Sign in again.":code==="PH_BRAND_CONTENT_LIMIT"?"The campaign limit has been reached.":code==="PH_PREVIEW_DISABLED"?"Preview content storage is disabled.":code==="PH_IDEMPOTENCY_CONFLICT"?"The request conflicts with an earlier save. Reload before editing.":"Save could not be verified. Retry the unchanged request if available.");}
   finally{lock.current=false;setBusy(false);}
  }
  const profile=payload as ProfileFields,promo=payload as PromotionFields;
- return <section className="owner-card ph-brand-manager"><h2>Brand content</h2><p className="muted">Manage the storefront’s characters and campaigns. Menu prices, stock and drop publication are separate.</p><button className="owner-secondary" disabled={locked} onClick={()=>void load()}>Load brand content</button>{message&&<p role="status">{message}</p>}
+ return <section className="owner-card ph-brand-manager"><h2>Brand content</h2><p className="muted">Manage the storefront’s characters and campaigns. Menu prices, stock and drop publication are separate.</p><button className="owner-secondary" disabled={locked} onClick={()=>void load()}>Load brand content</button>{!records&&message&&<p role="status">{message}</p>}
  {records&&<><nav className="owner-queue-tabs" aria-label="Brand workspace"><button aria-pressed={kind==="profile"} disabled={locked} onClick={()=>choose("profile","bud")}>Character profiles</button><button aria-pressed={kind==="promotion"} disabled={locked} onClick={()=>choose("promotion","")}>Promotions &amp; Secret Stash</button></nav>
  <div className="ph-brand-editor-grid"><div className="ph-brand-editor-list">{kind==="profile"?CHARACTERS.map(c=><button key={c.id} disabled={locked} aria-pressed={key===c.id} onClick={()=>choose("profile",c.id)}>{c.name}</button>):<><button disabled={locked} onClick={()=>choose("promotion","")}>New campaign</button>{records.filter(r=>r.kind==="promotion").map(r=><button key={r.key} disabled={locked} aria-pressed={key===r.key} onClick={()=>choose("promotion",r.key)}>{(r.payload as PromotionFields).title} · {r.status}</button>)}</>}</div>
  <div className="ph-brand-editor"><p>Latest revision: {revision||"Not saved"} · {status}</p><fieldset disabled={locked}>
  {kind==="profile"?<><label>Display name<input maxLength={80} value={profile.name} onChange={e=>patch("name",e.target.value)}/></label><label>Signature phrase<input maxLength={160} value={profile.phrase} onChange={e=>patch("phrase",e.target.value)}/></label><label>Personality<textarea maxLength={240} value={profile.personality} onChange={e=>patch("personality",e.target.value)}/></label><label>Character story<textarea maxLength={480} value={profile.story} onChange={e=>patch("story",e.target.value)}/></label></>:<>
- <label>Campaign key<input maxLength={80} pattern="[a-z0-9][a-z0-9_-]{0,79}" disabled={revision>0} value={key} onChange={e=>{setKey(e.target.value);setDirty(true);}} placeholder="summer-teaser"/></label>
+ <details><summary>Campaign identifier (optional)</summary><label>Campaign key<input maxLength={80} disabled={revision>0} value={key} onChange={e=>{setKey(e.target.value);setDirty(true);}} placeholder="Automatically generated from title"/></label></details>
  <label>Title<input maxLength={100} value={promo.title} onChange={e=>patch("title",e.target.value)}/></label><label>Message<textarea maxLength={480} value={promo.body} onChange={e=>patch("body",e.target.value)}/></label>
  <label>Placement<select value={promo.placement} onChange={e=>{const placement=e.target.value as Placement;setPayload({...promo,placement,character:charactersForPlacement(placement)[0]});setDirty(true);}}>{PLACEMENTS.map(p=><option key={p} value={p}>{PLACEMENT_LABELS[p]}</option>)}</select></label>
  <label>Character<select value={promo.character} onChange={e=>patch("character",e.target.value)}>{CHARACTERS.filter(c=>charactersForPlacement(promo.placement).includes(c.id)).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
  <label>Associated drop (optional)<select value={drop} onChange={e=>{setDrop(e.target.value);setDirty(true);}}><option value="">None</option>{drop&&!drops.some(d=>d.id===drop)&&<option value={drop}>Previously linked drop</option>}{drops.map(d=><option key={d.id} value={d.id}>{d.label}</option>)}</select></label>
- <label>Start (UTC, optional)<input type="datetime-local" value={starts} onChange={e=>{setStarts(e.target.value);setDirty(true);}}/></label><label>End (UTC, optional)<input type="datetime-local" value={ends} onChange={e=>{setEnds(e.target.value);setDirty(true);}}/></label><p className="muted">Central time: {central(starts?utcDate(starts):null)} – {central(ends?utcDate(ends):null)}</p>
+ <label>Start (UTC, optional)<input type="datetime-local" value={starts} onChange={e=>{setStarts(e.target.value);setDirty(true);}}/></label><label>End (UTC, optional)<input type="datetime-local" value={ends} onChange={e=>{setEnds(e.target.value);setDirty(true);}}/></label><p className="muted">Central time: {previewCentral(starts)} – {previewCentral(ends)}</p>
  <label>Display order<input type="number" min={0} max={1000} step={1} value={order} onChange={e=>{setOrder(Number(e.target.value));setDirty(true);}}/></label></>}
  </fieldset><p className="muted">Drafts preserve the previous publication. Publishing replaces it; archiving removes it from view. Approved artwork only.</p>
- {pending?<button className="cta" disabled={busy} onClick={()=>void save(status)}>Retry unchanged save</button>:<div className="ph-brand-editor-actions"><button disabled={busy||!dirty} onClick={()=>void save("draft")}>Save draft</button><button className="cta" disabled={busy} onClick={()=>void save("published")}>Publish content</button><button disabled={busy||revision===0} onClick={()=>void save("archived")}>Archive content</button></div>}
+ {pending?<button className="cta" disabled={busy} onClick={()=>void save(status)}>Retry unchanged save</button>:<div className="ph-brand-editor-actions"><button disabled={busy} onClick={()=>void save("draft")}>Save draft</button><button className="cta" disabled={busy} onClick={()=>void save("published")}>Publish content</button><button disabled={busy||revision===0} onClick={()=>void save("archived")}>Archive content</button></div>}
+ {message&&<p role="status" className="notice">{message}</p>}
  </div></div></>}
  </section>;
 }

@@ -44,3 +44,16 @@ export function readOwnerBrand(v:unknown):BrandRecord[]{
 }
 export function publishedProfile(records:PublicBrandRecord[],id:CharacterId):ProfileFields{return records.find(r=>r.kind==="profile"&&r.key===id)?.payload as ProfileFields|undefined??profileDefaults(id);}
 export function promotionsAt(records:PublicBrandRecord[],placement:Placement){return records.filter(r=>r.kind==="promotion"&&(r.payload as PromotionFields).placement===placement).map(r=>({key:r.key,...r.payload as PromotionFields}));}
+
+export function campaignKey(title:string,request:string,manual=""){
+ const clean=(v:string)=>v.toLowerCase().trim().replace(/[^a-z0-9_-]+/g,"-").replace(/^[^a-z0-9]+/,"").replace(/[-_]+$/,"");
+ const custom=clean(manual).slice(0,80);
+ return custom||((clean(title).slice(0,60)||"campaign")+"-"+request.slice(0,8));
+}
+export function brandEditorError(kind:BrandKind,payload:BrandPayload,starts:string|null,ends:string|null,order:number):string|null{
+ if(kind==="promotion"){const p=payload as PromotionFields;if(!p.title.trim())return "Enter a campaign title.";if(!p.body.trim())return "Enter a campaign message.";if(!PLACEMENTS.includes(p.placement)||!charactersForPlacement(p.placement).includes(p.character))return "Choose a character allowed for this placement.";}
+ else{const p=payload as ProfileFields;for(const [label,value] of [["display name",p.name],["signature phrase",p.phrase],["personality",p.personality],["character story",p.story]])if(!value.trim())return "Enter the "+label+".";}
+ if(starts&&ends&&Date.parse(ends)<=Date.parse(starts))return "End time must be after start time.";
+ if(!Number.isSafeInteger(order)||order<0||order>1000)return "Display order must be a whole number from 0 to 1000.";
+ return null;
+}
