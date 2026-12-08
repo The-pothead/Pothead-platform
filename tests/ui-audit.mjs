@@ -41,6 +41,13 @@ for(const width of [320,390,768,1280]){
   await page.locator(".ph-crew-art img").waitFor({state:"visible"});
   await page.waitForFunction(()=>[...document.querySelectorAll(".ph-wordmark img,.ph-crew-art img")].every(img=>img.complete&&img.naturalWidth>0));
   assert.equal(await page.locator(".storefront-shell").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(245, 232, 208)");
+  const heroArt=page.locator(".ph-comic-hero img");
+  await heroArt.waitFor({state:"visible"});assert.match(await heroArt.getAttribute("src"),/\/brand\/comic\/main\.webp$/);
+  assert.equal(await page.locator(".ph-comic-how .ph-comic-panel").count(),3);
+  assert.equal(await page.locator(".ph-comic-crew-grid .ph-comic-character").count(),7);
+  const individualSources=await page.locator(".ph-comic-crew-grid img").evaluateAll(imgs=>imgs.map(img=>img.getAttribute("src")));
+  assert.deepEqual(individualSources.map(src=>src.split("/").pop()).sort(),["cowboy.webp","detective.webp","diner.webp","fisherman.webp","flower.webp","main.webp","scientist.webp"]);
+  for(const src of individualSources){const asset=await context.request.get(origin+src);assert.equal(asset.status(),200,"Missing original character art: "+src);assert.match(asset.headers()["content-type"]??"",/image\/webp/);}
   await checkWidth("rebranded homepage");
   await page.screenshot({path:"ui-audit-results/home-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local");
@@ -53,6 +60,7 @@ for(const width of [320,390,768,1280]){
   await page.getByRole("button",{name:"Continue to pickup",exact:true}).filter({visible:true}).first().click();
   await page.getByRole("radio",{name:/5:00 PM/}).check();
   await page.getByRole("textbox",{name:"First name"}).fill("Fictional");
+  assert.equal(await page.locator(".ph-step-lockup .ph-comic-mini img").count(),1);
   await checkWidth("checkout");
   await page.screenshot({path:"ui-audit-results/checkout-"+width+".png",fullPage:true});
   await page.reload();
