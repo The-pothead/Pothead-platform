@@ -5,7 +5,7 @@ const origin="http://127.0.0.1:3211";
 const drop="11111111-1111-4111-8111-111111111111",item="22222222-2222-4222-8222-222222222222",slot="33333333-3333-4333-8333-333333333333",order="44444444-4444-4444-8444-444444444444";
 const starts="2027-01-09T23:00:00Z",ends="2027-01-09T23:20:00Z";
 const catalog=[{id:drop,label:"Fictional UI audit drop",status:"published",capacity:10,remaining:8,items:[{id:item,name:"Fixture potato",price_cents:1400,remaining:8}],slots:[{id:slot,starts_at:starts,ends_at:ends,remaining:8}]}];
-const orders=[{id:order,drop:catalog[0].label,status:"confirmed",quantity:1,subtotal_cents:1400,pickup:starts,items:[{name:"Fixture potato",quantity:1}],requirements:[]}];
+const orders=[{id:order,drop:catalog[0].label,status:"confirmed",quantity:1,subtotal_cents:1400,pickup:starts,items:[{name:"Fixture potato",quantity:1}],requirements:[]},{id:"55555555-5555-4555-8555-555555555555",drop:catalog[0].label,status:"ready",quantity:1,subtotal_cents:1400,pickup:starts,items:[{name:"Fixture potato",quantity:1}],requirements:[]}];
 const receipt={orderId:order,status:"confirmed",quantity:1,subtotalCents:1400,drop:catalog[0].label,pickupStartsAt:starts,pickupEndsAt:ends,lines:[{name:"Fixture potato",quantity:1,unitCents:1400}]};
 await mkdir("ui-audit-results",{recursive:true});
 const browser=await chromium.launch({headless:true});
@@ -56,7 +56,7 @@ for(const width of [320,390,768,1280]){
   await checkWidth("overview");await page.screenshot({path:"ui-audit-results/overview-"+width+".png",fullPage:true});
   const nav=async label=>{if(width<=700)await page.getByLabel("Go to section").selectOption(label);else await page.getByRole("navigation",{name:"Owner workspace"}).getByRole("button",{name:label,exact:true}).click();};
   const section=async (id,label)=>{await nav(width<=700?id:label);await visible(page.getByRole("heading",{name:label,exact:true,level:1}));await checkWidth(label);};
-  await section("orders","Orders");await section("drops","Drops");await section("menu","Menu & recipes");await section("inventory","Inventory");await visible(page.getByRole("heading",{name:"Fixture potatoes"}));await checkWidth("stock loaded");
+  await section("orders","Orders");await visible(page.getByRole("button",{name:"Verify pickup in Kitchen"}));assert.equal(await page.getByRole("button",{name:"Mark collected",exact:true}).count(),0);await section("drops","Drops");await section("menu","Menu & recipes");await section("inventory","Inventory");await visible(page.getByRole("heading",{name:"Fixture potatoes"}));await checkWidth("stock loaded");
   await section("kitchen","Kitchen & pickup");await page.getByLabel("Drop",{exact:true}).filter({visible:true}).selectOption(drop);await visible(page.getByText("White Ford F-150"));await checkWidth("kitchen loaded");await page.screenshot({path:"ui-audit-results/kitchen-"+width+".png",fullPage:true});
   await page.emulateMedia({media:"print"});assert.equal(await page.getByText("White Ford F-150").isVisible(),false);await page.emulateMedia({media:"screen"});
   await section("finances","Finances");await page.getByLabel("Drop",{exact:true}).filter({visible:true}).selectOption(drop);await visible(page.getByText("Estimated booked contribution",{exact:true}));await checkWidth("finance loaded");
