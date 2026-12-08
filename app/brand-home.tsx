@@ -16,7 +16,7 @@ export default function BrandHome({orderingEnabled=false,recoveryAvailable=false
   </section>
   <section id="drops" className="ph-home-drop" aria-labelledby="drop-heading">
    <div className="ph-home-drop-copy"><p className="eyebrow">THE TATER TERRITORY</p><h2 id="drop-heading">Pickup drops.</h2><p className="ph-drop-state">{orderingEnabled?"Choose a drop using its release link.":"New customer ordering is not open."}</p><p>Pick your potato, choose a pickup window, and we’ll meet you curbside.</p><Link className="ph-secondary" href="/menu">Browse the menu preview</Link></div>
-   <div className="ph-home-drop-art"><CharacterArt id="buck-russet"/><CharacterSpeech id="buck-russet" children="See you curbside."/></div>
+   <div className="ph-home-drop-art"><CharacterArt id="buck-russet"/><CharacterSpeech id="buck-russet">See you curbside.</CharacterSpeech></div>
   </section>
   <section className="ph-home-signatures" aria-labelledby="signature-heading">
    <div className="ph-home-section-head"><div><p className="eyebrow">THE MENU</p><h2 id="signature-heading">The signatures.</h2></div><Link className="ph-secondary" href="/menu">Full menu <span aria-hidden="true">→</span></Link></div>
