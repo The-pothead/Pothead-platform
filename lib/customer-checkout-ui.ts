@@ -40,9 +40,22 @@ export function checkoutMessage(code:string){
  }
 }
 export const pickupTime=(iso:string)=>new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(iso));
-export async function customerPost(path:"checkout"|"pickup"|"payment",body:unknown,signal?:AbortSignal):Promise<unknown>{
+export async function customerPost(path:"checkout"|"pickup"|"payment"|"tracking",body:unknown,signal?:AbortSignal):Promise<unknown>{
  const r=await fetch("/api/customer/v2/"+path,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify(body),signal:signal??AbortSignal.timeout(55000)});
  const data=await r.json();
  if(!r.ok||data?.ok!==true||data?.previewOnly!==true)throw Error(typeof data?.code==="string"?data.code:"PH_CUSTOMER_CHECKOUT_UNAVAILABLE");
  return data.result;
+}
+
+export const fulfillmentSteps=["confirmed","preparing","ready","collected"] as const;
+export type CustomerTracking={id:string;dropId:string;state:typeof fulfillmentSteps[number];pickupAt:string;pickupEndsAt:string;confirmedAt:string;updatedAt:string;subtotalCents:number;taxCents:number;totalCents:number;lines:{id:string;label:string;cents:number}[];previewOnly:true};
+export function readCustomerTracking(v:unknown,id:string,dropId:string):CustomerTracking{
+ const r=record(v);
+ const fail=():never=>{throw Error("PH_CUSTOMER_CHECKOUT_UNAVAILABLE");};
+ if(r.id!==id||r.dropId!==dropId||!fulfillmentSteps.includes(r.state as CustomerTracking["state"])||r.previewOnly!==true||!cents(r.subtotalCents)||!cents(r.taxCents)||!cents(r.totalCents)||r.subtotalCents+r.taxCents!==r.totalCents||!Array.isArray(r.lines)||r.lines.length>200)return fail();
+ const dates=[r.pickupAt,r.pickupEndsAt,r.confirmedAt,r.updatedAt];
+ if(dates.some(d=>typeof d!=="string"||!Number.isFinite(Date.parse(d)))||Date.parse(r.pickupEndsAt as string)<=Date.parse(r.pickupAt as string)||Date.parse(r.updatedAt as string)<Date.parse(r.confirmedAt as string))return fail();
+ const lines=r.lines.map(v=>{const l=record(v);if(typeof l.id!=="string"||typeof l.label!=="string"||!cents(l.cents))return fail();return {id:l.id,label:l.label,cents:l.cents};});
+ if(new Set(lines.map(l=>l.id)).size!==lines.length||lines.reduce((n,l)=>n+l.cents,0)!==r.subtotalCents)return fail();
+ return {id,dropId,state:r.state as CustomerTracking["state"],pickupAt:r.pickupAt as string,pickupEndsAt:r.pickupEndsAt as string,confirmedAt:r.confirmedAt as string,updatedAt:r.updatedAt as string,subtotalCents:r.subtotalCents,taxCents:r.taxCents,totalCents:r.totalCents,lines,previewOnly:true};
 }
