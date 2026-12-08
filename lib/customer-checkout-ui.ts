@@ -40,7 +40,7 @@ export function checkoutMessage(code:string){
  }
 }
 export const pickupTime=(iso:string)=>new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(iso));
-export async function customerPost(path:"checkout"|"pickup"|"payment"|"tracking",body:unknown,signal?:AbortSignal):Promise<unknown>{
+export async function customerPost(path:"checkout"|"pickup"|"payment"|"tracking"|"receipt",body:unknown,signal?:AbortSignal):Promise<unknown>{
  const r=await fetch("/api/customer/v2/"+path,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify(body),signal:signal??AbortSignal.timeout(55000)});
  const data=await r.json();
  if(!r.ok||data?.ok!==true||data?.previewOnly!==true)throw Error(typeof data?.code==="string"?data.code:"PH_CUSTOMER_CHECKOUT_UNAVAILABLE");
@@ -60,4 +60,10 @@ export function readCustomerTracking(v:unknown,id:string,dropId:string):Customer
  const lines=r.lines.map(v=>{const l=record(v);if(typeof l.id!=="string"||typeof l.label!=="string"||!cents(l.cents))return fail();return {id:l.id,label:l.label,cents:l.cents};});
  if(new Set(lines.map(l=>l.id)).size!==lines.length||lines.reduce((n,l)=>n+l.cents,0)!==r.subtotalCents)return fail();
  return {...(r.refundState!==undefined?{refundState:r.refundState as CustomerRefundState}:{}),id,dropId,state:r.state as CustomerTracking["state"],pickupAt:r.pickupAt as string,pickupEndsAt:r.pickupEndsAt as string,confirmedAt:r.confirmedAt as string,updatedAt:r.updatedAt as string,subtotalCents:r.subtotalCents,taxCents:r.taxCents,totalCents:r.totalCents,lines,previewOnly:true};
+}
+
+export function readReceiptAccess(v:unknown){
+ const r=record(v),raw=record(r.receipt);
+ if(typeof raw.id!=="string"||!uuid.test(raw.id)||typeof raw.dropId!=="string"||!uuid.test(raw.dropId)||!Number.isSafeInteger(r.expiresAt)||Number(r.expiresAt)<=0)throw Error("PH_CUSTOMER_CHECKOUT_UNAVAILABLE");
+ return {receipt:readCustomerTracking(raw,raw.id,raw.dropId),expiresAt:r.expiresAt as number};
 }
