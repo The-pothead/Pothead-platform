@@ -490,3 +490,21 @@ test("customer checkout issues opaque cookie and reserves with authoritative pri
  await assert.rejects(runCustomerCheckout(input,issueCheckoutCapability(now).cookieValue,now,true,worker),/PH_CHECKOUT_SESSION_REQUIRED/);
  await assert.rejects(runCustomerCheckout({action:"start"},undefined,now,false,worker),/PH_V2_CUSTOMER_DISABLED/);
 });
+
+import {normalizePickupDetails,parsePickupAction,runPickupAction} from "../lib/customer-pickup-details.ts";
+test("pickup details normalize contact and vehicle information without accepting arbitrary fields",()=>{
+ const raw={name:" Test Customer ",phone:"(202) 555-0123",color:" White ",make:"Ford",model:"F-150"};
+ const normalized={name:"Test Customer",phone:"+12025550123",color:"White",make:"Ford",model:"F-150"};
+ assert.deepEqual(normalizePickupDetails(raw),normalized);
+ assert.deepEqual(normalizePickupDetails(normalized),normalized);
+ for(const changed of [{phone:"123"},{phone:"letters"},{name:" "},{model:"x".repeat(51)},{color:"white\nblue"},{licensePlate:"extra"}])assert.throws(()=>normalizePickupDetails({...raw,...changed}),/PH_INVALID_PICKUP_DETAILS/);
+ const id="a0000000-0000-4000-8000-000000000004";
+ assert.deepEqual(parsePickupAction({action:"save",id,details:raw}),{action:"save",id,details:normalized});
+ assert.throws(()=>parsePickupAction({action:"read",id,session:"other"}),/PH_INVALID_PICKUP_DETAILS/);
+});
+test("pickup transport derives proof from cookie and rejects invalid ownership without exposing secrets",async()=>{
+ const id="a0000000-0000-4000-8000-000000000004",cap=issueCheckoutCapability(1800000000),input=parsePickupAction({action:"save",id,details:{name:"Test Customer",phone:"2025550123",color:"White",make:"Ford",model:"F-150"}});
+ const send=async(url,init)=>{const b=JSON.parse(init.body);assert.equal(b.p_session,cap.stored.id);assert.equal(b.p_digest,cap.stored.digest);assert.equal(b.p_id,id);assert.equal(b.p_payload.phone,"+12025550123");return Response.json(b.p_payload);};
+ assert.deepEqual(await runPickupAction("sb_secret_fixture_0123456789",cap.cookieValue,input,send),input.details);
+ await assert.rejects(runPickupAction("sb_secret_fixture_0123456789","invalid",input,send),/PH_CHECKOUT_SESSION_REQUIRED/);
+});
