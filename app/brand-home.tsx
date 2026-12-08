@@ -11,7 +11,7 @@ export default function BrandHome({orderingEnabled=false,recoveryAvailable=false
   <a className="ph-skip" href="#brand-headline">Skip to main content</a><ExploreNav page="home"/>
   <div className="ph-issue-masthead"><span>EAST TEXAS · THE POTHEAD</span><span>VOL. 01 / THE FOUNDING CREW</span></div>
   <section className="ph-hero ph-cover ph-brand-cover" aria-labelledby="brand-headline">
-   <div><p className="eyebrow">LOADED BAKED POTATOES</p><h1 id="brand-headline">Get baked.<span>Get loaded.</span></h1><p className="ph-hero-copy">Small batches. Big flavor. Questionable personalities.</p><div className="ph-actions"><Link className="ph-primary" href="/menu">Explore the menu <span aria-hidden="true">→</span></Link><a className="ph-secondary" href="#drops">Pickup drops</a></div></div>
+   <div><p className="eyebrow">LOADED BAKED POTATOES</p><h1 id="brand-headline">Get baked.{" "}<span>Get loaded.</span></h1><p className="ph-hero-copy">Small batches. Big flavor. Questionable personalities.</p><div className="ph-actions"><Link className="ph-primary" href="/menu">Explore the menu <span aria-hidden="true">→</span></Link><a className="ph-secondary" href="#drops">Pickup drops</a></div></div>
    <div className="ph-hero-art ph-comic-hero"><span className="ph-comic-number">01</span><CharacterArt id="bud" hero/><CharacterSpeech id="bud"/></div>
   </section>
   <section id="drops" className="ph-home-drop" aria-labelledby="drop-heading">

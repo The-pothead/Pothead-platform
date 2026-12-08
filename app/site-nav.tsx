@@ -11,7 +11,7 @@ export default function SiteNav({ownerPage=false,checkoutPage=false,orderView=fa
  return <header className="site-header">
   <Link href={homeHref} className="brand" aria-label="The Pothead home"><BrandWordmark compact/></Link>
   <nav className="site-nav" aria-label="Main navigation">
-   {<Link href={homeHref} aria-current={ownerPage||checkoutPage||crewPage?undefined:undefined} className="nav-link">Home</Link>}
+   <Link href={homeHref} aria-current={!preview&&!ownerPage&&!checkoutPage&&!crewPage?"page":undefined} className="nav-link">Home</Link>
    {!permanent&&<Link href="/menu" className="nav-link">Menu</Link>}
    <Link href={orderHref} className="nav-link" aria-current={checkoutPage&&!orderView?"page":undefined}>Order</Link>
    {(preview||permanent)&&<Link href={orderHref+"?view=order"} className="nav-link" aria-current={orderView?"page":undefined}>My order</Link>}
