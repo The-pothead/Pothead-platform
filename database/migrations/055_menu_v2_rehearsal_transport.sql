@@ -45,6 +45,7 @@ begin
   ) x));
  end if;
  if p_id is null then raise exception 'PH_INVALID_V2_REHEARSAL';end if;
+ perform pg_advisory_xact_lock(hashtextextended(p_id::text,505055));
  perform 1 from pothead_private.drops where id=p_drop for update;
  if not found then raise exception 'PH_INVALID_DROP';end if;
  if exists(select 1 from pothead_private.menu_v2_rehearsal_cancelled where id=p_id) then
