@@ -129,3 +129,18 @@ test("prepared inventory mapping counts shared sides once, drinks once, and exac
  assert.equal(Object.hasOwn(demand,"side:side_mac_and_cheese"),false);
  assert.throws(()=>stockDemand(k,"invalid"),/Invalid pickup slot/);
 });
+
+import {reservationRehearsal} from "../lib/menu-v2-reservation.ts";
+test("trusted reservation envelope binds frozen quote, kitchen, slot and modifiers",()=>{
+ const menu=snapshotMenu(savedMenu(),savedDrop),d=newPotato("classic",menu.catalog,menu.availability);
+ const id="55555555-5555-4555-8555-555555555555",slotId="33333333-3333-4333-8333-333333333333";
+ const request={dropId:savedDrop.id,version:menu.catalog.version,potatoes:[{...d,notes:"No fork"}],extras:emptyExtras()};
+ const r=reservationRehearsal(id,slotId,request,menu);
+ assert.equal(r.p_revision,2);assert.equal(r.p_quote.subtotalCents,1099);assert.equal(r.p_kitchen.tickets[0].notes,"No fork");
+ assert.equal(r.p_demand["slot:"+slotId],1);assert.equal(r.p_demand["recipe:classic"],1);
+ assert.equal(r.p_demand["ingredient:garlic_butter"],16);assert.equal(r.p_demand["ingredient:cheddar"],40);
+ assert.deepEqual(r,reservationRehearsal(id,slotId,request,menu));
+ assert.throws(()=>reservationRehearsal(id,slotId,{...request,subtotalCents:1},menu),/PH_INVALID_MENU_V2_QUOTE/);
+ assert.throws(()=>reservationRehearsal(id,slotId,{...request,version:savedDrop.id+":1"},menu),/PH_STALE_MENU_V2/);
+ assert.throws(()=>reservationRehearsal(id,"invalid",request,menu),/PH_INVALID_V2_REHEARSAL/);
+});
