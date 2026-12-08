@@ -1,5 +1,6 @@
 "use client";
 import {useRef,useState} from "react";
+import CustomerRefund from "./customer-refund";
 import {dollars} from "../../lib/menu-v2";
 import type {checkoutAmounts} from "../../lib/menu-v2-checkout-amounts";
 import type {kitchenPreview} from "../../lib/menu-v2-kitchen";
@@ -27,6 +28,7 @@ export default function FinanceV2Rehearsal({drops,customer=false}:{drops:Drop[];
  <div className="owner-order-actions"><button disabled={busy||report.offset===0} onClick={()=>load(report.offset-20)}>Previous receipts</button><button disabled={busy||report.offset+20>=report.paidOrders} onClick={()=>load(report.offset+20)}>Next receipts</button></div></>}
  {receipt&&<article className="owner-card"><div className="owner-card-heading"><h3>Test receipt · The Pothead</h3><button type="button" onClick={()=>setReceipt(null)}>Close receipt</button></div><p>Not a real sale or tax receipt.</p><p>Pickup {fmt(receipt.pickupAt)} CT · snapshot {receipt.revision}</p><small>{receipt.id}</small>
  {receipt.amounts.lines.map(l=><div className="owner-card-heading" key={l.id}><span>{l.label}{l.id.startsWith("p")?" · potato "+l.id.split(":")[0].slice(1):""}</span><strong>{dollars(l.cents)}</strong></div>)}<hr/><div className="owner-card-heading"><span>Subtotal</span><strong>{dollars(receipt.amounts.subtotalCents)}</strong></div><div className="owner-card-heading"><span>Test tax</span><strong>{dollars(receipt.amounts.taxCents)}</strong></div><div className="owner-card-heading"><span>Total test payment</span><strong>{dollars(receipt.amounts.totalCents)}</strong></div>
+ {customer&&<CustomerRefund key={receipt.id} drop={drop} id={receipt.id} total={receipt.amounts.totalCents}/>}
  <details><summary>Frozen potato customizations</summary>{receipt.kitchen.tickets.map(t=><article key={t.number}><h4>#{t.number} · {t.label}</h4>{t.modifiers?.filter(m=>m.portion!=="regular"||m.slot!==m.ingredient||m.side).map(m=><p key={m.slot}>{m.portion==="none"?"Remove":m.portion} · {m.label}{m.slot!==m.ingredient?" (substitution)":""}{m.side?" · on side":""}</p>)}{t.additions?.map(a=><p key={a.ingredient}>Add {a.label}{a.side?" · on side":""}</p>)}{t.combo&&<p>Combo: {t.combo.drinkLabel} + {t.combo.dessertLabel}</p>}{t.notes&&<p>Instructions: {t.notes}</p>}</article>)}{receipt.kitchen.sides.map(s=><p key={s.key}>{s.count} × {s.label} · {s.size}</p>)}{receipt.kitchen.drinks.filter(d=>d.standaloneCount>0).map(d=><p key={d.key}>{d.standaloneCount} × {d.label} · {d.size}</p>)}</details>
  </article>}
  </section>;
