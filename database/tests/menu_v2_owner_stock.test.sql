@@ -32,6 +32,6 @@ begin
  p:=p||'{"drink:bottled_water":0}';
  r:=public.pothead_preview_save_menu_v2_stock(d,2,p);
  if r->>'drink:bottled_water'<>'0' or r is distinct from public.pothead_preview_menu_v2_stock(d,2)->'budget' then raise exception 'new owner allocation not persisted';end if;
-end $;
+end $$;
 reset role;
 rollback;
