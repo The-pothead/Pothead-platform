@@ -379,3 +379,22 @@
  .ph-addon-grid{grid-template-columns:minmax(0,1fr)}
  .ph-menu-progress span{font-size:12px}
 }
+
+/* Owner V2 catalog: compact editor and versioned draft controls. */
+@media screen{
+ .ph-v2-owner .ph-custom-title{margin-bottom:8px}
+ .ph-v2-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+ .owner-app .ph-v2-tabs button[aria-pressed=true],.owner-app .ph-v2-list button[aria-pressed=true]{background:var(--brand-ink);color:var(--brand-paper);border-color:var(--brand-ink)}
+ .ph-v2-grid{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,2fr);gap:16px;align-items:start}
+ .ph-v2-list,.ph-v2-editor{min-width:0}
+ .ph-v2-list{display:grid;gap:6px;max-height:650px;overflow:auto;padding:2px}
+ .owner-app .ph-v2-list button{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;min-height:44px;white-space:normal}
+ .ph-v2-list button small{display:block;font-size:11px;opacity:.8}
+ .ph-v2-editor{background:var(--brand-paper);border:1px solid var(--brand-rule);padding:15px;border-radius:6px}
+ .ph-v2-editor input,.ph-v2-editor textarea,.ph-v2-editor select{width:100%;min-width:0}
+ .ph-v2-editor .ph-v2-check{display:flex;flex-direction:row;align-items:center;gap:8px}
+ .ph-v2-editor .ph-v2-check input{width:20px;height:20px;min-height:0}
+ .ph-v2-ingredients{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;max-height:420px;overflow:auto}
+ .ph-v2-ingredients label{font-size:12px}
+}
+@media screen and (max-width:700px){.ph-v2-grid{grid-template-columns:minmax(0,1fr)}.ph-v2-list{max-height:260px}.ph-v2-editor{padding:10px}.ph-v2-ingredients{max-height:320px}.ph-v2-tabs button{font-size:12px;padding:8px;min-height:44px}}
