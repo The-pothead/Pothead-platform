@@ -556,3 +556,9 @@
 .ph-experiment-number{display:block;margin-bottom:6px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--brand-ink)}
 
 .ph-release-list{display:grid;gap:10px;margin:12px 0 16px}.ph-release-card{border:1.5px solid var(--brand-ink);background:#fffdf8;padding:12px;min-width:0}.ph-release-card h3,.ph-release-card h4{font-family:var(--ph-label);font-size:clamp(18px,2.6vw,24px);line-height:1.1;margin:0 0 8px;overflow-wrap:anywhere}.ph-release-card p{margin:6px 0;overflow-wrap:anywhere}.ph-release-status{font-weight:700}.ph-release-card a{margin-top:8px;max-width:100%;white-space:normal}
+
+/* PH-053E1 — consistent discovery destinations and safe focus near the mobile bottom bar. */
+.ph-discovery-preview{font-size:12px;color:var(--brand-ink);margin:6px 0 14px;line-height:1.4}
+.ph-brand-home :is(section,article)[id],.ph-potato-patch #crew-content{scroll-margin-top:20px}
+.ph-discovery-shell :is(section,article)[tabindex="-1"]:focus-visible{outline:2px solid var(--brand-red);outline-offset:4px}
+@media screen and (max-width:850px){.ph-discovery-shell :is(a,button):focus-visible{scroll-margin-bottom:calc(90px + env(safe-area-inset-bottom,0px))}.ph-explore-bottom a span{max-width:100%;overflow-wrap:anywhere}.ph-discovery-shell .ph-explore-bottom a:focus-visible{outline-offset:-3px}}

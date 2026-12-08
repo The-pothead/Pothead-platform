@@ -7,18 +7,18 @@ function ExploreIcon({kind}:{kind:NavIcon}){
  return <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[kind]}/></svg>;
 }
 // Only discovery pages mount the bottom bar. Transactional screens retain their existing controls.
-export function ExploreNav({page}:{page:"home"|"crew"}){
+export function ExploreNav({page,orderOpen=false}:{page:"home"|"crew";orderOpen?:boolean}){
  const home=page==="home",section=(id:string)=>(home?"":"/")+"#"+id;
  return <>
  <header className="site-header ph-explore-header">
   <Link href="/" className="brand" aria-label="The Pothead home"><BrandWordmark compact/></Link>
   <nav className="ph-explore-desktop" aria-label="Storefront navigation">
-   <Link href="/menu">Menu</Link><a href={section("drops")}>Drops</a><a href={section("spud-lab")}>Spud Lab</a><a href={section("explore")}>Explore</a><a href={section("orders")}>My order</a>
+   <Link href="/menu">Menu preview</Link><a href={section("drops")}>Drops</a><a href={section("spud-lab")}>Spud Lab</a><a href={section("explore")}>Explore</a><a href={section("orders")}>My order</a>
   </nav>
-  <a className="ph-primary ph-explore-order" href={section("drops")}>Order pickup <span aria-hidden="true">→</span></a>
+  <a className="ph-primary ph-explore-order" href={section("drops")}>{orderOpen?"Order pickup":"Pickup drops"} <span aria-hidden="true">→</span></a>
  </header>
  <nav className="ph-explore-bottom" aria-label="Mobile storefront navigation">
-  {([{kind:"menu",label:"Menu",href:"/menu"},{kind:"drops",label:"Drops",href:section("drops")},{kind:"explore",label:"Explore",href:section("explore")},{kind:"orders",label:"My order",href:section("orders")}] as const).map(item=><a key={item.kind} href={item.href}><ExploreIcon kind={item.kind}/><span>{item.label}</span></a>)}
+  {([{kind:"menu",label:"Menu preview",href:"/menu"},{kind:"drops",label:"Drops",href:section("drops")},{kind:"explore",label:"Explore",href:section("explore")},{kind:"orders",label:"My order",href:section("orders")}] as const).map(item=><a key={item.kind} href={item.href}><ExploreIcon kind={item.kind}/><span>{item.label}</span></a>)}
  </nav>
  </>;
 }

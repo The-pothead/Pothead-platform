@@ -14,8 +14,8 @@ export default async function PotatoPatch(){
  if(cfg&&(await headers()).get("host")!==new URL(cfg.origin).host)redirect(new URL("/crew",cfg.origin).href);
  return <div className="storefront-shell ph-discovery-shell"><main className="wrap ph-potato-patch">
   <a className="ph-skip" href="#crew-content">Skip to the crew</a><ExploreNav page="crew"/>
-  <section className="ph-patch-intro" id="crew-content" aria-labelledby="patch-heading"><p className="eyebrow">THE POTATO PATCH · VOL. 01</p><h1 id="patch-heading">Meet the Crew.</h1><p>Good food. Questionable personalities.</p><div className="ph-actions"><Link className="ph-primary" href="/menu">Explore the menu <span aria-hidden="true">→</span></Link></div></section>
+  <section className="ph-patch-intro" id="crew-content" tabIndex={-1} aria-labelledby="patch-heading"><p className="eyebrow">THE POTATO PATCH · VOL. 01</p><h1 id="patch-heading">Meet the Crew.</h1><p>Good food. Questionable personalities.</p><div className="ph-actions"><Link className="ph-primary" href="/menu">Explore the menu preview <span aria-hidden="true">→</span></Link></div></section>
   <CrewProfiles records={await publishedBrand((await headers()).get("host"))}/>
-  <footer className="ph-footer"><strong>Get Baked. Get Loaded.</strong><Link href={cfg?"/guest/checkout?view=order":"/"}>{cfg?"My order":"Home"}</Link></footer>
+  <footer className="ph-footer"><strong>Get Baked. Get Loaded.</strong><Link href={cfg?"/#orders":"/"}>{cfg?"My order":"Home"}</Link></footer>
  </main></div>;
 }

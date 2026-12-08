@@ -140,11 +140,14 @@ for(const width of [320,390,768,1280]){
   assert.equal(await page.locator('#orders a[href="/guest/checkout?view=order"]').count(),1);
   const discoveryNav=page.getByRole("navigation",{name:width<=850?"Mobile storefront navigation":"Storefront navigation"});
   await visible(discoveryNav);
+  assert.equal(await discoveryNav.getByRole("link",{name:"Menu preview",exact:true}).getAttribute("href"),"/menu");
+  await visible(page.getByText("Preview storefront · no real sales.",{exact:true}));
   const dropLink=discoveryNav.getByRole("link",{name:"Drops",exact:true});
   assert.equal(await dropLink.getAttribute("href"),"#drops");
   await dropLink.click();
   await page.waitForURL(url=>url.hash==="#drops");
   await page.waitForFunction(()=>{const el=document.getElementById("drops");if(!el)return false;const r=el.getBoundingClientRect();return r.top>=-2&&r.top<window.innerHeight/2;});
+  const orderLink=discoveryNav.getByRole("link",{name:"My order",exact:true});await orderLink.click();await page.waitForURL(url=>url.hash==="#orders");await visible(page.locator("#orders"));assert.equal(await page.locator("#orders").getAttribute("tabindex"),"-1");
   await checkWidth("discovery storefront");
   for(const img of await page.locator(".ph-brand-home .ph-comic-art img").all()){await img.scrollIntoViewIfNeeded();await img.evaluate(el=>el.decode());}
   await page.evaluate(()=>window.scrollTo(0,0));
