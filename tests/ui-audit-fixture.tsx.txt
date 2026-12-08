@@ -1,0 +1,8 @@
+// CI-only fixture, copied to app/ui-audit-local/page.tsx in a disposable checkout.
+import PaidGuest from "../guest/checkout/paid-guest";
+import DemoOperations from "../owner/demo-operations";
+export default async function Page({searchParams}:{searchParams:Promise<{view?:string}>}){
+ const {view}=await searchParams;
+ if(view==="owner")return <main className="owner-app"><DemoOperations/></main>;
+ return <div className="storefront-shell"><main className="wrap"><header className="site-header"><a href="/ui-audit-local" className="brand">THE POTHEAD<span>.</span></a><nav className="site-nav" aria-label="Main navigation"><a href="/ui-audit-local">Order</a><a href="/ui-audit-local?view=order">My order</a></nav></header><section className="ph-compact-intro"><h1>{view==="order"?"My order.":"Order pickup."}</h1><p className="ph-test-note">Fictional local browser audit.</p></section><PaidGuest key={view==="order"?"order":"checkout"} orderView={view==="order"}/></main></div>;
+}
