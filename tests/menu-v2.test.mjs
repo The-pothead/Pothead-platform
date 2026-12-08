@@ -144,3 +144,20 @@ test("trusted reservation envelope binds frozen quote, kitchen, slot and modifie
  assert.throws(()=>reservationRehearsal(id,slotId,{...request,version:savedDrop.id+":1"},menu),/PH_STALE_MENU_V2/);
  assert.throws(()=>reservationRehearsal(id,"invalid",request,menu),/PH_INVALID_V2_REHEARSAL/);
 });
+
+import {rehearsalConfig,parseRehearsalInput,rehearsalWorker} from "../lib/menu-v2-rehearsal-transport.ts";
+test("reservation transport rejects production, disabled gates, wrong project and client-computed envelope",async()=>{
+ const env={VERCEL_ENV:"preview",POTHEAD_MENU_V2_REHEARSAL_ENABLED:"true",POTHEAD_AUTH_ENABLED:"true",POTHEAD_AUTH_PROJECT_REF:"yozgttytfcfornpsxcie",POTHEAD_AUTH_URL:"https://yozgttytfcfornpsxcie.supabase.co",POTHEAD_AUTH_PUBLISHABLE_KEY:"sb_publishable_fixture",POTHEAD_AUTH_ORIGIN:"https://fixture.vercel.app",POTHEAD_COMMERCE_DB_SECRET:"sb_secret_fixture_0123456789"};
+ const cfg=rehearsalConfig(env);assert.ok(cfg);
+ for(const change of [{VERCEL_ENV:"production"},{POTHEAD_MENU_V2_REHEARSAL_ENABLED:"false"},{POTHEAD_AUTH_PROJECT_REF:"zwosrfdbjmdyieyorryt"},{POTHEAD_AUTH_ORIGIN:"https://the-pothead.vercel.app"},{POTHEAD_COMMERCE_DB_SECRET:"bad"}])assert.equal(rehearsalConfig({...env,...change}),null);
+ const id="55555555-5555-4555-8555-555555555555",drop=savedDrop.id,slotId="33333333-3333-4333-8333-333333333333";
+ const b={action:"reserve",drop,id,slot:slotId,request:{}};
+ assert.deepEqual(parseRehearsalInput(b),b);
+ assert.throws(()=>parseRehearsalInput({...b,p_demand:{potato:1}}),/PH_INVALID_V2_REHEARSAL/);
+ assert.throws(()=>parseRehearsalInput({...b,action:"release"}),/PH_INVALID_V2_REHEARSAL/);
+ let calls=0;
+ const send=async(url,options)=>{calls++;assert.equal(url,env.POTHEAD_AUTH_URL+"/rest/v1/rpc/pothead_menu_v2_rehearsal_worker");assert.equal(options.headers.apikey,env.POTHEAD_COMMERCE_DB_SECRET);assert.equal(options.redirect,"error");assert.deepEqual(JSON.parse(options.body),{p_action:"status",p_drop:drop,p_id:id,p_envelope:null});return Response.json({id,state:"held"});};
+ assert.deepEqual(await rehearsalWorker(cfg.key,"status",drop,id,null,send),{id,state:"held"});assert.equal(calls,1);
+ await assert.rejects(rehearsalWorker("invalid","status",drop,id,null,send),/PH_INVALID_V2_REHEARSAL/);assert.equal(calls,1);
+ await assert.rejects(rehearsalWorker(cfg.key,"status",drop,id,null,async()=>Response.json({message:"secret upstream error"},{status:500})),/PH_V2_REHEARSAL_UNCERTAIN/);
+});
