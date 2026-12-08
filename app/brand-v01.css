@@ -519,3 +519,12 @@
  .ph-universe-crew{grid-template-columns:minmax(0,1fr)}
  .ph-universe-illustration .ph-comic-art{width:min(100%,190px)}
 }
+
+/* PH-053C — secondary character messaging, never an operational status or action. */
+@media screen{
+ .ph-character-moment{display:flex;align-items:center;gap:12px;margin:16px 0;min-width:0}
+ .ph-character-moment .ph-mascot-portrait{width:clamp(56px,8vw,82px)}
+ .ph-character-moment .ph-character-speech{margin:0;flex:1;min-width:0;padding:10px 12px}
+ .ph-character-moment .ph-character-speech p{font-size:clamp(17px,2vw,20px);overflow-wrap:anywhere}
+}
+@media screen and (max-width:340px){.ph-character-moment{gap:8px}.ph-character-moment .ph-character-speech{padding:8px}.ph-character-moment .ph-mascot-portrait{width:52px}}

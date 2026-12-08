@@ -123,7 +123,7 @@ export default function CustomerCheckoutFlow({request,hints,localSubtotal,onBack
   return()=>{stopped=true;controller.abort();if(timer)clearTimeout(timer);};
  },[activeId,pending,busy]);
  return <section className="ph-customer-checkout" aria-labelledby="customer-checkout-title">
-  <div className="ph-menu-top"><div><p className="eyebrow">THE POTHEAD / CHECKOUT</p><h1 id="customer-checkout-title" ref={heading} tabIndex={-1}>{payment?.state==="paid"?"You're loaded.":terminal?"Checkout closed.":reservation?"Pickup & payment.":"Choose pickup."}</h1></div><MascotPortrait rotation={1}/></div>
+  <div className="ph-menu-top"><div><p className="eyebrow">THE POTHEAD / CHECKOUT</p><h1 id="customer-checkout-title" ref={heading} tabIndex={-1}>{payment?.state==="paid"?"My order.":terminal?"Checkout closed.":reservation?"Pickup & payment.":"Choose pickup."}</h1></div>{request&&!reservation&&!error&&!attempted&&eligible.length>0&&<MascotPortrait characterId="buck-russet"/>}</div>
   <p className="ph-test-note">Sandbox checkout · use fictional contact details and a Stripe test card only. No real charge or food order.</p>
   {error&&<p className="notice" role="alert">{error}</p>}
   {!reservation&&request&&<section className="ph-custom-section">

@@ -640,3 +640,22 @@ test("PH-053A approved seven-character registry has unique identities, art and i
  for(const c of CHARACTERS){assert.equal(CHARACTER_BY_ID[c.id],c);assert.equal(CHARACTER_BY_ART[c.art],c);assert.equal(brandAssetExists(new URL("../public"+characterArtPath(c.id),import.meta.url)),true);assert.equal("recipeKey" in c,false);}
  assert.deepEqual(Object.values(CHARACTER_MOMENTS).sort(),CHARACTERS.map(c=>c.id).sort());
 });
+
+import {orderCharacterMoment,soldOutCharacterMoment} from "../lib/characters.ts";
+test("PH-053C verified fulfillment character messaging respects refund and uncertainty precedence",()=>{
+ for(const state of ["confirmed","preparing","ready","collected"]){
+  const m=orderCharacterMoment(state,{verified:true,refundState:"none"});
+  assert.equal(m.id,state==="collected"?"sunny-sprout":"betty-baker");
+  assert.equal(m.message.includes("Order up, sugar!"),state==="ready");
+  for(const refundState of ["approved","creating","attached","succeeded","review","unknown"])assert.equal(orderCharacterMoment(state,{verified:true,refundState}),null);
+  for(const opts of [{verified:false},{verified:true,uncertain:true},{verified:true,pendingRefundCents:1},{verified:true,refundedCents:1}])assert.equal(orderCharacterMoment(state,opts),null);
+ }
+ for(const state of ["cancelled","pending","paid","unstarted","released","unknown","toString",null])assert.equal(orderCharacterMoment(state,{verified:true}),null);
+});
+test("PH-053C Gus only responds to actual menu stock hints",()=>{
+ assert.equal(soldOutCharacterMoment(["classic"],[],true),null);
+ assert.equal(soldOutCharacterMoment(["classic"],["other"],true),null);
+ assert.equal(soldOutCharacterMoment([],[],false),null);
+ assert.equal(soldOutCharacterMoment(["classic"],["classic"],true).id,"grumpy-gus");
+ assert.equal(soldOutCharacterMoment(["classic"],[],false).id,"grumpy-gus");
+});

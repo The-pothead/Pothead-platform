@@ -151,6 +151,12 @@ for(const width of [320,390,768,1280]){
   await page.getByRole("link",{name:"Meet the Crew",exact:false}).click();
   await visible(page.getByRole("heading",{name:"Meet the Crew.",exact:true}));
   await checkWidth("crew discovery navigation");
+  await page.goto(origin+"/ui-audit-local?view=character-states");
+  for(const state of ["confirmed","preparing","ready","collected"]){const panel=page.locator(`[data-fixture-state="${state}"] .ph-character-moment`);await visible(panel);assert.equal(await panel.getAttribute("data-character"),state==="collected"?"sunny-sprout":"betty-baker");}
+  assert.equal(await page.locator("[data-fixture-state=cancelled] .ph-character-moment,[data-fixture-state=refund] .ph-character-moment").count(),0);
+  assert.equal(await page.locator("[data-fixture-state=stock] .ph-character-moment").getAttribute("data-character"),"grumpy-gus");
+  await checkWidth("transactional character states");
+  await page.screenshot({path:"ui-audit-results/character-states-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local");
   await page.waitForFunction(()=>[...document.querySelectorAll(".ph-wordmark img,.ph-mascot-portrait img")].length>=2&&[...document.querySelectorAll(".ph-wordmark img,.ph-mascot-portrait img")].every(img=>img.complete&&img.naturalWidth>0));
   assert.equal(await page.locator(".storefront-shell").evaluate(el=>getComputedStyle(el).color),"rgb(37, 34, 30)");
@@ -176,7 +182,7 @@ for(const width of [320,390,768,1280]){
   assert.equal(await page.getByRole("textbox",{name:"First name"}).inputValue(),"");
   price=1500;await page.reload();await visible(page.getByText("Availability or pricing changed. Review your restored bag."));
   assert.equal(await page.getByRole("button",{name:"Remove Fixture potato"}).isDisabled(),true);
-  reservation=true;await page.goto(origin+"/ui-audit-local?view=order");await visible(page.getByRole("heading",{name:"Confirmed",exact:true}));await visible(page.getByText("White Ford F-150"));await checkWidth("receipt");await page.screenshot({path:"ui-audit-results/receipt-"+width+".png",fullPage:true});
+  reservation=true;await page.goto(origin+"/ui-audit-local?view=order");await visible(page.getByRole("heading",{name:"Confirmed",exact:true}));await visible(page.getByText("White Ford F-150"));await visible(page.locator('.ph-order-summary .ph-character-moment[data-character="betty-baker"]'));await checkWidth("receipt");await page.screenshot({path:"ui-audit-results/receipt-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local?view=owner");await visible(page.getByRole("heading",{name:"Orders in progress"}));
   await page.waitForFunction(()=>{const img=document.querySelector(".owner-brand .ph-wordmark img");return !!img&&img.complete&&img.naturalWidth>0});assert.equal(await page.locator(".owner-app .ph-mascot-portrait").count(),0);
   await checkWidth("overview");await page.screenshot({path:"ui-audit-results/overview-"+width+".png",fullPage:true});

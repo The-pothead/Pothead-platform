@@ -2,6 +2,8 @@
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {dollars} from "../../lib/menu-v2";
+import {orderCharacterMoment} from "../../lib/characters";
+import {CharacterMomentPanel} from "../brand-art";
 import {checkoutMessage,customerPost,fulfillmentSteps,pickupTime,readCustomerTracking,readReceiptAccess,type CustomerTracking} from "../../lib/customer-checkout-ui";
 const labels={confirmed:"Order confirmed",preparing:"Getting loaded",ready:"Ready for pickup",collected:"Order collected"} as const;
 export default function CustomerTrackingPanel({id,dropId,receiptOnly=false}:{id:string;dropId:string;receiptOnly?:boolean}){
@@ -33,11 +35,13 @@ export default function CustomerTrackingPanel({id,dropId,receiptOnly=false}:{id:
  },[id,data,saved,receiptOnly,refresh]);
  const cancelled=!!data?.refundState&&data.refundState!=="none";
  const index=data?fulfillmentSteps.indexOf(data.state):-1;
+ const moment=data?orderCharacterMoment(data.state,{verified:true,uncertain:!!error||busy,refundState:data.refundState}):null;
  return <section className="ph-custom-section ph-tracking">
   <h2>{cancelled?data?.refundState==="succeeded"?"Order cancelled · refunded":data?.refundState==="review"?"Refund under review":"Cancellation pending":data?labels[data.state]:"Checking your order"}</h2>
   <p className="muted">Test payment verified · no real food order.</p>
   {error&&<p role="alert">{error}</p>}
   {data&&<><p><strong>Pickup:</strong> {pickupTime(data.pickupAt)} – {pickupTime(data.pickupEndsAt)}</p><p>Reference: <strong>{id.slice(0,8).toUpperCase()}</strong></p>{cancelled?<p role="status">{data.refundState==="succeeded"?"Full test refund verified.": "Cancellation approved. Refund completion has not been verified. Do not place a replacement payment for this order."}</p>:<ol aria-label="Order progress" className="ph-tracking-steps">{fulfillmentSteps.map((s,i)=><li key={s} data-complete={i<=index} aria-current={i===index?"step":undefined}><span aria-hidden="true">{i<=index?"✓":i+1}</span>{labels[s]}</li>)}</ol>}<p className="muted" role="status">Last recorded update: {pickupTime(data.updatedAt)}</p><details><summary>View itemized test receipt</summary><dl>{data.lines.map(l=><div key={l.id} className="ph-receipt-line"><dt>{l.label}</dt><dd>{dollars(l.cents)}</dd></div>)}<div className="ph-receipt-line"><dt>Subtotal</dt><dd>{dollars(data.subtotalCents)}</dd></div><div className="ph-receipt-line"><dt>Test tax</dt><dd>{dollars(data.taxCents)}</dd></div><div className="ph-receipt-line"><dt>Total</dt><dd>{dollars(data.totalCents)}</dd></div></dl></details></>}
+  {moment&&<CharacterMomentPanel moment={moment}/>}
   {!receiptOnly&&saved&&<p><Link href="/checkout/receipt">Open saved receipt or copy recovery code</Link></p>}{saveError&&<p role="alert">{saveError}</p>}
   <button className="ph-back" disabled={busy} onClick={()=>setRefresh(n=>n+1)}>{busy?"Checking…":"Refresh order status"}</button>
  </section>;

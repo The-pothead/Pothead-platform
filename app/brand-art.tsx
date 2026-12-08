@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import {CHARACTERS,CHARACTER_BY_ART,CHARACTER_BY_ID,characterArtPath,type CharacterId,type ComicCharacter} from "../lib/characters";
+import {CHARACTERS,CHARACTER_BY_ART,CHARACTER_BY_ID,characterArtPath,type CharacterId,type ComicCharacter,type CharacterMoment} from "../lib/characters";
 export type {ComicCharacter} from "../lib/characters";
 
 const artReady=process.env.NEXT_PUBLIC_PH_ART_READY==="true";
@@ -47,3 +47,7 @@ export function CrewCard({id}:{id:CharacterId}){
  </article>;
 }
 export function CrewProfiles(){return <div className="ph-profile-grid">{CHARACTERS.map(c=><CrewCard key={c.id} id={c.id}/>)}</div>;}
+
+export function CharacterMomentPanel({moment}:{moment:CharacterMoment}){
+ return <aside className="ph-character-moment" data-character={moment.id} aria-label={CHARACTER_BY_ID[moment.id].name+" message"}><MascotPortrait characterId={moment.id}/><CharacterSpeech id={moment.id}>{moment.message}</CharacterSpeech></aside>;
+}

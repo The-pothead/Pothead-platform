@@ -16,3 +16,20 @@ export const CHARACTER_BY_ID=Object.fromEntries(CHARACTERS.map(c=>[c.id,c])) as 
 export const CHARACTER_BY_ART=Object.fromEntries(CHARACTERS.map(c=>[c.art,c])) as Record<ComicCharacter,Character>;
 export function characterArtPath(id:CharacterId){return "/brand/comic/"+CHARACTER_BY_ID[id].art+".webp";}
 export const CHARACTER_MOMENTS={welcome:"bud",experiments:"dr-mash",teasers:"spudnik",pickup:"buck-russet",hospitality:"betty-baker",appreciation:"sunny-sprout",soldOut:"grumpy-gus"} as const satisfies Record<string,CharacterId>;
+
+// Verified status only: suppress fictional encouragement on unresolved, cancelled or refunded orders.
+export type CharacterMoment={id:CharacterId;message:string};
+const orderMoments:Readonly<Record<string,CharacterMoment>>={
+ confirmed:{id:"betty-baker",message:"You’re on the list, sugar."},
+ preparing:{id:"betty-baker",message:"Getting your spud loaded."},
+ ready:{id:"betty-baker",message:"Order up, sugar! Your spud is ready for pickup."},
+ collected:{id:"sunny-sprout",message:"Thanks for rolling with the crew. Peace, love, and potatoes."}
+};
+export function orderCharacterMoment(state:unknown,options:{verified:boolean;uncertain?:boolean;refundState?:unknown;pendingRefundCents?:number;refundedCents?:number}):CharacterMoment|null{
+ if(!options.verified||options.uncertain||(options.refundState!==undefined&&options.refundState!=="none")||(options.pendingRefundCents??0)!==0||(options.refundedCents??0)!==0||typeof state!=="string"||!Object.hasOwn(orderMoments,state))return null;
+ return orderMoments[state];
+}
+export function soldOutCharacterMoment(recipeKeys:readonly string[],soldOutKeys:readonly string[],potatoAvailable:boolean):CharacterMoment|null{
+ if(!recipeKeys.length||potatoAvailable&&!recipeKeys.some(key=>soldOutKeys.includes(key)))return null;
+ return {id:"grumpy-gus",message:"Well, I’ll be mashed."};
+}
