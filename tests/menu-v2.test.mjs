@@ -524,3 +524,13 @@ test("customer UI accepts only owned reservation and test payment status, not ar
  assert.match(checkoutMessage("PH_CUSTOMER_PAYMENT_UNCERTAIN"),/Do not start another order/);
  assert.match(pickupTime("2026-12-09T12:00:00Z"),/6:00 AM CST/);
 });
+
+import {readCustomerTracking} from "../lib/customer-checkout-ui.ts";
+test("customer tracking verifies ownership identifiers, monotonic state vocabulary and receipt arithmetic",()=>{
+ const id="a0000000-0000-4000-8000-000000000004",dropId=savedDrop.id;
+ const r={id,dropId,state:"ready",pickupAt:"2026-12-09T12:00:00Z",pickupEndsAt:"2026-12-09T12:20:00Z",confirmedAt:"2026-12-08T12:00:00Z",updatedAt:"2026-12-09T11:55:00Z",subtotalCents:1099,taxCents:0,totalCents:1099,lines:[{id:"p1:base",label:"Classic",cents:1099}],previewOnly:true};
+ assert.deepEqual(readCustomerTracking(r,id,dropId),r);
+ for(const change of [{id:dropId},{state:"refunded"},{totalCents:1},{lines:[]},{pickupEndsAt:r.pickupAt},{updatedAt:"2026-12-07T00:00:00Z"},{previewOnly:false}])assert.throws(()=>readCustomerTracking({...r,...change},id,dropId),/PH_CUSTOMER_CHECKOUT_UNAVAILABLE/);
+ const sanitized=readCustomerTracking({...r,phone:"fixture",lines:[{...r.lines[0],privateField:"fixture"}]},id,dropId);
+ assert.deepEqual(sanitized,r);
+});
