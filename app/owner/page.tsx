@@ -1,4 +1,5 @@
 import {isOwnerSection} from "../../lib/owner-dashboard";
+import {redirect} from "next/navigation";
 import SiteNav from "../site-nav";
 import {ownerWorkspaceQuery,isOwnerRouteId} from "../../lib/owner-payment-navigation";
 import DemoOperations from "./demo-operations";
@@ -12,6 +13,7 @@ export default async function Owner({searchParams}:{searchParams:Promise<{state?
   const params=await searchParams;
   const state=params.state;
   const paymentQuery=ownerWorkspaceQuery(params);
+  if(process.env.VERCEL_ENV==="production")redirect("https://the-pothead-git-ph-011-application-foundation-v-and-l.vercel.app/owner"+paymentQuery);
   const requestHost=(await headers()).get("host");
   const canonical=config&&requestHost===new URL(config.origin).host;
   const authorized=canonical&&config?await isOwner(config,(await cookies()).get(COOKIE)?.value):false;
