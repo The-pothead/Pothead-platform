@@ -3,6 +3,7 @@ import RecoveryRehearsal from "./recovery-rehearsal";
 import WaitlistManager from "./waitlist-manager";
 import {useCallback,useEffect,useRef,useState} from "react";
 import Link from "next/link";
+import {BrandWordmark} from "../brand-art";
 import DropManager from "./drop-manager";
 import MenuManager from "./menu-manager";
 import StockManager from "./stock-manager";
@@ -66,7 +67,7 @@ export default function DemoOperations({initialSection="overview",initialPayment
  async function transition(order:string,target:string){if(guard.current||loadError||!["preparing","ready"].includes(target))return;await work(async()=>{setUpdatingOrder(order);try{try{await mutate({action:"transition",order,target});}catch(e){setLoadError("Order status could not be verified. Refresh before attempting another change.");throw e;}setMessage("Order status updated.");try{await refresh();}catch{setLoadError("Status saved. Refresh to see current order state.");}}finally{setUpdatingOrder("");}});}
  const cartLocked=busy||!!pending;
  return <div className="owner-shell"><a className="owner-skip" href="#owner-heading">Skip to workspace content</a>
-  <aside className="owner-sidebar"><div className="owner-brand"><Link href="/" className="owner-brand-lockup" aria-label="The Pothead storefront"><span className="owner-sunset" aria-hidden="true"/><span className="owner-brand-copy"><span className="brand">THE POTHEAD<span>.</span></span><small>GET BAKED. GET LOADED.</small></span></Link><span className="owner-brand-label">OPERATIONS</span></div>
+  <aside className="owner-sidebar"><div className="owner-brand"><Link href="/" className="owner-brand-lockup" aria-label="The Pothead storefront"><BrandWordmark compact/></Link><span className="owner-brand-label">OPERATIONS</span></div>
    <nav className="owner-navigation owner-nav-grouped" aria-label="Owner workspace">{OWNER_NAV_GROUPS.map(group=><div className="owner-nav-group" key={group.label}><p>{group.label}</p>{group.ids.map(id=>{const s=OWNER_SECTIONS.find(s=>s.id===id)!;return <button key={s.id} type="button" onClick={()=>navigate(s.id)} aria-current={section===s.id?"page":undefined} className={section===s.id?"owner-nav-active":""}><NavIcon name={s.icon}/><span>{s.label}</span></button>;})}</div>)}</nav><label className="owner-mobile-nav">Go to section<select value={section} onChange={e=>{if(isOwnerSection(e.target.value))navigate(e.target.value);}}>{OWNER_NAV_GROUPS.map(g=><optgroup label={g.label} key={g.label}>{g.ids.map(id=><option key={id} value={id}>{OWNER_SECTIONS.find(s=>s.id===id)?.label}</option>)}</optgroup>)}</select></label><nav className="owner-mobile-quick" aria-label="Daily operations">{(["overview","orders","drops","kitchen"] as const).map(id=><button key={id} aria-current={section===id?"page":undefined} onClick={()=>navigate(id)}><NavIcon name={OWNER_SECTIONS.find(s=>s.id===id)!.icon}/><span>{id==="kitchen"?"Pickup":OWNER_SECTIONS.find(s=>s.id===id)!.label}</span></button>)}</nav>
    <div className="owner-side-footer"><span>PRIVATE PREVIEW</span><Link href="/">View storefront ↗</Link><form method="post" action="/api/owner/logout"><button type="submit" className="owner-secondary">Sign out</button></form></div>
   </aside>
