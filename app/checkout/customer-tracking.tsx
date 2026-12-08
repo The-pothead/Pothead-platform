@@ -1,0 +1,33 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+import {dollars} from "../../lib/menu-v2";
+import {checkoutMessage,customerPost,fulfillmentSteps,pickupTime,readCustomerTracking,type CustomerTracking} from "../../lib/customer-checkout-ui";
+const labels={confirmed:"Order confirmed",preparing:"Getting loaded",ready:"Ready for pickup",collected:"Order collected"} as const;
+export default function CustomerTrackingPanel({id,dropId}:{id:string;dropId:string}){
+ const [data,setData]=useState<CustomerTracking|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0);
+ const latest=useRef<CustomerTracking|null>(null);
+ useEffect(()=>{
+  const controller=new AbortController();let stopped=false,attempts=0,timer:ReturnType<typeof setTimeout>|undefined;
+  async function load(){
+   setBusy(true);
+   try{
+    const next=readCustomerTracking(await customerPost("tracking",{id},controller.signal),id,dropId);
+    if(stopped)return;
+    if(latest.current&&fulfillmentSteps.indexOf(next.state)<fulfillmentSteps.indexOf(latest.current.state))throw Error("PH_CUSTOMER_CHECKOUT_UNAVAILABLE");
+    latest.current=next;setData(next);setError("");
+    if(next.state==="collected")return;
+   }catch(e){if(stopped)return;setError(checkoutMessage(e instanceof Error?e.message:""));if(e instanceof Error&&e.message==="PH_CHECKOUT_SESSION_REQUIRED")return;}
+   finally{if(!stopped)setBusy(false);}
+   if(!stopped&&++attempts<60)timer=setTimeout(load,15000);
+  }
+  void load();return()=>{stopped=true;controller.abort();if(timer)clearTimeout(timer);};
+ },[id,dropId,refresh]);
+ const index=data?fulfillmentSteps.indexOf(data.state):-1;
+ return <section className="ph-custom-section ph-tracking">
+  <h2>{data?labels[data.state]:"Checking your order"}</h2>
+  <p className="muted">Test payment verified · no real food order.</p>
+  {error&&<p role="alert">{error}</p>}
+  {data&&<><p><strong>Pickup:</strong> {pickupTime(data.pickupAt)} – {pickupTime(data.pickupEndsAt)}</p><p>Reference: <strong>{id.slice(0,8).toUpperCase()}</strong></p><ol aria-label="Order progress" className="ph-tracking-steps">{fulfillmentSteps.map((s,i)=><li key={s} data-complete={i<=index} aria-current={i===index?"step":undefined}><span aria-hidden="true">{i<=index?"✓":i+1}</span>{labels[s]}</li>)}</ol><p className="muted" role="status">Last recorded update: {pickupTime(data.updatedAt)}</p><details><summary>View itemized test receipt</summary><dl>{data.lines.map(l=><div key={l.id} className="ph-receipt-line"><dt>{l.label}</dt><dd>{dollars(l.cents)}</dd></div>)}<div className="ph-receipt-line"><dt>Subtotal</dt><dd>{dollars(data.subtotalCents)}</dd></div><div className="ph-receipt-line"><dt>Test tax</dt><dd>{dollars(data.taxCents)}</dd></div><div className="ph-receipt-line"><dt>Total</dt><dd>{dollars(data.totalCents)}</dd></div></dl></details></>}
+  <button className="ph-back" disabled={busy} onClick={()=>setRefresh(n=>n+1)}>{busy?"Checking…":"Refresh order status"}</button>
+ </section>;
+}
