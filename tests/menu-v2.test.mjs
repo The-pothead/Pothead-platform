@@ -534,3 +534,38 @@ test("customer tracking verifies ownership identifiers, monotonic state vocabula
  const sanitized=readCustomerTracking({...r,phone:"fixture",lines:[{...r.lines[0],privateField:"fixture"}]},id,dropId);
  assert.deepEqual(sanitized,r);
 });
+
+import {customerTestRefund,runCustomerRefundBatch,customerRefundConfig} from "../lib/customer-refund-worker.ts";
+function customerRefundFixture(){
+ const j={reservationId:"55555555-5555-4555-8555-555555555555",requestId:"66666666-6666-4666-8666-666666666666",lease:"77777777-7777-4777-8777-777777777777",paymentIntent:"pi_customerfixture",amountCents:1348,currency:"usd",state:"creating",refundId:null,firstSubmitEpoch:1800000000};
+ const facts={id:"re_customerfixture",object:"refund",amount:1348,currency:"usd",payment_intent:j.paymentIntent,metadata:{refund_request_id:j.requestId,reservation_id:j.reservationId,environment:"pothead-v2-customer-test"},status:"succeeded"};
+ return {j,facts};
+}
+test("customer refund provider uses immutable full amount and distinct stable idempotency key",async()=>{
+ const {j,facts}=customerRefundFixture(),calls=[];
+ const send=async(url,init)=>{calls.push({url,init});return Response.json(facts);};
+ assert.deepEqual(await customerTestRefund("sk_test_fixture",j,j.firstSubmitEpoch,send),facts);
+ assert.equal(calls[0].init.headers["Idempotency-Key"],"pothead-v2-customer-test-refund:"+j.requestId);
+ assert.equal(calls[0].init.body.get("amount"),"1348");
+ assert.equal(calls[0].init.body.get("metadata[reservation_id]"),j.reservationId);
+ await customerTestRefund("sk_test_fixture",j,j.firstSubmitEpoch+300,send);
+ assert.equal(calls[0].init.headers["Idempotency-Key"],calls[1].init.headers["Idempotency-Key"]);
+ assert.equal(calls[0].init.body.toString(),calls[1].init.body.toString());
+ await assert.rejects(customerTestRefund("sk_test_fixture",j,j.firstSubmitEpoch+72000,send),/PH_CUSTOMER_REFUND_REVIEW/);
+ await assert.rejects(customerTestRefund("sk_live_fixture",j,j.firstSubmitEpoch,send),/PH_STRIPE_TEST_ONLY/);
+ await assert.rejects(customerTestRefund("sk_test_fixture",j,j.firstSubmitEpoch,async()=>Response.json({...facts,amount:1})),/PH_CUSTOMER_REFUND_REVIEW/);
+ await customerTestRefund("sk_test_fixture",{...j,state:"attached",refundId:facts.id},j.firstSubmitEpoch+80000,send);
+ assert.equal(calls[2].init.method,"GET");
+ assert.equal(customerRefundConfig({VERCEL_ENV:"production"}),null);
+});
+test("customer refund worker verifies sandbox, rechecks lease and leaves ambiguous result retryable",async()=>{
+ const {j,facts}=customerRefundFixture(),calls=[];
+ const store={claim:async allow=>{calls.push("claim");assert.equal(allow,true);return j;},authorize:async()=>{calls.push("authorize");return true;},finish:async(_,f)=>{calls.push("finish");assert.deepEqual(f,facts);return {state:"succeeded"};},fail:async()=>{calls.push("fail");}};
+ const send=async(url,init)=>{if(url.endsWith("/account")){calls.push("account");return Response.json({object:"account",id:"acct_1UjDXh6fw1yRX0kQ"});}calls.push("provider");return Response.json(facts);};
+ assert.deepEqual(await runCustomerRefundBatch("sk_test_fixture",true,store,send,()=>j.firstSubmitEpoch),{processed:1,result:{state:"succeeded"}});
+ assert.deepEqual(calls.splice(0),["account","claim","authorize","provider","finish"]);
+ await runCustomerRefundBatch("sk_test_fixture",true,{...store,authorize:async()=>false},send,()=>j.firstSubmitEpoch);
+ assert.deepEqual(calls.splice(0),["account","claim","fail"]);
+ await runCustomerRefundBatch("sk_test_fixture",true,{...store,finish:async()=>{throw Error("lost response");}},send,()=>j.firstSubmitEpoch);
+ assert.deepEqual(calls,["account","claim","authorize","provider","fail"]);
+});
