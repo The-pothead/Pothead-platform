@@ -107,4 +107,20 @@ begin
 end $$;
 
 
+create or replace function pothead_private.menu_v2_customer_tracking_worker(p_session uuid,p_digest text,p_id uuid) returns jsonb
+language plpgsql volatile security definer set search_path='' as $$
+declare a pothead_private.menu_v2_customer_allocations%rowtype;r jsonb;
+begin
+ if not exists(select 1 from pothead_private.preview_gate where enabled) then raise exception 'PH_PREVIEW_DISABLED';end if;
+ a:=pothead_private.menu_v2_customer_payment_owner(p_session,p_digest,p_id);
+ select jsonb_build_object('id',a.id,'dropId',a.drop_id,'state',coalesce(f.state,'confirmed'),'refundState',coalesce(rf.state,'none'),'pickupAt',ps.starts_at,'pickupEndsAt',ps.ends_at,'confirmedAt',pr.confirmed_at,'updatedAt',greatest(coalesce(f.updated_at,pr.confirmed_at),coalesce(rf.updated_at,pr.confirmed_at)),'subtotalCents',pr.amounts->'subtotalCents','taxCents',pr.amounts->'taxCents','totalCents',pr.amounts->'totalCents','lines',pr.amounts->'lines','previewOnly',true)
+ into r from pothead_private.menu_v2_customer_test_paid pr
+ join pothead_private.menu_v2_customer_payment_outcomes po on po.reservation_id=pr.reservation_id and po.outcome='paid'
+ join pothead_private.pickup_slots ps on ps.id=a.slot_id and ps.drop_id=a.drop_id
+ left join pothead_private.menu_v2_customer_fulfillment f on f.reservation_id=a.id
+ left join pothead_private.menu_v2_customer_refunds rf on rf.reservation_id=a.id
+ where pr.reservation_id=a.id and a.state='consumed';
+ return r;
+end $$;
+
 commit;
