@@ -1,5 +1,5 @@
 // Strict boundary for nontransactional V2 quote requests. Never accept a client price.
-import {quoteBag} from "./menu-v2";
+import {quoteBag} from "./menu-v2.ts";
 import type {PotatoDraft,Portion,Slot,AddOn,Extras} from "./menu-v2";
 import type {SnapshotMenu} from "./menu-v2-snapshot";
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
