@@ -21,10 +21,10 @@ export default function ReservationRecovery({drop,request,subtotal}:{drop:string
  async function readStatus(id:string,action:"status"|"release"){
   const s:Status=await send(action,{id});if(s?.id!==id||!["held","released","cancelled","not_found"].includes(s.state))throw Error("PH_V2_REHEARSAL_UNCERTAIN");
   setStatus(s);setLookup(id);
-  if(s.state==="released"||s.state==="cancelled"){if(localStorage.getItem(storageKey(drop))===id)localStorage.removeItem(storageKey(drop));if(pending===id)setPending("");}
+  if(s.state==="released"||s.state==="cancelled"){try{if(localStorage.getItem(storageKey(drop))===id)localStorage.removeItem(storageKey(drop));}catch{/* server state is authoritative */}setPending(p=>p===id?"":p);}
   return s;
  }
- function load(){void work(async()=>{setReady(false);setSlots(null);let stored="";try{stored=localStorage.getItem(storageKey(drop))??"";}catch{setNotice("Browser storage unavailable. Recovery list remains usable.");}if(uuid.test(stored)){setPending(stored);setLookup(stored);await readStatus(stored,"status");}await list();setReady(true);});}
+ function load(){void work(async()=>{setReady(false);setSlots(null);let stored="";try{stored=localStorage.getItem(storageKey(drop))??"";}catch{setNotice("Browser storage unavailable. Recovery list remains usable.");}if(uuid.test(stored)){setPending(stored);setLookup(stored);await readStatus(stored,"status");}else setPending("");await list();setReady(true);});}
  function loadSlots(){if(!request)return;void work(async()=>{const r=await send("slots");if(String(r?.revision)!==request.version.split(":")[1]||!Array.isArray(r?.slots))throw Error("PH_STALE_MENU_V2");setSlots(r.slots);setSlot("");});}
  function reserve(){if(!ready||!request||!slots||pending||!slots.some(s=>s.id===slot&&s.remaining>=request.potatoes.length))return;
   if(!window.confirm("Reserve draft stock for this rehearsal? No payment or actual order will be created."))return;
