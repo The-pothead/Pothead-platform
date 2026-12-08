@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useState,type MouseEvent} from "react";
+import {useEffect,useRef,useState,type MouseEvent} from "react";
 import {BrandWordmark} from "./brand-art";
 
 export type StorefrontDestination="home"|"menu"|"drops"|"explore"|"orders";
@@ -9,6 +9,8 @@ const icons:Record<StorefrontDestination,string>={home:"M3 11l9-8 9 8 M5 10v11h5
 function ExploreIcon({kind}:{kind:StorefrontDestination}){return <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={icons[kind]}/></svg>;}
 export function ExploreNav({page,menuHref="/menu",homeHref="/"}:{page:StorefrontPage;menuHref?:string;homeHref?:string}){
  const [hash,setHash]=useState(""),[pending,setPending]=useState<string|null>(null);
+ const confirmation=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{const dialog=confirmation.current;if(pending&&dialog&&!dialog.open)dialog.showModal();else if(!pending&&dialog?.open)dialog.close();},[pending]);
  useEffect(()=>{const sync=()=>setHash(window.location.hash);sync();window.addEventListener("hashchange",sync);return ()=>window.removeEventListener("hashchange",sync);},[]);
  const section=(id:string)=>(page==="home"?"":homeHref)+"#"+id;
  const active:StorefrontDestination=page==="home"?hash==="#drops"?"drops":hash==="#orders"?"orders":["#explore","#spud-lab","#secret-stash","#spud-pond"].includes(hash)?"explore":"home":page==="crew"?"explore":page;
@@ -27,6 +29,6 @@ export function ExploreNav({page,menuHref="/menu",homeHref="/"}:{page:Storefront
    <nav className="ph-explore-desktop" aria-label="Storefront navigation">{links(false)}</nav>
   </header>
   <nav className="ph-explore-bottom" aria-label="Mobile storefront navigation">{links(true)}</nav>
-  {pending&&<div className="ph-nav-confirm" role="alertdialog" aria-modal="true" aria-labelledby="ph-nav-confirm-title"><div><h2 id="ph-nav-confirm-title">Leave your current build?</h2><p>Your unsaved potato selections may be lost. A saved order can still be found under My order.</p><div className="ph-actions"><button autoFocus className="ph-secondary" onClick={()=>setPending(null)}>Keep building</button><button className="ph-primary" onClick={()=>window.location.assign(pending)}>Leave page</button></div></div></div>}
+  <dialog ref={confirmation} className="ph-nav-confirm" role="alertdialog" aria-labelledby="ph-nav-confirm-title" onCancel={()=>setPending(null)}><div><h2 id="ph-nav-confirm-title">Leave your current build?</h2><p>Your unsaved potato selections may be lost. A saved order can still be found under My order.</p><div className="ph-actions"><button autoFocus className="ph-secondary" onClick={()=>setPending(null)}>Keep building</button><button className="ph-primary" onClick={()=>{if(pending)window.location.assign(pending);}}>Leave page</button></div></div></dialog>
  </>;
 }

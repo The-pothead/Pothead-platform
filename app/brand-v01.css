@@ -601,8 +601,8 @@
 .storefront-shell .ph-global-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .ph-global-nav .ph-explore-desktop a[aria-current=page],.ph-global-nav~.ph-explore-bottom a[aria-current=page]{background:var(--brand-paper);box-shadow:inset 0 -3px 0 var(--brand-red);color:var(--brand-red)}
 .ph-global-nav .ph-explore-desktop{gap:4px}
-.ph-nav-confirm{position:fixed;inset:0;z-index:100;background:#25221eb8;display:grid;place-items:center;padding:20px}
-.ph-nav-confirm>div{width:min(100%,440px);padding:20px;background:var(--brand-paper);border:2px solid var(--brand-ink);box-shadow:5px 5px var(--brand-ink)}
+.ph-nav-confirm{width:min(calc(100% - 40px),440px);max-height:calc(100% - 40px);padding:20px;background:var(--brand-paper);color:var(--brand-ink);border:2px solid var(--brand-ink);box-shadow:5px 5px var(--brand-ink)}
+.ph-nav-confirm::backdrop{background:#25221eb8}
 .ph-nav-confirm h2{font-family:var(--ph-label);font-size:26px;line-height:1.1;margin:0 0 12px}
 .ph-nav-confirm p{line-height:1.5}
 .ph-nav-confirm .ph-actions{display:flex;flex-wrap:wrap;gap:10px}
