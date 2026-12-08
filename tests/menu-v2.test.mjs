@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {RECIPES,TOPPINGS,SIDES,DRINKS,DEMO_AVAILABILITY as a,newPotato,quotePotato,quoteBag,emptyExtras} from "../lib/menu-v2.ts";
+import {BASE_CATALOG,RECIPES,TOPPINGS,SIDES,DRINKS,DEMO_AVAILABILITY as a,newPotato,quotePotato,quoteBag,emptyExtras} from "../lib/menu-v2.ts";
 const quote=d=>quotePotato(d,a);
 const slot=(d,key,changes)=>({...d,slots:d.slots.map(s=>s.slot===key?{...s,...changes}:s)});
 const qty=(q,key)=>q.ingredients.find(x=>x.ingredient===key)?.eighths??0;
@@ -93,4 +93,28 @@ test("owner server preview quote ignores client price claims by rejecting unexpe
   assert.throws(()=>parseMenuV2QuoteRequest(malformed),/PH_INVALID_MENU_V2_QUOTE/);
  }
  assert.throws(()=>authoritativePreviewQuote(parseMenuV2QuoteRequest({...request,extras:{sides:{},drinks:{bottled_water:2}}}),menu),/water limit/);
+});
+
+import {kitchenPreview} from "../lib/menu-v2-kitchen.ts";
+test("kitchen tickets reconcile per-potato toppings, removals, containers, standalone sides and combos",()=>{
+ const classic={...slot(slot(newPotato("classic"),"bacon",{portion:"none"}),"chives",{portion:"light"}),addons:[{ingredient:"mac_and_cheese",side:true}],comboDrink:"lemonade",notes:"Test note"};
+ const gold=newPotato("pot_of_gold");
+ const extras={sides:{side_mac_and_cheese:1,side_chips:2},drinks:{lemonade:1,bottled_water:1}};
+ const k=kitchenPreview([classic,gold],extras,a,BASE_CATALOG);
+ assert.equal(k.jumboPotatoes,2);assert.equal(k.separateContainers,1);assert.equal(k.tickets[0].ingredients.some(i=>i.key==="bacon"),false);
+ assert.equal(k.tickets[0].modifiers.find(s=>s.slot==="bacon").portion,"none");
+ assert.equal(k.tickets[0].ingredients.find(i=>i.key==="chives").sixteenths,2);
+ assert.equal(k.tickets[0].notes,"Test note");assert.equal(k.tickets[0].combo.drinkLabel,"Homemade lemonade");
+ const mac=k.prepared.find(i=>i.key==="mac_and_cheese");
+ assert.deepEqual([mac.onPotatoSixteenths,mac.containerSixteenths,mac.sideSixteenths,mac.totalSixteenths],[96,48,128,272]);
+ assert.equal(k.sides.find(s=>s.key==="side_chips").count,2);
+ const lemonade=k.drinks.find(d=>d.key==="lemonade");assert.deepEqual([lemonade.count,lemonade.comboCount,lemonade.standaloneCount],[2,1,1]);
+ assert.equal(k.dessert.count,1);assert.equal(k.subtotalCents,999+200+50+599+1299+349+298+299);
+ assert.equal(k.previewOnly,true);
+});
+test("owner-defined odd eighth ounce portions remain exact after light selection",()=>{
+ const c={...BASE_CATALOG,recipes:BASE_CATALOG.recipes.map(r=>r.key==="classic"?{...r,slots:{...r.slots,chives:3}}:r)};
+ const d=slot(newPotato("classic",c,a),"chives",{portion:"light"});
+ assert.equal(quoteBag([d],emptyExtras(),a,c).demand.chives,1.5);
+ assert.equal(kitchenPreview([d],emptyExtras(),a,c).prepared.find(i=>i.key==="chives").totalSixteenths,3);
 });
