@@ -295,3 +295,49 @@ test("uncertain V2 provider creation never triggers release or a replacement res
  await assert.rejects(supervisePayment(parsePaymentAction({action:"reconcile",drop,id}),origin,false,worker,provider),/PH_STRIPE_RECONCILIATION_REQUIRED/);
  assert.deepEqual(calls,["read"]);
 });
+
+import {CHECKOUT_COOKIE,CHECKOUT_SESSION_SECONDS,issueCheckoutCapability,parseCheckoutCapability,checkoutSessionMatches,checkoutCookieAttributes,checkoutSameOrigin,parseCheckoutCommand} from "../lib/customer-checkout-session.ts";
+test("customer checkout capability is opaque, unique, bound to stored digest and expires",()=>{
+ const now=1800000000;
+ const a=issueCheckoutCapability(now),b=issueCheckoutCapability(now);
+ assert.notEqual(a.cookieValue,b.cookieValue);
+ assert.notEqual(a.stored.id,b.stored.id);
+ assert.match(a.stored.digest,/^[a-f0-9]{64}$/);
+ const c=parseCheckoutCapability(a.cookieValue);
+ assert.equal(c.id,a.stored.id);
+ assert.equal(c.secret.length,43);
+ assert.equal(JSON.stringify(a.stored).includes(c.secret),false);
+ assert.equal(checkoutSessionMatches(a.cookieValue,a.stored,now),true);
+ assert.equal(checkoutSessionMatches(a.cookieValue,a.stored,now+CHECKOUT_SESSION_SECONDS-1),true);
+ assert.equal(checkoutSessionMatches(a.cookieValue,a.stored,now+CHECKOUT_SESSION_SECONDS),false);
+ assert.equal(checkoutSessionMatches(a.cookieValue,a.stored,now-1),false);
+ assert.equal(checkoutSessionMatches(b.cookieValue,a.stored,now),false);
+ assert.equal(checkoutSessionMatches(a.stored.id+"."+parseCheckoutCapability(b.cookieValue).secret,a.stored,now),false);
+ assert.equal(checkoutSessionMatches(a.cookieValue,{...a.stored,digest:"0".repeat(64)},now),false);
+ assert.equal(checkoutSessionMatches(a.cookieValue,{...a.stored,expiresAt:a.stored.expiresAt+1},now),false);
+ for(const value of [null,{},a.cookieValue+"=",a.stored.id, a.cookieValue+".extra","0".repeat(80)])assert.equal(parseCheckoutCapability(value),null);
+ assert.throws(()=>issueCheckoutCapability(NaN),/PH_INVALID_CHECKOUT_SESSION/);
+ assert.equal(CHECKOUT_COOKIE,"__Host-pothead-v2-checkout");
+ assert.deepEqual(checkoutCookieAttributes(now,a.stored.expiresAt),{httpOnly:true,secure:true,sameSite:"lax",path:"/",maxAge:7200});
+ assert.throws(()=>checkoutCookieAttributes(now,now),/PH_INVALID_CHECKOUT_SESSION/);
+});
+test("checkout mutations require exact configured HTTPS origin and POST",()=>{
+ const origin="https://preview.example.com";
+ const req=(method,header,url=origin+"/api/checkout")=>new Request(url,{method,headers:header===undefined?{}:{origin:header}});
+ assert.equal(checkoutSameOrigin(req("POST",origin),origin),true);
+ for(const r of [req("GET",origin),req("POST",undefined),req("POST","null"),req("POST","https://evil.example"),req("POST",origin,"https://evil.example/api")])assert.equal(checkoutSameOrigin(r,origin),false);
+ assert.equal(checkoutSameOrigin(req("POST","http://preview.example.com","http://preview.example.com/api"),"http://preview.example.com"),false);
+ assert.equal(checkoutSameOrigin(req("POST",origin),origin+"/"),false);
+});
+test("customer checkout accepts only request ID, slot ID and validated bag, never price or payment proof",()=>{
+ const dropId="a0000000-0000-4000-8000-000000000001",requestId="a0000000-0000-4000-8000-000000000002",slotId="a0000000-0000-4000-8000-000000000003";
+ const command={requestId,slotId,quote:{dropId,version:dropId+":1",potatoes:[newPotato("classic")],extras:emptyExtras()}};
+ const parsed=parseCheckoutCommand(command);
+ assert.equal(parsed.requestId,requestId);
+ assert.equal(parsed.slotId,slotId);
+ assert.equal(parsed.quote.potatoes[0].recipeKey,"classic");
+ for(const extra of [{subtotalCents:1},{state:"paid"},{sessionDigest:"fake"},{paymentIntent:"pi_fake"}])assert.throws(()=>parseCheckoutCommand({...command,...extra}),/PH_INVALID_CHECKOUT_COMMAND/);
+ assert.throws(()=>parseCheckoutCommand({...command,slotId:"invalid"}),/PH_INVALID_CHECKOUT_COMMAND/);
+ assert.throws(()=>parseCheckoutCommand({...command,quote:{...command.quote,subtotalCents:1}}),/PH_INVALID_MENU_V2_QUOTE/);
+ assert.throws(()=>parseCheckoutCommand({...command,quote:{...command.quote,potatoes:[]}}),/PH_INVALID_MENU_V2_QUOTE/);
+});
