@@ -168,3 +168,53 @@ test("reservation recovery remains available when new rehearsal creation is disa
  assert.deepEqual(parseRehearsalInput({action:"list",drop:savedDrop.id}),{action:"list",drop:savedDrop.id});
  assert.throws(()=>parseRehearsalInput({action:"list",drop:savedDrop.id,request:{}}),/PH_INVALID_V2_REHEARSAL/);
 });
+
+import {paymentCharges,checkoutAmounts} from "../lib/menu-v2-checkout-amounts.ts";
+import {v2PaymentQuote,decideV2Payment} from "../lib/menu-v2-payment-contract.ts";
+function amountFixture(){
+ const d={...slot(newPotato("classic"),"bacon",{portion:"extra"}),addons:[{ingredient:"ranch",side:true}],comboDrink:"lemonade"};
+ const extras={sides:{side_mac_and_cheese:1,side_chips:2},drinks:{lemonade:1,bottled_water:1}};
+ const q=quoteBag([d],extras,a,BASE_CATALOG),k=kitchenPreview([d],extras,a,BASE_CATALOG);
+ const taxable=Object.fromEntries(paymentCharges(q,k).map(c=>[c.kind+":"+c.key,c.kind!=="drink"||c.key!=="bottled_water"]));
+ const policy={id:"fixture_only",revision:1,mode:"configured",rateBasisPoints:825,rounding:"order_half_up",taxable};
+ return {q,k,policy};
+}
+test("checkout amount contract itemizes modifiers, combos, containers and extras without double charging",()=>{
+ const {q,k,policy}=amountFixture(),result=checkoutAmounts(q,k,policy);
+ assert.equal(result.subtotalCents,1848+349+298+299);
+ assert.equal(result.taxCents,Math.floor((result.subtotalCents*825+5000)/10000));
+ assert.equal(result.totalCents,result.subtotalCents+result.taxCents);
+ assert.equal(result.lines.filter(c=>c.kind==="combo").length,1);
+ assert.equal(result.lines.filter(c=>c.kind==="drink"&&c.key==="lemonade")[0].cents,299);
+ assert.equal(result.lines.find(c=>c.key==="bottled_water").cents,0);
+ assert.equal(result.lines.filter(c=>c.kind==="container")[0].cents,50);
+ assert.equal(result.lines.filter(c=>c.kind==="topping").reduce((n,c)=>n+c.cents,0),200);
+ assert.equal(result.lines.reduce((n,c)=>n+c.cents,0),result.subtotalCents);
+ assert.throws(()=>checkoutAmounts(q,k,null),/PH_V2_TAX_POLICY_REQUIRED/);
+ assert.throws(()=>checkoutAmounts(q,k,{...policy,taxable:{}}),/PH_V2_TAX_POLICY_REQUIRED/);
+ assert.throws(()=>checkoutAmounts(q,k,{...policy,mode:"fictional_no_tax"}),/PH_V2_TAX_POLICY_REQUIRED/);
+ const zero=checkoutAmounts(q,k,{...policy,mode:"fictional_no_tax",rateBasisPoints:0});
+ assert.equal(zero.totalCents,result.subtotalCents);assert.equal(zero.taxCents,0);
+ const line=checkoutAmounts(q,k,{...policy,rounding:"line_half_up"});
+ assert.equal(line.taxCents,line.lines.filter(l=>l.taxable).reduce((n,l)=>n+Math.floor((l.cents*825+5000)/10000),0));
+ assert.throws(()=>checkoutAmounts(q,{...k,subtotalCents:1},policy),/PH_INVALID_V2_PAYMENT_QUOTE/);
+ const tampered=structuredClone(k);tampered.drinks.find(d=>d.key==="lemonade").standaloneCount=2;
+ assert.throws(()=>checkoutAmounts(q,tampered,policy),/PH_INVALID_V2_PAYMENT_QUOTE/);
+});
+test("V2 payment evidence rejects wrong amounts, live sessions, legacy metadata and unsafe stock release",()=>{
+ const {q,k,policy}=amountFixture(),amounts=checkoutAmounts(q,k,policy);
+ const id="55555555-5555-4555-8555-555555555555",created=1800000000;
+ const quote=v2PaymentQuote(id,amounts,created,created+2100);
+ const record={quote,sessionId:"cs_test_Fixture",hold:"held",confirmedPaymentIntent:null};
+ const s={id:record.sessionId,livemode:false,mode:"payment",status:"complete",payment_status:"paid",currency:"usd",amount_subtotal:amounts.subtotalCents,amount_total:amounts.totalCents,client_reference_id:id,metadata:{reservation_id:id,environment:"pothead-v2-test"},expires_at:quote.expiresAt,payment_intent:"pi_Fixture",total_details:{amount_tax:amounts.taxCents,amount_discount:0,amount_shipping:0}};
+ assert.equal(decideV2Payment(record,s),"confirm_once");
+ assert.equal(decideV2Payment({...record,hold:"converted",confirmedPaymentIntent:"pi_Fixture"},s),"already_confirmed");
+ assert.equal(decideV2Payment({...record,hold:"released"},s),"manual_review");
+ assert.equal(decideV2Payment(record,{...s,status:"expired",payment_status:"unpaid",payment_intent:null}),"release_once");
+ assert.equal(decideV2Payment(record,{...s,status:"open",payment_status:"unpaid",payment_intent:null}),"wait");
+ for(const bad of [{...s,livemode:true},{...s,amount_total:s.amount_total-1},{...s,metadata:{...s.metadata,environment:"pothead-test"}},{...s,total_details:{...s.total_details,amount_tax:0}},{...s,expires_at:s.expires_at+1}])assert.equal(decideV2Payment(record,bad),"manual_review");
+ assert.throws(()=>v2PaymentQuote(id,{...amounts,totalCents:1},created,created+2100),/PH_INVALID_V2_PAYMENT_QUOTE/);
+ assert.throws(()=>v2PaymentQuote(id,{...amounts,taxCents:amounts.taxCents+1,totalCents:amounts.totalCents+1},created,created+2100),/PH_INVALID_V2_PAYMENT_QUOTE/);
+ assert.throws(()=>v2PaymentQuote(id,amounts,created,created+2099),/PH_INVALID_V2_PAYMENT_QUOTE/);
+ amounts.lines[0].cents=1;assert.notEqual(quote.amounts.lines[0].cents,1);
+});
