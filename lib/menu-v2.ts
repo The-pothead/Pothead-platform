@@ -1,0 +1,89 @@
+// Owner-approved menu baseline: The Pothead Master Menu Configuration Specification V2, pp. 1–5.
+// Prepared topping weights use eighths of an ounce (integer) to represent light chives exactly.
+// This is a versioned development baseline, not a live drop or inventory record.
+export const MENU_VERSION="2.0";
+export const CATEGORY_ORDER=["Protein","Cheese/dairy","Specialty","Produce","Sauce"] as const;
+export type Category=typeof CATEGORY_ORDER[number];
+type Topping={key:string;label:string;category:Category;addEighths:number;priceCents:number};
+export const TOPPINGS:readonly Topping[]=[
+ ["smoked_brisket","Smoked brisket","Protein",16,350],["taco_meat","Taco meat","Protein",16,250],["buffalo_chicken","Buffalo chicken","Protein",16,250],["sausage","Sausage","Protein",16,200],["scrambled_eggs","Scrambled eggs","Protein",16,150],["bacon","Bacon","Protein",8,150],
+ ["cheddar","Cheddar cheese","Cheese/dairy",8,100],["cheese_blend","Cheese blend","Cheese/dairy",8,100],["sour_cream","Sour cream","Cheese/dairy",8,50],["butter","Regular butter","Cheese/dairy",4,50],["garlic_butter","Garlic butter","Cheese/dairy",4,50],
+ ["mac_and_cheese","Mac and cheese","Specialty",24,200],["jalapeno_baked_beans","Jalapeño-baked beans","Specialty",16,150],["crispy_fried_onions","Crispy fried onions","Specialty",4,50],
+ ["chives","Chives","Produce",2,50],["green_onions","Green onions","Produce",4,50],["sliced_jalapenos","Sliced jalapeños","Produce",4,50],["diced_onions","Diced onions","Produce",8,50],["tomato","Diced tomato","Produce",8,50],["lettuce","Lettuce","Produce",4,50],
+ ["bbq_sauce","BBQ sauce","Sauce",12,50],["honey_bbq","Honey BBQ","Sauce",12,50],["buffalo_sauce","Buffalo sauce","Sauce",12,50],["hot_sauce","Hot sauce","Sauce",4,50],["ranch","Ranch","Sauce",12,50],["salsa","Salsa","Sauce",12,50],["gravy","Gravy","Sauce",16,50]
+].map(([key,label,category,addEighths,priceCents])=>({key,label,category,addEighths,priceCents}) as Topping);
+export type Recipe={key:string;label:string;priceCents:number;slots:Readonly<Record<string,number>>};
+export const RECIPES:readonly Recipe[]=[
+ {key:"classic",label:"The Classic",priceCents:999,slots:{butter:8,cheddar:20,sour_cream:16,chives:2,bacon:16}},
+ {key:"pothead",label:"The Pothead",priceCents:1599,slots:{butter:8,smoked_brisket:44,jalapeno_baked_beans:32,bbq_sauce:16}},
+ {key:"po_taco",label:"The Po-Taco",priceCents:1299,slots:{butter:8,cheese_blend:16,sour_cream:12,taco_meat:40,salsa:12,lettuce:8,tomato:12}},
+ {key:"pot_of_gold",label:"The Pot of Gold",priceCents:1299,slots:{butter:8,cheese_blend:12,bacon:16,mac_and_cheese:48}},
+ {key:"wake_and_bake",label:"Wake and Bake",priceCents:1399,slots:{butter:8,cheese_blend:12,bacon:16,scrambled_eggs:28,sausage:16,gravy:24}},
+ {key:"hotbox",label:"The Hotbox",priceCents:1399,slots:{butter:8,cheddar:16,bacon:16,buffalo_chicken:40,ranch:16}},
+ {key:"build_your_own",label:"Build Your Own",priceCents:799,slots:{butter:8}}
+];
+export const SIDES=[
+ {key:"side_mac_and_cheese",label:"Mac and cheese",size:"8 oz",priceCents:349,ingredient:"mac_and_cheese",eighths:64},
+ {key:"side_jalapeno_baked_beans",label:"Jalapeño-baked beans",size:"8 oz",priceCents:299,ingredient:"jalapeno_baked_beans",eighths:64},
+ {key:"side_chips",label:"Chips",size:"Individual bag",priceCents:149,ingredient:null,eighths:0}
+] as const;
+export const DRINKS=[
+ {key:"sweet_tea",label:"Homemade sweet tea",size:"24 fl oz",priceCents:249,combo:true},
+ {key:"unsweet_tea",label:"Homemade unsweet tea",size:"24 fl oz",priceCents:249,combo:true},
+ {key:"lemonade",label:"Homemade lemonade",size:"24 fl oz",priceCents:299,combo:true},
+ {key:"dr_pepper",label:"Dr Pepper",size:"12 fl oz",priceCents:199,combo:true},
+ {key:"diet_coke",label:"Diet Coke",size:"12 fl oz",priceCents:199,combo:true},
+ {key:"coca_cola",label:"Coca-Cola",size:"12 fl oz",priceCents:199,combo:true},
+ {key:"bottled_water",label:"Bottled water",size:"16.9 fl oz",priceCents:0,combo:false}
+] as const;
+export const COMBO_CENTS=599,CONTAINER_CENTS=50,PAID_LIMIT=5;
+export const topping=(key:string)=>TOPPINGS.find(t=>t.key===key);
+export const recipe=(key:string)=>RECIPES.find(r=>r.key===key);
+export const dollars=(cents:number)=>"$"+(cents/100).toFixed(2);
+export type Portion="none"|"light"|"regular"|"extra";
+export type Slot={slot:string;ingredient:string;portion:Portion;side:boolean};
+export type AddOn={ingredient:string;side:boolean};
+export type PotatoDraft={recipeKey:string;slots:Slot[];addons:AddOn[];comboDrink:string|null;notes:string};
+export type Availability={menuKeys:readonly string[];ingredientKeys:readonly string[];drinkKeys:readonly string[];dessert:{key:string;label:string;servings:number}|null};
+// A fictional, non-transactional UI fixture. Real drops must use a server-authoritative snapshot.
+export const DEMO_AVAILABILITY:Availability={menuKeys:RECIPES.map(r=>r.key),ingredientKeys:TOPPINGS.map(t=>t.key),drinkKeys:DRINKS.map(d=>d.key),dessert:{key:"fixture-dessert",label:"Weekly dessert (test selection)",servings:4}};
+export function newPotato(key:string):PotatoDraft{
+ const r=recipe(key);if(!r)throw Error("Unknown potato.");
+ return {recipeKey:key,slots:Object.keys(r.slots).map(slot=>({slot,ingredient:slot,portion:"regular",side:false})),addons:[],comboDrink:null,notes:""};
+}
+export function paidCount(d:PotatoDraft){return d.addons.length+d.slots.filter(s=>s.portion==="extra").length;}
+export function replacementOptions(slot:string){const original=topping(slot);if(!original)return [];if(slot==="butter")return TOPPINGS.filter(t=>["butter","garlic_butter"].includes(t.key));return TOPPINGS.filter(t=>t.key===slot||(t.category===original.category&&t.category!=="Protein"));}
+export type FinalIngredient={ingredient:string;eighths:number;side:boolean;chargeCents:number};
+export function quotePotato(d:PotatoDraft,a:Availability){
+ const r=recipe(d.recipeKey);if(!r||!a.menuKeys.includes(r.key))throw Error("Potato unavailable.");
+ if(typeof d.notes!=="string"||d.notes.length>500||!Array.isArray(d.slots)||!Array.isArray(d.addons)||d.slots.length!==Object.keys(r.slots).length)throw Error("Invalid customization.");
+ if(paidCount(d)>PAID_LIMIT)throw Error("Maximum five paid additions.");
+ const seenSlots=new Set<string>(),ingredients=new Set<string>(),lines:FinalIngredient[]=[];
+ let toppingCents=0,containers=0;
+ for(const s of d.slots){
+  if(!Object.hasOwn(r.slots,s.slot)||seenSlots.has(s.slot)||!["none","light","regular","extra"].includes(s.portion)||typeof s.side!=="boolean")throw Error("Invalid recipe slot.");
+  seenSlots.add(s.slot);
+  const t=topping(s.ingredient);if(!t||!replacementOptions(s.slot).some(x=>x.key===s.ingredient))throw Error("Invalid substitution.");
+  // Required preset ingredient cannot silently be omitted because of stockout.
+  if(!a.ingredientKeys.includes(s.slot)&&!(s.slot==="butter"&&a.ingredientKeys.includes(s.ingredient)))throw Error("Required preset ingredient unavailable.");
+  if(s.portion==="none"){if(s.side)throw Error("Removed portion cannot be packed.");continue;}
+  if(ingredients.has(t.key)||!a.ingredientKeys.includes(t.key))throw Error("Duplicate or unavailable ingredient.");
+  ingredients.add(t.key);
+  // Provisional V2 swap-weight policy: original slot weight, then multiplier; owner sign-off required.
+  const eighths=s.portion==="light"?r.slots[s.slot]/2:r.slots[s.slot]+(s.portion==="extra"?t.addEighths:0);
+  const chargeCents=s.portion==="extra"?t.priceCents:0;toppingCents+=chargeCents;if(s.side)containers++;
+  lines.push({ingredient:t.key,eighths,side:s.side,chargeCents});
+ }
+ for(const add of d.addons){
+  const t=topping(add.ingredient);
+  if(!t||typeof add.side!=="boolean"||ingredients.has(t.key)||!a.ingredientKeys.includes(t.key))throw Error("Duplicate or unavailable topping.");
+  // Removed default slots must be edited through their slot; do not re-add as a conflicting line.
+  if(d.slots.some(s=>s.ingredient===t.key))throw Error("Edit the existing recipe slot.");
+  ingredients.add(t.key);toppingCents+=t.priceCents;if(add.side)containers++;
+  lines.push({ingredient:t.key,eighths:t.addEighths,side:add.side,chargeCents:t.priceCents});
+ }
+ const drink=DRINKS.find(x=>x.key===d.comboDrink);
+ if(d.comboDrink!==null&&(!drink?.combo||!a.drinkKeys.includes(drink.key)||!a.dessert||a.dessert.servings<1))throw Error("Combo requires an eligible drink and available dessert.");
+ const comboCents=drink?COMBO_CENTS:0;
+ return {recipeKey:r.key,version:MENU_VERSION,baseCents:r.priceCents,toppingCents,containers,containerCents:containers*CONTAINER_CENTS,comboCents,subtotalCents:r.priceCents+toppingCents+containers*CONTAINER_CENTS+comboCents,paidAdditions:paidCount(d),ingredients:lines,combo:drink&&a.dessert?{drink:drink.key,dessert:a.dessert.key}:null,notes:d.notes};
+}
