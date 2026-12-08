@@ -78,4 +78,41 @@ create function public.pothead_menu_v2_customer_refund_worker(p_action text,p_pa
 language sql volatile security invoker set search_path='' as $$select pothead_private.menu_v2_customer_refund_worker(p_action,p_payload);$$;
 revoke all on function pothead_private.menu_v2_customer_refund_claim(boolean),pothead_private.menu_v2_customer_refund_authorize(uuid,uuid),pothead_private.menu_v2_customer_refund_finish(uuid,uuid,jsonb,boolean),pothead_private.menu_v2_customer_refund_worker(text,jsonb),public.pothead_menu_v2_customer_refund_worker(text,jsonb) from public,anon,authenticated,service_role;
 grant execute on function pothead_private.menu_v2_customer_refund_worker(text,jsonb),public.pothead_menu_v2_customer_refund_worker(text,jsonb) to service_role;
+create or replace function pothead_private.menu_v2_customer_finance(p_drop uuid,p_offset integer) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare r jsonb;
+begin
+ perform pothead_private.preview_require_owner();
+ if p_drop is null or p_offset is null or p_offset<0 or p_offset>10000 or p_offset%20<>0 then raise exception 'PH_INVALID_V2_FINANCE';end if;
+ if not exists(select 1 from pothead_private.drops where id=p_drop) then raise exception 'PH_INVALID_DROP';end if;
+ with paid as materialized (
+  select pr.reservation_id as id,a.revision,pr.amounts,pr.confirmed_at,ps.starts_at as pickup_at,(pr.kitchen->>'jumboPotatoes')::bigint as potatoes,coalesce(rf.state,'none') as refund_state,case when rf.state='succeeded' then rf.amount_cents else 0 end as refunded_cents
+  from pothead_private.menu_v2_customer_test_paid pr
+  join pothead_private.menu_v2_customer_payment_outcomes po on po.reservation_id=pr.reservation_id and po.outcome='paid'
+  join pothead_private.menu_v2_customer_allocations a on a.id=pr.reservation_id and a.state='consumed'
+ join pothead_private.pickup_slots ps on ps.id=a.slot_id and ps.drop_id=a.drop_id
+  left join pothead_private.menu_v2_customer_refunds rf on rf.reservation_id=a.id
+  where a.drop_id=p_drop
+ ), category as (
+  select l.value->>'kind' as kind,sum((l.value->>'cents')::bigint) as cents,count(*) as charge_lines
+  from paid p cross join lateral jsonb_array_elements(p.amounts->'lines') l group by l.value->>'kind'
+ ), page as (
+  select id,revision,confirmed_at,pickup_at,potatoes,(amounts->>'subtotalCents')::bigint as subtotal_cents,(amounts->>'taxCents')::bigint as tax_cents,(amounts->>'totalCents')::bigint as total_cents,refund_state,refunded_cents
+  from paid order by confirmed_at desc,id limit 20 offset p_offset
+ )
+ select jsonb_build_object('previewOnly',true,'scope','customer_test','drop',p_drop,'offset',p_offset,'currency','usd',
+ 'paidOrders',(select count(*) from paid),
+ 'potatoes',(select coalesce(sum(potatoes),0) from paid),
+ 'subtotalCents',(select coalesce(sum((amounts->>'subtotalCents')::bigint),0) from paid),
+ 'taxCents',(select coalesce(sum((amounts->>'taxCents')::bigint),0) from paid),
+ 'totalCents',(select coalesce(sum((amounts->>'totalCents')::bigint),0) from paid),
+ 'refundedCents',(select coalesce(sum(refunded_cents),0) from paid),
+ 'netCollectedCents',(select coalesce(sum((amounts->>'totalCents')::bigint-refunded_cents),0) from paid),
+ 'categories',(select coalesce(jsonb_agg(to_jsonb(category) order by kind),'[]'::jsonb) from category),
+ 'receipts',(select coalesce(jsonb_agg(to_jsonb(page) order by confirmed_at desc,id),'[]'::jsonb) from page))
+ into r;
+ return r;
+end $$;
+
+
 commit;
