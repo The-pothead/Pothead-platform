@@ -1,19 +1,20 @@
-import {cookies} from "next/headers";
+import {cookies,headers as requestHeaders} from "next/headers";
 import {COOKIE,sameOrigin} from "../../../../lib/owner-auth";
-import {ownerRpc,previewAuth} from "../../../../lib/preview-api";
+import {ownerRpc,ownerWorkspaceConfig} from "../../../../lib/preview-api";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"no-store"};
 const respond=(body:unknown,status=200)=>Response.json(body,{status,headers});
 const uuid=(v:unknown):v is string=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 export async function GET(){
- const cfg=previewAuth();if(!cfg)return respond({ok:false},503);
+ const cfg=ownerWorkspaceConfig();if(!cfg)return respond({ok:false},503);
+ if((await requestHeaders()).get("host")!==new URL(cfg.origin).host)return respond({ok:false},403);
  const token=(await cookies()).get(COOKIE)?.value;
  const catalog=await ownerRpc(cfg,token,"catalog");if(!catalog.ok)return respond({ok:false},catalog.status);
  const queue=await ownerRpc(cfg,token,"queue");if(!queue.ok)return respond({ok:false},queue.status);
  return respond({ok:true,drops:catalog.data,orders:queue.data});
 }
 export async function POST(req:Request){
- const cfg=previewAuth();if(!cfg)return respond({ok:false},503);
+ const cfg=ownerWorkspaceConfig();if(!cfg)return respond({ok:false},503);
  if(!sameOrigin(cfg,req))return respond({ok:false},403);
  if(req.headers.get("content-type")?.split(";")[0].trim()!=="application/json"||!req.body)return respond({ok:false},415);
  const reader=req.body.getReader();let raw="",size=0;const decoder=new TextDecoder("utf-8",{fatal:true});
