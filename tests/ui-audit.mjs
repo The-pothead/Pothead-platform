@@ -35,6 +35,31 @@ for(const width of [320,390,768,1280]){
  const visible=async locator=>locator.waitFor({state:"visible",timeout:15000});
  const checkWidth=async label=>{const size=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}));assert.ok(size.scroll<=size.client+2,label+": "+JSON.stringify(size));};
  try{
+  await page.goto(origin+"/menu");
+  await visible(page.getByRole("heading",{name:"Pick your potato."}));
+  assert.equal(await page.locator(".ph-menu-card").count(),7);
+  await checkWidth("menu catalog");
+  await page.getByRole("button",{name:"Customize The Classic",exact:true}).click();
+  await page.getByRole("group",{name:"Bacon portion",exact:true}).getByRole("button",{name:/Extra/}).click();
+  await page.locator(".ph-addon").filter({has:page.getByRole("button",{name:/^Ranch/})}).getByRole("button",{name:/^Ranch/}).click();
+  await page.locator(".ph-addon[data-selected=true]").getByRole("button",{name:"On the side +$0.50",exact:true}).click();
+  await page.getByRole("radio",{name:/Homemade lemonade/}).check();
+  await visible(page.getByRole("button",{name:"Add to bag · $18.48",exact:true}));
+  await checkWidth("menu customizer");
+  if(width<=800){const action=await page.getByRole("button",{name:"Add to bag · $18.48",exact:true}).boundingBox();assert.ok(action&&action.y>=0&&action.y+action.height<=850&&action.height>=44);}
+  await page.screenshot({path:"ui-audit-results/menu-customizer-"+width+".png",fullPage:true});
+  await page.getByRole("button",{name:"Add to bag · $18.48",exact:true}).click();
+  await page.getByRole("button",{name:"Add Mac and cheese",exact:true}).click();
+  await page.getByRole("button",{name:"Add Bottled water",exact:true}).click();
+  assert.match(await page.getByRole("complementary",{name:"Bag total"}).innerText(),/\$21\.97/);
+  assert.equal(await page.getByRole("button",{name:"Checkout not enabled",exact:true}).isDisabled(),true);
+  await checkWidth("menu review");
+  await page.getByRole("button",{name:"Edit",exact:true}).click();
+  await page.getByRole("group",{name:"Bacon portion",exact:true}).getByRole("button",{name:"None",exact:true}).click();
+  await page.getByRole("button",{name:"Save changes · $16.98",exact:true}).click();
+  assert.match(await page.getByRole("complementary",{name:"Bag total"}).innerText(),/\$20\.47/);
+  await page.getByRole("button",{name:"Remove",exact:true}).click();
+  await visible(page.getByRole("heading",{name:"Pick your potato."}));
   await page.goto(origin+"/");
   await page.evaluate(()=>document.fonts.ready);
   await page.locator(".ph-wordmark img").first().waitFor({state:"visible"});
