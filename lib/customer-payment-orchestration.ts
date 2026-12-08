@@ -34,7 +34,7 @@ async function rpc(key:string,name:string,body:unknown,send:typeof fetch){
  if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key))throw Error("PH_CUSTOMER_PAYMENT_UNCERTAIN");
  const r=await send("https://yozgttytfcfornpsxcie.supabase.co/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(body),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
  const b=await r.json();
- if(!r.ok){const allowed=["PH_CHECKOUT_SESSION_REQUIRED","PH_INVALID_CUSTOMER_PAYMENT","PH_V2_CUSTOMER_PAYMENT_DISABLED","PH_PREVIEW_DISABLED","PH_PAYMENT_REVIEW","PH_IDEMPOTENCY_CONFLICT","PH_RESERVATION_WINDOW","PH_STRIPE_RECONCILIATION_REQUIRED"];throw Error(allowed.includes(b?.message)?b.message:"PH_CUSTOMER_PAYMENT_UNCERTAIN");}
+ if(!r.ok){const allowed=["PH_CHECKOUT_SESSION_REQUIRED","PH_INVALID_CUSTOMER_PAYMENT","PH_PICKUP_DETAILS_REQUIRED","PH_V2_CUSTOMER_PAYMENT_DISABLED","PH_PREVIEW_DISABLED","PH_PAYMENT_REVIEW","PH_IDEMPOTENCY_CONFLICT","PH_RESERVATION_WINDOW","PH_STRIPE_RECONCILIATION_REQUIRED"];throw Error(allowed.includes(b?.message)?b.message:"PH_CUSTOMER_PAYMENT_UNCERTAIN");}
  return b;
 }
 export function customerPaymentWorker(key:string,session:string,proof:string,id:string,send:typeof fetch=fetch):CustomerPaymentWorker{
