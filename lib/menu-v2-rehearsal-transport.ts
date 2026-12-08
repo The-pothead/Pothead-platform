@@ -24,6 +24,6 @@ export async function rehearsalWorker(key:string,action:Input["action"],drop:str
  if(!secretPattern.test(key)||!uuid.test(drop)||(id!==null&&!uuid.test(id))||!["slots","list","reserve","status","release"].includes(action))throw Error("PH_INVALID_V2_REHEARSAL");
  const r=await send(url+"/rest/v1/rpc/pothead_menu_v2_rehearsal_worker",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_action:action,p_drop:drop,p_id:id,p_envelope:envelope}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
  const b=await r.json();
- if(!r.ok){const codes=["PH_PREVIEW_DISABLED","PH_V2_REHEARSAL_DISABLED","PH_INVALID_V2_REHEARSAL","PH_DRAFT_ONLY","PH_MENU_V2_CONFLICT","PH_STOCK_PLAN_REQUIRED","PH_STOCK_SHORTAGE","PH_STOCK_HOLDS_ACTIVE","PH_IDEMPOTENCY_CONFLICT","PH_INVALID_STOCK_DEMAND","PH_INVALID_DROP"];throw Error(codes.includes(b?.message)?b.message:"PH_V2_REHEARSAL_UNCERTAIN");}
+ if(!r.ok){const codes=["PH_PREVIEW_DISABLED","PH_V2_REHEARSAL_DISABLED","PH_INVALID_V2_REHEARSAL","PH_DRAFT_ONLY","PH_MENU_V2_CONFLICT","PH_STOCK_PLAN_REQUIRED","PH_STOCK_SHORTAGE","PH_STOCK_HOLDS_ACTIVE","PH_IDEMPOTENCY_CONFLICT","PH_INVALID_STOCK_DEMAND","PH_INVALID_DROP","PH_PAYMENT_REVIEW"];throw Error(codes.includes(b?.message)?b.message:"PH_V2_REHEARSAL_UNCERTAIN");}
  return b;
 }
