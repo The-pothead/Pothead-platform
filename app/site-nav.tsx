@@ -5,13 +5,14 @@ export default function SiteNav({ownerPage=false,checkoutPage=false,orderView=fa
  const config=authConfig(),preview=previewAuth();
  const ownerHref=config?new URL("/owner",config.origin).href:"/owner";
  const homeHref=config?new URL("/",config.origin).href:"/";
- const orderHref=preview?new URL("/guest/checkout",preview.origin).href:homeHref+"#order";
+ const permanent=process.env.VERCEL_ENV==="production";
+ const orderHref=preview?new URL("/guest/checkout",preview.origin).href:permanent?"/guest/checkout":homeHref+"#order";
  return <header className="site-header">
   <Link href={preview?orderHref:homeHref} className="brand" aria-label="The Pothead home">THE POTHEAD<span>.</span></Link>
   <nav className="site-nav" aria-label="Main navigation">
    {!preview&&<Link href={homeHref} aria-current={ownerPage||checkoutPage?undefined:"page"} className="nav-link">Home</Link>}
    <Link href={orderHref} className="nav-link" aria-current={checkoutPage&&!orderView?"page":undefined}>Order</Link>
-   {preview&&<Link href={orderHref+"?view=order"} className="nav-link" aria-current={orderView?"page":undefined}>My order</Link>}
+   {(preview||permanent)&&<Link href={orderHref+"?view=order"} className="nav-link" aria-current={orderView?"page":undefined}>My order</Link>}
    {(!preview||ownerPage)&&<a href={ownerHref} className="nav-owner" aria-current={ownerPage?"page":undefined}>Owner Sign In</a>}
   </nav>
  </header>;

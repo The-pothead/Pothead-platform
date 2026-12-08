@@ -322,3 +322,14 @@ test("permanent owner sandbox is explicitly enabled, isolated, and origin locked
  assert.equal(stripeTestConfig({...env,POTHEAD_STRIPE_TEST_ENABLED:"true",POTHEAD_STRIPE_SECRET_KEY:"sk_test_fixture"}),null);
  assert.equal(sandboxCredentials({...env,POTHEAD_COMMERCE_DB_SECRET:"sb_secret_fixtureOnly1234567890",POTHEAD_STRIPE_SECRET_KEY:"sk_test_fixture"}),null);
 });
+
+test("PH-050 permanent checkout return URLs preserve legacy Stripe retry payloads",()=>{
+ const prior=checkoutParameters(quote);
+ const permanent=checkoutParameters(quote,PERMANENT_ORIGIN);
+ assert.equal(permanent.get("success_url"),PERMANENT_ORIGIN+"/guest/checkout?checkout=returned");
+ assert.equal(permanent.get("cancel_url"),PERMANENT_ORIGIN+"/guest/checkout?checkout=cancelled");
+ for(const [k,v] of prior)if(k!=="success_url"&&k!=="cancel_url")assert.equal(permanent.get(k),v);
+ assert.equal(checkoutParameters(quote).toString(),prior.toString());
+ assert.throws(()=>checkoutParameters(quote,"https://example.com"));
+ assert.throws(()=>checkoutParameters({...quote,reservationId:LEGACY_CHECKOUT_RESERVATION},PERMANENT_ORIGIN));
+});

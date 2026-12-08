@@ -32,10 +32,10 @@ export async function boundedRaw(req:Request,limit=256*1024):Promise<Uint8Array|
  }catch{return null;}finally{reader.releaseLock();}
 }
 
-export function checkoutStore(key:string,send:typeof fetch=fetch){
+export function checkoutStore(key:string,send:typeof fetch=fetch,permanent=false){
  if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key))throw Error("PH_COMMERCE_DISABLED");
  async function call(action:"begin"|"attach",hold:string,session:string|null){
-  const r=await send(url+"/rest/v1/rpc/pothead_checkout_worker",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_action:action,p_hold:hold,p_session:session}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+  const r=await send(url+"/rest/v1/rpc/"+(permanent?"pothead_permanent_checkout_worker":"pothead_checkout_worker"),{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_action:action,p_hold:hold,p_session:session}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
   if(!r.ok)throw Error("PH_CHECKOUT_REVIEW");return r.json();
  }
  return {begin:(id:string)=>call("begin",id,null),attach:(id:string,session:string)=>call("attach",id,session)};
@@ -140,9 +140,9 @@ export async function guestPickupVehicle(key:string,code:string,action:"status"|
  return b;
 }
 
-export async function issueBrowserCheckout(key:string,code:string,prior:string|null,send:typeof fetch=fetch){
+export async function issueBrowserCheckout(key:string,code:string,prior:string|null,send:typeof fetch=fetch,permanent=false){
  if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key)||!/^[a-f0-9]{64}$/.test(code)||(prior!==null&&!/^[a-f0-9]{64}$/.test(prior)))throw Error("PH_INVALID_PASS");
- const r=await send(url+"/rest/v1/rpc/pothead_issue_browser_checkout",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_code:code,p_prior:prior}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+ const r=await send(url+"/rest/v1/rpc/"+(permanent?"pothead_issue_permanent_checkout":"pothead_issue_browser_checkout"),{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_code:code,p_prior:prior}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
  const b=await r.json();
  if(!r.ok||b!==true){const allowed=["PH_CHECKOUT_DISABLED","PH_INVALID_PASS","PH_PASS_LIMIT","PH_EXISTING_ORDER","PH_EXISTING_SESSION"];throw Error(allowed.includes(b?.message)?b.message:"PH_GUEST_CHECKOUT_UNAVAILABLE");}
 }
@@ -170,4 +170,9 @@ export async function prepareFictionalRecovery(key:string,order:string,email:str
  const r=await send(url+"/rest/v1/rpc/pothead_prepare_receipt_recovery",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_order:order,p_email:email,p_digest:digest}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
  if(!r.ok)throw Error("PH_RECOVERY_UNAVAILABLE");
  return (await r.json())===true;
+}
+
+export async function permanentGuestAllowed(key:string,code:string,send:typeof fetch=fetch):Promise<boolean>{
+ if(!/^sb_secret_[A-Za-z0-9_-]{16,200}$/.test(key)||!/^[a-f0-9]{64}$/.test(code))return false;
+ try{const r=await send(url+"/rest/v1/rpc/pothead_permanent_guest_allowed",{method:"POST",headers:{apikey:key,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({p_code:code}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(7000)});return r.ok&&(await r.json())===true;}catch{return false;}
 }
