@@ -161,3 +161,10 @@ test("reservation transport rejects production, disabled gates, wrong project an
  await assert.rejects(rehearsalWorker("invalid","status",drop,id,null,send),/PH_INVALID_V2_REHEARSAL/);assert.equal(calls,1);
  await assert.rejects(rehearsalWorker(cfg.key,"status",drop,id,null,async()=>Response.json({message:"secret upstream error"},{status:500})),/PH_V2_REHEARSAL_UNCERTAIN/);
 });
+
+test("reservation recovery remains available when new rehearsal creation is disabled",()=>{
+ const env={VERCEL_ENV:"preview",POTHEAD_AUTH_ENABLED:"true",POTHEAD_AUTH_PROJECT_REF:"yozgttytfcfornpsxcie",POTHEAD_AUTH_URL:"https://yozgttytfcfornpsxcie.supabase.co",POTHEAD_AUTH_PUBLISHABLE_KEY:"sb_publishable_fixture",POTHEAD_AUTH_ORIGIN:"https://fixture.vercel.app",POTHEAD_COMMERCE_DB_SECRET:"sb_secret_fixture_0123456789"};
+ assert.equal(rehearsalConfig(env),null);assert.ok(rehearsalConfig(env,true));assert.equal(rehearsalConfig({...env,VERCEL_ENV:"production"},true),null);
+ assert.deepEqual(parseRehearsalInput({action:"list",drop:savedDrop.id}),{action:"list",drop:savedDrop.id});
+ assert.throws(()=>parseRehearsalInput({action:"list",drop:savedDrop.id,request:{}}),/PH_INVALID_V2_REHEARSAL/);
+});
