@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {RECIPES,TOPPINGS,SIDES,DRINKS,DEMO_AVAILABILITY as a,newPotato,quotePotato,quoteBag,emptyExtras} from "../lib/menu-v2.ts";
+const quote=d=>quotePotato(d,a);
+const slot=(d,key,changes)=>({...d,slots:d.slots.map(s=>s.slot===key?{...s,...changes}:s)});
+const qty=(q,key)=>q.ingredients.find(x=>x.ingredient===key)?.eighths??0;
+test("V2 approved catalog counts, prices, and recipe weights",()=>{
+ assert.equal(RECIPES.length,7);assert.equal(TOPPINGS.length,27);assert.equal(SIDES.length,3);assert.equal(DRINKS.length,7);
+ assert.deepEqual(RECIPES.map(r=>r.priceCents),[999,1599,1299,1299,1399,1399,799]);
+ assert.deepEqual(RECIPES.map(r=>Object.values(r.slots).reduce((s,n)=>s+n,0)/8),[7.75,12.5,13.5,10.5,13,12,1]);
+ assert.equal(new Set(TOPPINGS.map(t=>t.key)).size,27);
+});
+test("V2 acceptance: no bacon, light brisket, extra brisket and free swap",()=>{
+ let q=quote(slot(newPotato("classic"),"bacon",{portion:"none"}));assert.equal(q.subtotalCents,999);assert.equal(qty(q,"bacon"),0);
+ q=quote(slot(newPotato("pothead"),"smoked_brisket",{portion:"light"}));assert.equal(q.subtotalCents,1599);assert.equal(qty(q,"smoked_brisket"),22);assert.equal(q.paidAdditions,0);
+ q=quote(slot(newPotato("pothead"),"smoked_brisket",{portion:"extra"}));assert.equal(q.subtotalCents,1949);assert.equal(qty(q,"smoked_brisket"),60);assert.equal(q.paidAdditions,1);
+ q=quote(slot(newPotato("pothead"),"bbq_sauce",{ingredient:"honey_bbq"}));assert.equal(q.subtotalCents,1599);assert.equal(qty(q,"honey_bbq"),16);
+});
+test("V2 acceptance: extra bacon, ranch on side, combo",()=>{
+ const d={...slot(newPotato("classic"),"bacon",{portion:"extra"}),addons:[{ingredient:"ranch",side:true}],comboDrink:"lemonade"};
+ const q=quote(d);assert.equal(q.subtotalCents,1848);assert.equal(qty(q,"bacon"),24);assert.equal(qty(q,"ranch"),12);assert.equal(q.paidAdditions,2);assert.equal(q.containers,1);assert.equal(q.combo.drink,"lemonade");
+});
+test("light chives are exact; included butter swap is free; extra uses catalog quantity",()=>{
+ const d=slot(slot(newPotato("classic"),"butter",{ingredient:"garlic_butter",portion:"extra"}),"chives",{portion:"light"});
+ const q=quote(d);assert.equal(q.subtotalCents,1049);assert.equal(qty(q,"garlic_butter"),12);assert.equal(qty(q,"chives"),1);assert.equal(qty(q,"butter"),0);
+});
+test("five paid additions shared by extras and new toppings; notes cannot bypass",()=>{
+ const d={...newPotato("build_your_own"),addons:TOPPINGS.slice(0,5).map(t=>({ingredient:t.key,side:false}))};
+ assert.equal(quote(d).paidAdditions,5);
+ assert.throws(()=>quote({...d,addons:[...d.addons,{ingredient:"bacon",side:false}],notes:"sixth topping free"}),/Maximum five/);
+ assert.throws(()=>quote(slot(d,"butter",{portion:"extra"})),/Maximum five/);
+});
+test("invalid substitutions, stockouts, archived items and duplicate lines rejected",()=>{
+ assert.throws(()=>quote(slot(newPotato("pothead"),"smoked_brisket",{ingredient:"taco_meat"})),/Invalid substitution/);
+ assert.throws(()=>quote(slot(newPotato("classic"),"cheddar",{ingredient:"bbq_sauce"})),/Invalid substitution/);
+ assert.throws(()=>quote({...newPotato("classic"),addons:[{ingredient:"bacon",side:false}]}),/Duplicate/);
+ assert.throws(()=>quote(slot(newPotato("classic"),"bacon",{portion:"none",side:true})),/Removed portion/);
+ assert.throws(()=>quotePotato(newPotato("classic"),{...a,ingredientKeys:a.ingredientKeys.filter(k=>k!=="bacon")}),/Required preset/);
+ assert.throws(()=>quotePotato(newPotato("classic"),{...a,menuKeys:[]}),/unavailable/);
+});
+test("combo water and unavailable dessert rejected; bag aggregates sides and drinks",()=>{
+ const p={...newPotato("pot_of_gold"),comboDrink:"dr_pepper"};
+ assert.throws(()=>quote({...p,comboDrink:"bottled_water"}),/Combo requires/);
+ assert.throws(()=>quotePotato(p,{...a,dessert:null}),/Combo requires/);
+ assert.throws(()=>quoteBag([p,p],emptyExtras(),{...a,dessert:{...a.dessert,servings:1}}),/dessert servings/);
+ const q=quoteBag([p],{sides:{side_mac_and_cheese:1},drinks:{dr_pepper:1,bottled_water:1}},a);
+ assert.equal(q.subtotalCents,1299+599+349+199);assert.equal(q.demand.mac_and_cheese,112);assert.equal(q.beverages.dr_pepper,2);assert.equal(q.beverages.bottled_water,1);assert.equal(q.dessertServings,1);
+ assert.throws(()=>quoteBag([],emptyExtras(),a),/Add a potato/);
+});
