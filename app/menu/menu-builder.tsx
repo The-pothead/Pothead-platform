@@ -6,6 +6,7 @@ import {soldOutCharacterMoment} from "../../lib/characters";
 import KitchenRehearsal from "./kitchen-rehearsal";
 import CustomerCheckoutFlow from "../checkout/customer-checkout-flow";
 import type {CustomerMenuHints} from "../../lib/customer-checkout-ui";
+import {customerBagKey,encodeCustomerBag,restoreCustomerBag} from "../../lib/customer-bag-session";
 import {BASE_CATALOG,CATEGORY_ORDER,DEMO_AVAILABILITY,newPotato,quotePotato,quoteBag,emptyExtras,experimentLabel,recipe as findRecipe,topping as findTopping,dollars,paidCount,replacementOptions as findReplacements} from "../../lib/menu-v2";
 import type {SnapshotMenu} from "../../lib/menu-v2-snapshot";
 import type {PotatoDraft,Portion,Slot,Extras} from "../../lib/menu-v2";
@@ -18,7 +19,44 @@ export default function MenuBuilder({snapshot,customer}:{snapshot?:SnapshotMenu;
  const bagLimit=Math.min(4,available.dropCapacity??4);
  const [bag,setBag]=useState<PotatoDraft[]>([]),[extras,setExtras]=useState<Extras>(emptyExtras),[draft,setDraft]=useState<PotatoDraft|null>(null),[editIndex,setEditIndex]=useState<number|null>(null),[view,setView]=useState<"menu"|"customize"|"review"|"checkout">("menu"),[error,setError]=useState("");
  const heading=useRef<HTMLHeadingElement>(null);
- useEffect(()=>{const guard=(event:Event)=>{if(bag.length>0||draft!==null)event.preventDefault();};window.addEventListener(NAVIGATION_CHECK,guard);return ()=>window.removeEventListener(NAVIGATION_CHECK,guard);},[bag.length,draft]);
+ const storageKey=customer?customerBagKey(catalog.version):null;
+ const [bagReady,setBagReady]=useState(!storageKey),[bagNotice,setBagNotice]=useState("");
+ const handedOff=useRef(false);
+ useEffect(()=>{
+  if(!storageKey||!customer)return;
+  let cancelled=false;
+  queueMicrotask(()=>{
+   if(cancelled)return;
+   try{
+    const raw=sessionStorage.getItem(storageKey);
+    if(raw){
+     const restored=restoreCustomerBag(raw,catalog.version,available,catalog,customer.stock);
+     if(restored){setBag(restored.potatoes);setExtras(restored.extras);setBagNotice("Your bag is saved for this visit.");}
+     else{sessionStorage.removeItem(storageKey);setBagNotice("Your previous bag is no longer available. Build a fresh one from this menu.");}
+    }
+   }catch{/* Storage is optional; ordering still works. */}
+   setBagReady(true);
+  });
+  return()=>{cancelled=true;};
+ },[storageKey,customer,catalog,available]);
+ const savedBag=storageKey?encodeCustomerBag(catalog.version,bag,extras):null;
+ useEffect(()=>{
+  if(!storageKey||!bagReady||handedOff.current)return;
+  try{if(savedBag)sessionStorage.setItem(storageKey,savedBag);else sessionStorage.removeItem(storageKey);}catch{/* keep in-memory bag */}
+ },[storageKey,bagReady,savedBag,view]);
+ useEffect(()=>{
+  const guard=(event:Event)=>{
+   if(draft!==null||view==="checkout"){event.preventDefault();return;}
+   if(!bag.length)return;
+   try{if(storageKey&&savedBag&&!handedOff.current&&sessionStorage.getItem(storageKey)===savedBag)return;}catch{/* fall through */}
+   event.preventDefault();
+  };
+  window.addEventListener(NAVIGATION_CHECK,guard);return()=>window.removeEventListener(NAVIGATION_CHECK,guard);
+ },[bag.length,draft,view,storageKey,savedBag]);
+ function handOffBag(){
+  handedOff.current=true;
+  if(storageKey)try{sessionStorage.removeItem(storageKey);}catch{/* storage unavailable */}
+ }
  function go(next:typeof view){setView(next);setError("");requestAnimationFrame(()=>heading.current?.focus());}
  function start(key:string,index:number|null=null){setDraft(index===null?newPotato(key,catalog,available):structuredClone(bag[index]));setEditIndex(index);go("customize");}
  function patchSlot(slot:string,changes:Partial<Slot>){setDraft(d=>d?{...d,slots:d.slots.map(s=>s.slot===slot?{...s,...changes}:s)}:d);}
@@ -33,10 +71,13 @@ export default function MenuBuilder({snapshot,customer}:{snapshot?:SnapshotMenu;
  function closeBuilder(){setDraft(null);setEditIndex(null);go(editIndex!==null?"review":"menu");}
  const signatures=RECIPES.filter(r=>r.experimentNumber===undefined),experiments=RECIPES.filter(r=>r.experimentNumber!==undefined);
  function cards(items:typeof RECIPES){return <div className="ph-menu-card-grid">{items.map(r=><article className="ph-menu-card" key={r.key}><div className="ph-menu-card-copy">{r.experimentNumber!==undefined&&<small className="ph-experiment-number">{experimentLabel(r.experimentNumber)}</small>}<h2>{r.label}</h2>{r.description&&<p>{r.description}</p>}<p>{Object.keys(r.slots).filter(k=>k!=="butter").map(k=>topping(k)?.label).join(" · ")||"Your choice of toppings."}</p><strong>{dollars(r.priceCents)}</strong></div><button className="cta" disabled={!!customer?.stock.soldOutRecipes.includes(r.key)||bag.length>=bagLimit||bag.filter(p=>p.recipeKey===r.key).length>=(available.itemLimits?.[r.key]??bagLimit)} onClick={()=>start(r.key)} aria-label={"Customize "+r.label}>{customer?.stock.soldOutRecipes.includes(r.key)?"Sold out":<>Customize <span aria-hidden="true">→</span></>}</button></article>)}</div>;}
- if(view==="checkout"&&customer&&bagQuote)return <CustomerCheckoutFlow request={{dropId:catalog.version.split(":")[0],version:catalog.version,potatoes:bag,extras}} hints={customer} localSubtotal={bagQuote.subtotalCents} onBack={()=>go("review")}/>;
+ if(view==="checkout"&&customer&&bagQuote)return <CustomerCheckoutFlow request={{dropId:catalog.version.split(":")[0],version:catalog.version,potatoes:bag,extras}} hints={customer} localSubtotal={bagQuote.subtotalCents} onBack={()=>{handedOff.current=false;go("review");}} onReservationAttempt={handOffBag}/>;
+ if(!bagReady)return <div className="ph-menu-builder" aria-busy="true"><p role="status">Getting your menu ready…</p></div>;
  return <div className="ph-menu-builder">
   <div className="ph-menu-top"><div><p className="eyebrow">{snapshot?snapshot.label:"THE POTHEAD / MENU V2"}</p><h1 ref={heading} tabIndex={-1}>{view==="menu"?"Pick your potato.":view==="customize"?currentRecipe?.label:"Your bag."}</h1></div>{view!=="customize"&&<MascotPortrait characterId={view==="menu"?"bud":"betty-baker"}/>}</div>
   <p className="ph-test-note">{customer?"Sandbox ordering · fictional contact details and Stripe test cards only.":"Menu preview · no order or payment will be submitted. Prices before tax. Allergen verification pending."}</p>
+  {bagNotice&&<p className="ph-feedback" role="status">{bagNotice}</p>}
+  {view==="menu"&&bag.length>0&&<button className="ph-secondary" onClick={()=>go("review")}>View saved bag ({bag.length}) · {bagQuote?dollars(bagQuote.subtotalCents):"Review"}</button>}
   <nav className="ph-menu-progress" aria-label="Menu builder progress"><span data-current={view==="menu"}>01 · Choose</span><span data-current={view==="customize"}>02 · Customize</span><span data-current={view==="review"}>03 · Review</span></nav>
   {view==="menu"&&<>{cards(signatures)}{experiments.length>0&&<section className="ph-lab-menu" aria-labelledby="lab-menu-heading"><div className="ph-section-lockup"><div><p className="eyebrow">DR. MASH’S LABORATORY</p><h2 id="lab-menu-heading">The Spud Lab</h2></div><MascotPortrait characterId="dr-mash"/></div>{cards(experiments)}</section>}{customer&&(()=>{const moment=soldOutCharacterMoment(RECIPES.map(r=>r.key),customer.stock.soldOutRecipes,customer.stock.potatoAvailable);return moment&&<CharacterMomentPanel moment={moment}/>;})()}<p className="ph-menu-disclosure">One jumbo baked potato · prepared with bacon grease · includes butter choice, utensils and napkins.</p>{bag.length>0&&<button className="cta" onClick={()=>go("review")}>View bag ({bag.length}) · {bagQuote&&dollars(bagQuote.subtotalCents)}</button>}</>}
   {view==="customize"&&draft&&currentRecipe&&<>
