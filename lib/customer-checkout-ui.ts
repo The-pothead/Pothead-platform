@@ -20,7 +20,7 @@ export function readCustomerPayment(v:unknown,id:string):CustomerPaymentStatus{
  let url:string|undefined;
  if(r.url!==undefined){
   if(r.state!=="attached"||typeof r.url!=="string"||r.url.length>4096)throw Error("PH_CUSTOMER_PAYMENT_UNCERTAIN");
-  const u=new URL(r.url);if(u.origin!=="https://checkout.stripe.com"||u.username||u.password||!/^\/c\/pay\/cs_test_[A-Za-z0-9]+$/.test(u.pathname))throw Error("PH_CUSTOMER_PAYMENT_UNCERTAIN");
+  const u=new URL(r.url);if(u.origin!=="https://checkout.stripe.com"||u.username||u.password||!/^\/(?:c|g)\/pay\/cs_test_[A-Za-z0-9]+$/.test(u.pathname))throw Error("PH_CUSTOMER_PAYMENT_UNCERTAIN");
   url=r.url;
  }
  return {id,state:r.state as CustomerPaymentState,subtotalCents:r.subtotalCents,expiresAt:r.expiresAt as number|null,...(url?{url}:{})};
