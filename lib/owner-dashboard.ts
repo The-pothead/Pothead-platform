@@ -47,3 +47,16 @@ export function validQueueOffset(offset:number,total:number,pageSize:number){
  const requested=Number.isSafeInteger(offset)&&offset>=0?Math.floor(offset/pageSize)*pageSize:0;
  return Math.min(requested,Math.floor((total-1)/pageSize)*pageSize);
 }
+
+export type OrderSort="pickup_asc"|"pickup_desc"|"value_desc"|"quantity_desc";
+export function sortOrderQueue<T extends OrderSummary>(orders:readonly T[],sort:OrderSort):T[]{
+ const pickup=(a:T,b:T)=>(Date.parse(a.pickup)-Date.parse(b.pickup)||a.pickup.localeCompare(b.pickup)||a.id.localeCompare(b.id));
+ return [...orders].sort((a,b)=>sort==="pickup_desc"?pickup(b,a):sort==="value_desc"?b.subtotal_cents-a.subtotal_cents||pickup(a,b):sort==="quantity_desc"?b.quantity-a.quantity||pickup(a,b):pickup(a,b));
+}
+// Group only active orders with valid pickup times. This is scheduled workload,
+// not a sales forecast, capacity forecast or transaction time series.
+export function pickupWorkload(orders:readonly OrderSummary[]){
+ const groups=new Map<number,{pickup:string;orders:number;potatoes:number}>();
+ for(const o of orders){if(!isActiveOrder(o.status))continue;const at=Date.parse(o.pickup);if(!Number.isFinite(at))continue;const g=groups.get(at)??{pickup:new Date(at).toISOString(),orders:0,potatoes:0};g.orders++;g.potatoes+=o.quantity;groups.set(at,g);}
+ return [...groups.entries()].sort(([a],[b])=>a-b).map(([,v])=>v);
+}

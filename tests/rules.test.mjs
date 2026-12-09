@@ -333,3 +333,14 @@ test("PH-050 permanent checkout return URLs preserve legacy Stripe retry payload
  assert.throws(()=>checkoutParameters(quote,"https://example.com"));
  assert.throws(()=>checkoutParameters({...quote,reservationId:LEGACY_CHECKOUT_RESERVATION},PERMANENT_ORIGIN));
 });
+
+import {pickupWorkload,sortOrderQueue} from "../lib/owner-dashboard.ts";
+test("operations charts use only active loaded pickup workload and deterministic order sorting",()=>{
+ const row=(id,status,quantity,subtotal_cents,pickup)=>({id,drop:"Fictional",status,quantity,subtotal_cents,pickup,items:[]});
+ const a="2027-01-09T23:00:00Z",b="2027-01-09T23:20:00Z";
+ const orders=[row("a","confirmed",2,2000,a),row("b","ready",1,1000,a),row("c","preparing",4,4000,b),row("d","cancelled",8,8000,b),row("e","collected",2,2000,b)];
+ assert.deepEqual(pickupWorkload(orders),[{pickup:"2027-01-09T23:00:00.000Z",orders:2,potatoes:3},{pickup:"2027-01-09T23:20:00.000Z",orders:1,potatoes:4}]);
+ assert.deepEqual(sortOrderQueue(orders,"value_desc").map(o=>o.id),["d","c","a","e","b"]);
+ assert.equal(orders[0].id,"a");
+ assert.equal(pickupWorkload([]).length,0);
+});
