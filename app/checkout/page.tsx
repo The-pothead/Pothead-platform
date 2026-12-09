@@ -1,4 +1,5 @@
 import {notFound} from "next/navigation";
+import Link from "next/link";
 import {headers} from "next/headers";
 import type {Metadata} from "next";
 import {customerCheckoutConfig} from "../../lib/customer-checkout-transport";
@@ -12,5 +13,5 @@ export default async function Page(){
  // Recovery remains available when new checkout creation is disabled.
  if(!cfg||host!==new URL(cfg.origin).host)notFound();
  const discovery=await publishedDrops(host);
- return <div className="storefront-shell"><main className="wrap"><CustomerNav openDropIds={discovery.state==="ready"?discovery.drops.filter(d=>d.state==="open").map(d=>d.id):[]}/><CustomerCheckoutFlow/><footer className="ph-footer">THE POTHEAD · Get Baked. Get Loaded.</footer></main></div>;
+ return <div className="storefront-shell"><main className="wrap"><CustomerNav openDropIds={discovery.state==="ready"?discovery.drops.filter(d=>d.state==="open").map(d=>d.id):[]}/><div className="ph-order-return"><Link href="/orders">← My order hub</Link></div><CustomerCheckoutFlow/><footer className="ph-footer">THE POTHEAD · Get Baked. Get Loaded.</footer></main></div>;
 }

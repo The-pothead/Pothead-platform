@@ -216,9 +216,7 @@ for(const width of [320,390,768,1280]){
   const budButton=page.getByRole("button",{name:"Ask Bud for another message",exact:true});await visible(budButton);
   const budBefore=await page.locator(".ph-bud-bubble [aria-live]").innerText();await budButton.click();assert.notEqual(await page.locator(".ph-bud-bubble [aria-live]").innerText(),budBefore);
   await page.emulateMedia({reducedMotion:"reduce"});assert.equal(await page.locator(".ph-bud-art-motion").evaluate(el=>getComputedStyle(el).animationName),"none");await page.emulateMedia({reducedMotion:"no-preference"});
-  assert.equal(await page.locator('#orders a[href="/checkout"]').count(),1);
-  assert.equal(await page.locator('#orders a[href="/checkout/receipt"]').count(),1);
-  assert.equal(await page.locator('#orders a[href="/guest/checkout?view=order"]').count(),1);
+  assert.equal(await page.locator('#orders a[href="/orders"]').count(),1);
   const discoveryNav=page.getByRole("navigation",{name:width<=850?"Mobile storefront navigation":"Storefront navigation"});
   await visible(discoveryNav);await assertNav("Home");
   assert.equal(await discoveryNav.getByRole("link",{name:"Menu",exact:true}).getAttribute("href"),"/menu");
@@ -228,7 +226,9 @@ for(const width of [320,390,768,1280]){
   await dropLink.click();
   await page.waitForURL(url=>url.pathname==="/drops");await assertNav("Drops");await visible(page.getByRole("heading",{name:"Find your drop.",exact:true}));assert.equal(await page.locator(".ph-brand-home").count(),0);await checkWidth("dedicated drops");await page.screenshot({path:"ui-audit-results/drops-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local?view=brand-home");
-  const orderLink=discoveryNav.getByRole("link",{name:"My order",exact:true});await orderLink.click();await page.waitForURL(url=>url.hash==="#orders");await visible(page.locator("#orders"));assert.equal(await page.locator("#orders").getAttribute("tabindex"),"-1");await assertNav("My order");
+  const orderLink=discoveryNav.getByRole("link",{name:"My order",exact:true});assert.equal(await orderLink.getAttribute("href"),"/orders");await orderLink.click();await page.waitForURL(url=>url.pathname==="/orders");await visible(page.getByRole("heading",{name:"My order.",exact:true,level:1}));await assertNav("My order");assert.equal(await page.locator(".ph-brand-home").count(),0);await checkWidth("dedicated order hub");
+  await page.goto(origin+"/ui-audit-local?view=orders-hub");await assertNav("My order");assert.equal(await page.getByRole("link",{name:"Find my order",exact:false}).getAttribute("href"),"/checkout");assert.equal(await page.getByRole("link",{name:"Open saved receipt",exact:false}).getAttribute("href"),"/checkout/receipt");await page.getByText("Earlier test orders",{exact:true}).click();assert.equal(await page.getByRole("link",{name:"Open earlier test orders",exact:true}).getAttribute("href"),"/guest/checkout?view=order");await checkWidth("configured order hub");await page.screenshot({path:"ui-audit-results/orders-hub-"+width+".png",fullPage:true});
+  await page.goto(origin+"/ui-audit-local?view=brand-home");
   await checkWidth("discovery storefront");
   for(const img of await page.locator(".ph-brand-home .ph-comic-art img").all()){await img.scrollIntoViewIfNeeded();await img.evaluate(el=>el.decode());}
   await page.evaluate(()=>window.scrollTo(0,0));

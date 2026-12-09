@@ -9,7 +9,7 @@ import {Campaigns,LabReleases,PondArchive} from "./brand-world-sections";
 export default function BrandExplore({records=[],discovery={state:"disabled",drops:[]},archive={state:"unavailable",experiments:[]}}:{records?:PublicBrandRecord[];discovery?:Discovery;archive?:ExperimentArchive}){
  const open=discovery.state==="ready"?discovery.drops.filter(d=>d.state==="open"):[];
  const menuHref=open.length===1?dropMenuHref(open[0].id):open.length>1?"/drops":"/menu";
- const destinations:Record<string,string>={"spud-club":"#spud-club","spud-lab":"#spud-lab","secret-stash":"#secret-stash","drops":"/drops","orders":"/#orders","good-spud-society":"#good-spud-society","spud-pond":"#spud-pond"};
+ const destinations:Record<string,string>={"spud-club":"#spud-club","spud-lab":"#spud-lab","secret-stash":"#secret-stash","drops":"/drops","orders":"/orders","good-spud-society":"#good-spud-society","spud-pond":"#spud-pond"};
  return <div className="storefront-shell ph-discovery-shell"><main className="wrap ph-potato-patch ph-explore-world">
   <a className="ph-skip" href="#explore-content">Skip to the universe</a><ExploreNav page="explore" openDropIds={open.map(d=>d.id)}/>
   <section className="ph-explore-cover" id="explore-content" tabIndex={-1}><div><p className="eyebrow">THE POTHEAD UNIVERSE / VOL. 01</p><h1>Meet the crew.<br/>Find your corner.</h1><p>Seven founding spuds. Seven personalities. A whole world of questionable decisions and incredible potatoes.</p><a className="ph-primary" href="#characters">Meet all seven <span aria-hidden="true">↓</span></a></div><FoundingCrew/></section>

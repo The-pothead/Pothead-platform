@@ -1312,3 +1312,33 @@
  .ph-drops-buck .ph-character-speech{display:none}
  .ph-drops-hero h1{font-size:clamp(28px,7vw,44px)}
 }
+
+/* PH-054F4 — dedicated private order entry point. No order data is exposed by the hub. */
+@media screen{
+ .ph-orders-hub{max-width:980px}
+ .ph-orders-hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr);gap:18px;align-items:center;margin:16px 0 24px;padding:clamp(16px,3vw,34px);background:var(--ui-surface);border:1px solid var(--ui-text);border-top:5px solid #D77B8E;border-radius:var(--ui-radius-surface);box-shadow:3px 3px 0 var(--ui-text)}
+ .ph-orders-hero h1{font-size:clamp(36px,6vw,68px);line-height:1.05;margin:10px 0 12px}
+ .ph-orders-hero p{line-height:1.5}
+ .ph-orders-hero small,.ph-orders-hub-card small{font-size:12px;color:var(--ui-muted);line-height:1.5}
+ .ph-orders-betty{display:grid;justify-items:center;min-width:0}
+ .ph-orders-betty .ph-comic-art{width:min(100%,185px)}
+ .ph-orders-betty .ph-character-speech{font-size:12px}
+ .ph-orders-hub-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .ph-orders-hub-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px;border:1px solid var(--ui-rule);border-radius:var(--ui-radius-surface);padding:clamp(14px,2.5vw,24px);background:var(--ui-surface);min-width:0}
+ .ph-orders-hub-card.ph-orders-hub-primary{border-top:4px solid var(--ui-primary)}
+ .ph-orders-hub-card h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0}
+ .ph-orders-hub-card p{margin:0;line-height:1.5}
+ .ph-orders-hub-card>a{margin-top:auto;min-height:44px}
+ .ph-orders-hub-start{grid-column:1/-1;display:flex;flex-direction:row;align-items:center;justify-content:space-between;background:var(--ui-raised)}
+ .ph-orders-hub-start h2{margin:6px 0}
+ .ph-orders-legacy{border:1px solid var(--ui-rule);border-radius:8px;background:var(--ui-surface);padding:14px;margin:16px 0}
+ .ph-orders-legacy summary{min-height:32px;cursor:pointer;font-weight:600}
+ .ph-order-return{margin:12px 0}
+ .ph-order-return a{display:inline-flex;align-items:center;min-height:44px;color:var(--ui-primary);font-weight:600;text-decoration:none}
+}
+@media screen and (max-width:700px){
+ .ph-orders-hero{grid-template-columns:minmax(0,1fr) 90px;gap:8px}
+ .ph-orders-betty .ph-character-speech{display:none}
+ .ph-orders-hub-actions{grid-template-columns:minmax(0,1fr)}
+ .ph-orders-hub-start{flex-direction:column;align-items:flex-start}
+}

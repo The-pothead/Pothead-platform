@@ -22,6 +22,6 @@ export default async function PotatoPatch(){
   <section className="ph-patch-intro" id="crew-content" tabIndex={-1} aria-labelledby="patch-heading"><p className="eyebrow">THE POTATO PATCH · VOL. 01</p><h1 id="patch-heading">Meet the Crew.</h1><p>Good food. Questionable personalities.</p><div className="ph-actions"><Link className="ph-primary" href="/menu">Explore the menu preview <span aria-hidden="true">→</span></Link></div></section>
   <nav className="ph-crew-directory" aria-label="Jump to character">{CHARACTERS.map(c=><a key={c.id} href={"#"+c.id}><span aria-hidden="true" style={{backgroundColor:c.accent}}/>{publishedProfile(records,c.id).name}</a>)}</nav>
   <CrewProfiles records={records}/>
-  <footer className="ph-footer"><strong>Get Baked. Get Loaded.</strong><Link href={cfg?"/#orders":"/"}>{cfg?"My order":"Home"}</Link></footer>
+  <footer className="ph-footer"><strong>Get Baked. Get Loaded.</strong><Link href={cfg?"/orders":"/"}>{cfg?"My order":"Home"}</Link></footer>
  </main></div>;
 }

@@ -12,7 +12,7 @@ const dropIdPattern=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{1
 const icons:Record<StorefrontDestination,string>={home:"M3 11l9-8 9 8 M5 10v11h5v-7h4v7h5V10",menu:"M5 3v8c0 2 4 2 4 0V3 M7 3v18 M17 3v18 M17 3c-5 4-5 10 0 10",drops:"M4 6h16v15H4z M8 3v6 M16 3v6 M4 11h16",explore:"M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z M15.5 8.5l-2 5-5 2 2-5z",orders:"M6 3h12v18l-3-2-3 2-3-2-3 2z M9 8h6 M9 12h6"};
 function ExploreIcon({kind}:{kind:StorefrontDestination}){return <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={icons[kind]}/></svg>;}
 export function ExploreNav({page,menuHref="/menu",homeHref="/",publishedDropId,openDropIds}:{page:StorefrontPage;menuHref?:string;homeHref?:string;publishedDropId?:string;openDropIds?:readonly string[]}){
- const [hash,setHash]=useState(""),[pending,setPending]=useState<string|null>(null);
+ const [pending,setPending]=useState<string|null>(null);
  const confirmation=useRef<HTMLDialogElement>(null);
  const [rememberedDrop,setRememberedDrop]=useState<string|null>(null);
  useEffect(()=>{
@@ -29,13 +29,11 @@ export function ExploreNav({page,menuHref="/menu",homeHref="/",publishedDropId,o
   sync();
  },[publishedDropId,openDropIds]);
  useEffect(()=>{const dialog=confirmation.current;if(pending&&dialog&&!dialog.open)dialog.showModal();else if(!pending&&dialog?.open)dialog.close();},[pending]);
- useEffect(()=>{const sync=()=>setHash(window.location.hash);sync();window.addEventListener("hashchange",sync);return ()=>window.removeEventListener("hashchange",sync);},[]);
- const section=(id:string)=>(page==="home"?"":homeHref)+"#"+id;
  const availableDropIds=openDropIds?.filter(id=>dropIdPattern.test(id))??[];
  const selectedDrop=rememberedDrop&&availableDropIds.includes(rememberedDrop)?rememberedDrop:availableDropIds.length===1?availableDropIds[0]:null;
  const resolvedMenu=publishedDropId&&dropIdPattern.test(publishedDropId)?dropMenuHref(publishedDropId):selectedDrop?dropMenuHref(selectedDrop):availableDropIds.length>1?"/drops":menuHref;
- const active:StorefrontDestination=page==="home"?hash==="#orders"?"orders":"home":page==="crew"||page==="explore"?"explore":page;
- const items:{kind:StorefrontDestination;label:string;href:string}[]=[{kind:"home",label:"Home",href:homeHref},{kind:"menu",label:"Menu",href:resolvedMenu},{kind:"drops",label:"Drops",href:"/drops"},{kind:"explore",label:"Explore",href:"/explore"},{kind:"orders",label:"My order",href:section("orders")}];
+ const active:StorefrontDestination=page==="crew"||page==="explore"?"explore":page;
+ const items:{kind:StorefrontDestination;label:string;href:string}[]=[{kind:"home",label:"Home",href:homeHref},{kind:"menu",label:"Menu",href:resolvedMenu},{kind:"drops",label:"Drops",href:"/drops"},{kind:"explore",label:"Explore",href:"/explore"},{kind:"orders",label:"My order",href:"/orders"}];
  function follow(e:MouseEvent<HTMLAnchorElement>,href:string){
   if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   const next=new URL(href,window.location.href),current=new URL(window.location.href);

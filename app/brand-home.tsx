@@ -7,12 +7,11 @@ import {ExploreNav} from "./explore-nav";
 import BudWelcome from "./bud-welcome";
 import {RECIPES,TOPPINGS,dollars} from "../lib/menu-v2";
 import {dropMenuHref,type Discovery} from "../lib/drop-discovery";
-import type {ExperimentArchive} from "../lib/experiment-archive";
 import {publishedProfile,type PublicBrandRecord} from "../lib/brand-content";
 import {Campaigns} from "./brand-world-sections";
 
 // Keep published availability authoritative. Home is an ordering entry point, not the universe directory.
-export default function BrandHome({orderingEnabled=false,recoveryAvailable=false,records=[],discovery={state:orderingEnabled?"unavailable":"disabled",drops:[]}}:{orderingEnabled?:boolean;recoveryAvailable?:boolean;records?:PublicBrandRecord[];discovery?:Discovery;archive?:ExperimentArchive}){
+export default function BrandHome({orderingEnabled=false,records=[],discovery={state:orderingEnabled?"unavailable":"disabled",drops:[]}}:{orderingEnabled?:boolean;records?:PublicBrandRecord[];discovery?:Discovery}){
  const openDrops=orderingEnabled&&discovery.state==="ready"?discovery.drops.filter(d=>d.state==="open"):[];
  const menuHref=openDrops.length===1?dropMenuHref(openDrops[0].id):openDrops.length>1?"/drops":"/menu";
  const signatures=RECIPES.filter(r=>["classic","pothead","po_taco"].includes(r.key));
@@ -38,7 +37,7 @@ export default function BrandHome({orderingEnabled=false,recoveryAvailable=false
   <section id="drops" tabIndex={-1} className="ph-home-drop ph-compact-home-drop" aria-labelledby="drop-heading"><div className="ph-home-drop-copy"><p className="eyebrow">EAST TEXAS / 02</p><h2 id="drop-heading">Pickup drops.</h2>{openDrops.length?<p className="ph-drop-state">{openDrops.length} pickup {openDrops.length===1?"drop":"drops"} open now.</p>:<p className="ph-drop-state">{discovery.state==="disabled"?"New customer ordering is not open.":discovery.state==="unavailable"?"Drop availability could not be checked. Please refresh.":"No pickup drops are currently open."}</p>}<p>Choose a potato, pick a time, pull up curbside.</p></div><Link className="ph-primary" href="/drops">See all drops <span aria-hidden="true">→</span></Link></section>
   <Campaigns records={records} placement="drop_announcement"/>
   <section id="explore" tabIndex={-1} className="ph-home-world-teaser"><div><p className="eyebrow">BEHIND THE SPUDS / 03</p><h2>There’s a whole world behind the potato.</h2><p>Meet Bud’s crew, discover Dr. Mash’s experiments, and uncover Spudnik’s secret stash.</p><Link className="ph-primary" href="/explore">Explore the universe <span aria-hidden="true">→</span></Link></div><div className="ph-home-world-art"><CharacterArt id="dr-mash"/><CharacterArt id="spudnik"/><CharacterArt id="bud"/></div></section>
-  <section id="orders" tabIndex={-1} className="ph-home-orders ph-compact-home-orders" aria-labelledby="order-heading"><div><h2 id="order-heading">My order.</h2><p>Track your pickup or find a saved receipt.</p></div><div className="ph-actions">{recoveryAvailable&&<><Link className="ph-primary" href="/checkout">My checkout</Link><Link className="ph-secondary" href="/checkout/receipt">Saved receipt</Link></>}<Link className="ph-secondary" href="/guest/checkout?view=order">Previous orders</Link></div></section>
+  <section id="orders" tabIndex={-1} className="ph-home-orders ph-compact-home-orders" aria-labelledby="order-heading"><div><h2 id="order-heading">My order.</h2><p>Track your pickup or find a saved receipt.</p></div><Link className="ph-primary" href="/orders">Find my order <span aria-hidden="true">→</span></Link></section>
   <footer className="ph-footer"><strong>Get Baked. Get Loaded.</strong><div className="ph-home-footer-links"><Link href="/explore">Meet the Crew</Link><Link href="/owner">Owner access</Link></div></footer>
  </main></div>;
 }
