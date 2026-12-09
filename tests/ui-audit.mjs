@@ -101,7 +101,7 @@ for(const width of [320,390,768,1280]){
   await page.getByRole("button",{name:"Add Bottled water",exact:true}).click();
   assert.match(await page.getByRole("complementary",{name:"Bag total"}).innerText(),/\$21\.97/);
   assert.equal(await page.getByRole("button",{name:"Checkout not enabled",exact:true}).isDisabled(),true);
-  await checkWidth("menu review");await page.screenshot({path:"ui-audit-results/v2-bag-"+width+".png",fullPage:true});
+  await visible(page.locator(".ph-bag-item-head"));await visible(page.getByText("YOUR CUSTOMIZATIONS",{exact:true}));await page.getByText("Full ingredient selection",{exact:true}).click();await visible(page.locator(".ph-bag-details[open]"));await checkWidth("menu review");await page.screenshot({path:"ui-audit-results/v2-bag-"+width+".png",fullPage:true});
   await page.getByRole("button",{name:"Edit",exact:true}).click();
   await page.getByRole("group",{name:"Bacon portion",exact:true}).getByRole("button",{name:"None",exact:true}).click();
   await page.getByRole("button",{name:"Save changes · $16.98",exact:true}).click();
@@ -276,6 +276,17 @@ for(const width of [320,390,768,1280]){
   assert.equal(await page.getByRole("button",{name:"Remove Bottled water",exact:true}).isDisabled(),false);
   await page.reload();
   await visible(page.getByRole("button",{name:"View saved bag (1) · $9.99",exact:true}));
+  await page.getByRole("button",{name:"View saved bag (1) · $9.99",exact:true}).click();
+  await page.getByRole("button",{name:"Checkout · $9.99",exact:true}).click();
+  await visible(page.getByRole("heading",{name:"Choose pickup.",exact:true}));
+  const continuePickup=page.getByRole("button",{name:"Continue to pickup details",exact:true});
+  assert.equal(await continuePickup.isDisabled(),true);
+  await page.locator(".ph-checkout-slot input").first().check();
+  assert.equal(await continuePickup.isDisabled(),false);
+  assert.equal(await page.locator(".ph-checkout-steps [aria-current=step]").innerText(),"1\nPickup time");
+  await checkWidth("V2 pickup selection");await page.screenshot({path:"ui-audit-results/v2-pickup-"+width+".png",fullPage:true});
+  await page.getByRole("button",{name:"← Back to bag",exact:true}).click();
+  await visible(page.getByRole("button",{name:"Checkout · $9.99",exact:true}));
   await page.goto(origin+"/ui-audit-local?view=customer-bag-sold-out");
   const soldOutClassic=page.getByRole("button",{name:"Customize The Classic",exact:true});
   await visible(soldOutClassic);
@@ -301,6 +312,7 @@ for(const width of [320,390,768,1280]){
   await page.goto(origin+"/ui-audit-local?view=customer-menu-nav");await assertNav("Menu");
   await page.goto(origin+"/ui-audit-local?view=customer-checkout");
   await visible(page.getByRole("heading",{name:"Pickup & payment.",exact:true}));await assertNav("My order");await expectMenuLink("/menu?customer=1&drop="+drop);
+  await visible(page.getByText("Secure test payment",{exact:true}));await visible(page.getByText("CURBSIDE IDENTIFICATION",{exact:true}));
   const pickupName=page.getByRole("textbox",{name:"Pickup name",exact:true});await visible(pickupName);await page.waitForFunction(()=>document.querySelector('input[autocomplete="name"]')?.value==="Fictional Customer");
   await pickupName.fill("Fictional Changed");await sharedNav().getByRole("link",{name:"Explore",exact:true}).click();await visible(page.getByRole("alertdialog",{name:"Leave your current build?"}));await page.getByRole("button",{name:"Keep building",exact:true}).click();assert.equal(await pickupName.inputValue(),"Fictional Changed");await assertNav("My order");await checkWidth("V2 checkout navigation");await page.screenshot({path:"ui-audit-results/v2-checkout-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local?view=customer-receipt");await visible(page.getByRole("heading",{name:"My saved receipt",exact:true}));await assertNav("My order");await expectMenuLink("/menu?customer=1&drop="+drop);await checkWidth("V2 saved receipt navigation");await page.screenshot({path:"ui-audit-results/v2-recovery-empty-"+width+".png",fullPage:true});

@@ -32,6 +32,9 @@ export default function CustomerCheckoutFlow({request,hints,localSubtotal,onBack
  const terminal=isTerminal(payment);
  const selected=hints?.slots.find(s=>s.id===slot);
  const eligible=hints?.slots.filter(s=>s.remaining>=(request?.potatoes.length??1))??[];
+ const reservedSlot=hints?.slots.find(s=>s.id===reservation?.slotId);
+ const checkoutStage=!reservation?1:pending?3:2;
+ const showSteps=!!request&&!terminal;
  function update(field:keyof PickupDetails,value:string){setDetails(old=>({...old,[field]:value}));}
  async function operation(fn:()=>Promise<void>){
   if(lock.current)return;
@@ -130,10 +133,12 @@ export default function CustomerCheckoutFlow({request,hints,localSubtotal,onBack
  return <section className="ph-customer-checkout" aria-labelledby="customer-checkout-title">
   <div className="ph-menu-top"><div><p className="eyebrow">THE POTHEAD / CHECKOUT</p><h1 id="customer-checkout-title" ref={heading} tabIndex={-1}>{payment?.state==="paid"?"My order.":terminal?"Checkout closed.":reservation?"Pickup & payment.":"Choose pickup."}</h1></div>{request&&!reservation&&!error&&!attempted&&eligible.length>0&&<MascotPortrait characterId="buck-russet"/>}</div>
   <p className="ph-test-note">Sandbox checkout · use fictional contact details and a Stripe test card only. No real charge or food order.</p>
+  {showSteps&&<nav className="ph-checkout-steps" aria-label="Checkout progress">{["Pickup time","Your details","Test payment"].map((label,i)=><span key={label} aria-current={checkoutStage===i+1?"step":undefined} data-complete={checkoutStage>i+1}><b aria-hidden="true">{checkoutStage>i+1?"✓":i+1}</b>{label}</span>)}</nav>}
   {error&&<p className="notice" role="alert">{error}</p>}
-  {!reservation&&request&&<section className="ph-custom-section">
-   <h2>Pickup time</h2><p>{request.potatoes.length} potato{request.potatoes.length===1?"":"es"} · {dollars(localSubtotal??0)}</p>
-   {!eligible.length?<p>No pickup times currently have enough room for your bag.</p>:<fieldset disabled={busy||attempted}><legend className="muted">Available times (Central time)</legend><div className="ph-checkout-slots">{eligible.map(s=><label key={s.id} className="ph-checkout-slot" data-selected={slot===s.id}><input type="radio" name="pickup-slot" checked={slot===s.id} onChange={()=>setSlot(s.id)}/><span>{pickupTime(s.startsAt)}</span></label>)}</div></fieldset>}
+  {!reservation&&request&&<section className="ph-custom-section ph-pickup-selection">
+   <div className="ph-checkout-stage-head"><div><p className="eyebrow">STEP 01 · CURBSIDE PICKUP</p><h2>Pickup time</h2><p>Choose a time that works for you.</p></div><div className="ph-pickup-bag-total"><small>{request.potatoes.length} {request.potatoes.length===1?"potato":"potatoes"}</small><strong>{dollars(localSubtotal??0)}</strong><small>Before tax</small></div></div>
+   {!eligible.length?<p>No pickup times currently have enough room for your bag.</p>:<fieldset disabled={busy||attempted}><legend className="muted">Available times (Central time)</legend><div className="ph-checkout-slots">{eligible.map(s=><label key={s.id} className="ph-checkout-slot" data-selected={slot===s.id}><input type="radio" name="pickup-slot" checked={slot===s.id} onChange={()=>setSlot(s.id)}/><span className="ph-slot-copy"><strong>{pickupTime(s.startsAt)}</strong><small>Until {new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(s.endsAt))}</small></span><span className="ph-slot-indicator" aria-hidden="true">{slot===s.id?"✓":"→"}</span></label>)}</div></fieldset>}
+   <p className="ph-pickup-help" role="status">{selected?"Your selected time will be checked when you continue.":"Select a pickup time to continue."}</p>
    <button className="cta" disabled={!slot||busy} onClick={reserve}>{busy?"Checking availability…":attempted?"Recover reservation":"Continue to pickup details"}</button>
    {!attempted&&onBack&&<button className="ph-back" disabled={busy} onClick={onBack}>← Back to bag</button>}
    {attempted&&<Link href="/checkout" className="ph-back">Recover checkout</Link>}
@@ -142,18 +147,19 @@ export default function CustomerCheckoutFlow({request,hints,localSubtotal,onBack
   {reservation&&<div className="ph-menu-custom-grid"><div>
    {payment?.state==="paid"?<CustomerTrackingPanel key={reservation.id} id={reservation.id} dropId={reservation.dropId}/>:terminal?<section className="ph-custom-section"><h2>Reservation released</h2><p>No further payment is needed for this checkout.</p>{request&&<Link className="cta" href={"/menu?customer=1&drop="+request.dropId}>Return to menu</Link>}</section>:!payment?<section className="ph-custom-section"><h2>Checking reservation</h2><button className="cta" disabled={busy} onClick={()=>void operation(()=>inspect(reservation))}>Recover checkout</button></section>:<>
    {pending?<section className="ph-custom-section"><h2>Waiting for payment confirmation</h2><p role="status">We are checking the original checkout. Do not pay again or create a replacement order.</p><button className="cta" disabled={busy} onClick={refresh}>Check order status</button><button className="ph-back" disabled={busy} onClick={pay}>Resume original test checkout</button></section>:<form className="ph-custom-section ph-pickup-form" onSubmit={e=>{e.preventDefault();void pay();}}>
-    <h2>Pickup contact</h2><fieldset disabled={busy||payment.state!=="reserved"}>
+    <div className="ph-checkout-stage-head"><div><p className="eyebrow">STEP 02 · PICKUP DETAILS</p><h2>Pickup contact</h2><p>Tell us who will collect the order.</p></div></div>{reservedSlot&&<p className="ph-pickup-selected"><strong>Pickup:</strong> {pickupTime(reservedSlot.startsAt)}</p>}<fieldset disabled={busy||payment.state!=="reserved"}>
     <label>Pickup name<input required autoComplete="name" maxLength={80} value={details.name} onChange={e=>update("name",e.target.value)}/></label>
     <label>Phone number<input required type="tel" autoComplete="tel" maxLength={32} value={details.phone} onChange={e=>update("phone",e.target.value)}/></label>
-    <h2>What are you driving?</h2>
+    <div className="ph-vehicle-heading"><p className="eyebrow">CURBSIDE IDENTIFICATION</p><h2>What are you driving?</h2><p>These details help our team identify your vehicle.</p></div>
     <label>Vehicle color<input required maxLength={30} value={details.color} onChange={e=>update("color",e.target.value)}/></label>
     <div className="ph-pickup-grid"><label>Make<input required maxLength={40} value={details.make} onChange={e=>update("make",e.target.value)}/></label><label>Model<input required maxLength={50} value={details.model} onChange={e=>update("model",e.target.value)}/></label></div>
     </fieldset>
     {payment.state==="unstarted"&&<p>{hasDetails?"Saved pickup details are locked for this checkout.":"Pickup details are locked. Recover this checkout before paying."}</p>}
+    <div className="ph-payment-handoff"><strong>Secure test payment</strong><p>Continue to Stripe to complete this sandbox checkout. Your payment is confirmed only after our system verifies it.</p></div>
     <button className="cta" type="submit" disabled={busy||payment.state==="unstarted"&&!hasDetails}>{busy?"Opening checkout…":"Continue to secure test payment"}</button>
     <button type="button" className="ph-back" disabled={busy} onClick={cancel}>Cancel reservation</button>
    </form>}
    </>}
-   </div><aside className="ph-builder-summary" aria-label="Checkout total"><h2>Order summary</h2><dl><div><dt>Subtotal</dt><dd>{dollars(reservation.subtotalCents)}</dd></div><div><dt>Sandbox tax</dt><dd>$0.00</dd></div><div className="ph-builder-total"><dt>Test total</dt><dd>{dollars(reservation.subtotalCents)}</dd></div></dl>{reservation.dropId===request?.dropId&&localSubtotal!==undefined&&localSubtotal!==reservation.subtotalCents&&<p>Showing your existing reservation, not the current bag.</p>}<Link className="ph-back" href="/checkout">My checkout</Link></aside></div>}
+   </div><aside className="ph-builder-summary ph-checkout-summary" aria-label="Checkout total"><h2>Order summary</h2><dl><div><dt>Subtotal</dt><dd>{dollars(reservation.subtotalCents)}</dd></div><div><dt>Sandbox tax</dt><dd>$0.00</dd></div><div className="ph-builder-total"><dt>Test total</dt><dd>{dollars(reservation.subtotalCents)}</dd></div></dl>{reservation.dropId===request?.dropId&&localSubtotal!==undefined&&localSubtotal!==reservation.subtotalCents&&<p>Showing your existing reservation, not the current bag.</p>}<Link className="ph-back" href="/checkout">My checkout</Link></aside></div>}
  </section>;
 }

@@ -881,3 +881,76 @@
  .ph-extra-product{gap:5px}
  .ph-extra-row .stepper{gap:3px}
 }
+
+/* PH-054D2 — review, pickup and payment handoff. Presentation only. */
+@media screen{
+ .ph-bag-review .ph-bag-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--brand-gold);border:1px solid var(--ui-text);border-radius:var(--ui-radius-surface);padding:18px;margin-bottom:18px}
+ .ph-bag-intro>div{min-width:0}
+ .ph-bag-intro h2{font-family:var(--ph-display);font-weight:400;font-size:clamp(22px,3vw,34px);line-height:1.12;margin:6px 0}
+ .ph-bag-intro p{margin:4px 0;font-size:14px;line-height:1.5}
+ .ph-bag-intro .ph-mascot-portrait{flex:none;width:clamp(65px,10vw,100px)}
+ .ph-bag-review .ph-custom-section,.ph-customer-checkout .ph-custom-section{border:1px solid var(--ui-rule);border-radius:var(--ui-radius-surface);padding:clamp(14px,2.5vw,24px)}
+ .ph-bag-review .ph-bag-item{border:1px solid var(--ui-rule);border-radius:var(--ui-radius-control);padding:14px;margin-top:12px}
+ .ph-bag-item-head{display:flex;align-items:center;gap:12px}
+ .ph-bag-food-photo{width:96px;flex:none;border:1px solid var(--ui-rule);border-radius:8px}
+ .ph-bag-food-photo .ph-food-image{aspect-ratio:1}
+ .ph-bag-food-photo figcaption{font-size:10px;padding:4px;text-align:center}
+ .ph-bag-item-identity{min-width:0;display:grid;gap:5px}
+ .ph-bag-item-identity small,.ph-bag-changes>span{font-size:11px;letter-spacing:.06em;color:var(--ui-muted);font-weight:700}
+ .ph-bag-item-identity h3{font-size:clamp(19px,2vw,25px);line-height:1.15}
+ .ph-bag-item-identity strong{font-size:20px;color:var(--ui-primary);font-variant-numeric:tabular-nums}
+ .ph-bag-changes{border-left:3px solid var(--brand-gold);padding:8px 10px;background:var(--ui-raised);margin:12px 0}
+ .ph-bag-changes ul,.ph-bag-details ul{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+ .ph-bag-review .ph-bag-combo{padding:8px 10px;border-radius:6px;background:var(--ui-raised)}
+ .ph-bag-details{margin:10px 0;border-top:1px solid var(--ui-rule);border-bottom:1px solid var(--ui-rule)}
+ .ph-bag-details summary{cursor:pointer;min-height:44px;padding:12px 0;font-size:13px;font-weight:700;color:var(--ui-text)}
+ .ph-bag-details ul{margin-bottom:12px}
+ .ph-bag-review .ph-custom-actions{gap:8px;margin-top:12px}
+ .ph-bag-review .ph-custom-actions button{border-radius:var(--ui-radius-control);min-width:80px}
+ .ph-bag-review .ph-bag-summary,.ph-customer-checkout .ph-checkout-summary{border:1px solid var(--ui-rule);border-radius:var(--ui-radius-surface);box-shadow:0 8px 24px #25221e12}
+ .ph-checkout-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0 22px}
+ .ph-checkout-steps span{display:flex;align-items:center;gap:8px;min-width:0;padding:10px;border:1px solid var(--ui-rule);background:var(--ui-surface);border-radius:8px;font-size:13px;font-weight:700;color:var(--ui-muted)}
+ .ph-checkout-steps b{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--ui-raised);color:var(--ui-text)}
+ .ph-checkout-steps [aria-current=step]{background:var(--ui-text);color:var(--ui-surface);border-color:var(--ui-text)}
+ .ph-checkout-steps [aria-current=step] b{background:var(--brand-gold);color:var(--ui-text)}
+ .ph-checkout-steps [data-complete=true] b{background:var(--brand-gold)}
+ .ph-checkout-stage-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+ .ph-checkout-stage-head>div:first-child{flex:1;min-width:0}
+ .ph-checkout-stage-head .eyebrow,.ph-vehicle-heading .eyebrow{margin:0 0 6px}
+ .ph-customer-checkout .ph-checkout-stage-head h2,.ph-customer-checkout .ph-vehicle-heading h2{margin:0 0 6px}
+ .ph-checkout-stage-head p:not(.eyebrow),.ph-vehicle-heading p:not(.eyebrow){margin:0;font-size:14px;color:var(--ui-muted);line-height:1.5}
+ .ph-pickup-bag-total{background:var(--ui-raised);border-radius:8px;padding:10px 14px;display:grid;gap:3px;text-align:right}
+ .ph-pickup-bag-total strong{font-size:24px;color:var(--ui-text);font-variant-numeric:tabular-nums}
+ .ph-pickup-bag-total small{font-size:12px;color:var(--ui-muted)}
+ .ph-customer-checkout .ph-checkout-slot{border:1px solid var(--ui-rule);border-radius:var(--ui-radius-control);min-height:72px;background:var(--ui-surface)}
+ .ph-customer-checkout .ph-checkout-slot[data-selected=true]{background:#F8E5BF;border:2px solid var(--ui-primary);padding:11px;box-shadow:none}
+ .ph-customer-checkout .ph-checkout-slot input{accent-color:var(--ui-primary)}
+ .ph-slot-copy{display:grid;gap:5px;min-width:0;flex:1}
+ .ph-slot-copy strong{font-size:14px;color:var(--ui-text);line-height:1.35}
+ .ph-slot-copy small{font-size:12px;color:var(--ui-muted)}
+ .ph-slot-indicator{color:var(--ui-primary);font-size:20px;font-weight:700;flex:none}
+ .ph-pickup-help,.ph-pickup-selected{padding:10px 12px;background:var(--ui-raised);border-radius:8px;font-size:13px;line-height:1.5}
+ .ph-customer-checkout .ph-pickup-form input{border-radius:var(--ui-radius-control);padding:11px 12px}
+ .ph-vehicle-heading{border-top:1px solid var(--ui-rule);padding-top:20px;margin:22px 0 10px}
+ .ph-payment-handoff{background:var(--ui-raised);border:1px solid var(--ui-rule);border-radius:var(--ui-radius-control);padding:14px}
+ .ph-payment-handoff p{font-size:13px;line-height:1.5;margin:6px 0 0;color:var(--ui-muted)}
+}
+@media screen and (max-width:850px){
+ .ph-bag-review .ph-bag-summary{border-radius:0;border:0;border-top:1px solid var(--ui-rule)}
+ .ph-customer-checkout .ph-checkout-summary{position:static;display:block;padding:16px}
+ .ph-customer-checkout .ph-checkout-summary dl>div:not(.ph-builder-total){display:flex}
+ .ph-customer-checkout .ph-checkout-summary .ph-builder-total{display:flex;border-top:1px solid var(--ui-rule);padding-top:12px}
+ .ph-customer-checkout .ph-checkout-summary h2{font-size:18px}
+ .ph-customer-checkout .ph-checkout-summary .ph-builder-total dt{font-size:13px}
+ .ph-customer-checkout .ph-menu-custom-grid{padding-bottom:16px}
+ .storefront-shell:has(.ph-global-nav) .ph-customer-checkout .ph-menu-custom-grid{padding-bottom:16px}
+}
+@media screen and (max-width:420px){
+ .ph-checkout-steps span{flex-direction:column;align-items:center;text-align:center;gap:5px;padding:7px 3px;font-size:11px}
+ .ph-bag-review .ph-bag-intro{padding:12px}
+ .ph-bag-review .ph-bag-item{padding:10px}
+ .ph-bag-food-photo{width:72px}
+ .ph-bag-item-head{gap:9px}
+ .ph-pickup-bag-total{padding:8px 10px}
+ .ph-pickup-bag-total strong{font-size:20px}
+}
