@@ -718,3 +718,53 @@
  .ph-build-editorial{padding:14px;gap:8px}
  .ph-build-editorial .ph-primary{width:100%}
 }
+
+/* PH-054C1 — restaurant menu discovery. Preserve the existing customizer and checkout. */
+@media screen{
+ .ph-menu-builder .ph-menu-categories{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 28px;padding:8px 0;border-bottom:1px solid var(--ui-rule)}
+ .ph-menu-categories a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border:1px solid var(--ui-rule);border-radius:100px;background:var(--ui-surface);color:var(--ui-text);font-size:14px;font-weight:700;text-decoration:none}
+ .ph-menu-categories a:hover{border-color:var(--ui-primary);color:var(--ui-primary)}
+ .ph-menu-category{margin:0 0 36px;min-width:0}
+ .ph-menu-category-title{margin-bottom:14px}
+ .ph-menu-category-title .eyebrow{margin:0 0 5px}
+ .ph-menu-category-title h2{font-family:var(--ph-display);font-size:clamp(23px,3.5vw,38px);font-weight:400;line-height:1.1;margin:0;overflow-wrap:anywhere;scroll-margin-top:16px}
+ .ph-menu-category .ph-menu-card-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+ .ph-menu-category .ph-discovery-card{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:0;padding:0;border:1px solid var(--ui-rule);border-radius:var(--ui-radius-surface);box-shadow:none;overflow:hidden;background:var(--ui-surface)}
+ .ph-menu-category .ph-discovery-card[data-photo=true]{border-color:var(--brand-gold)}
+ .ph-menu-product-photo{aspect-ratio:4/3;background:var(--brand-ink);overflow:hidden}
+ .ph-menu-product-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 57%}
+ .ph-menu-category .ph-menu-card-copy{flex:1;display:flex;flex-direction:column;min-width:0;padding:18px;gap:9px}
+ .ph-menu-card-meta{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap;font-family:var(--ph-label);font-size:12px;letter-spacing:.06em;font-weight:700;color:var(--ui-muted)}
+ .ph-menu-stock-label{color:var(--ui-primary);letter-spacing:0}
+ .ph-menu-category .ph-menu-card h2{font-family:var(--ph-label);font-weight:700;font-size:clamp(23px,2.6vw,30px);line-height:1.1;margin:0}
+ .ph-menu-category .ph-menu-card p{font-size:14px;line-height:1.5;margin:0;color:var(--ui-muted)}
+ .ph-menu-card-price{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;padding-top:8px;margin-top:auto}
+ .ph-menu-card-price strong{font-family:var(--ph-label);font-size:25px;font-variant-numeric:tabular-nums;color:var(--ui-text)}
+ .ph-menu-card-price small{font-size:12px;color:var(--ui-muted)}
+ .ph-menu-category .ph-discovery-card>.cta{width:auto;margin:0 18px 18px;min-height:44px;border-radius:var(--ui-radius-control)}
+ .ph-menu-category .ph-discovery-card[data-sold-out=true]>.cta{background:var(--ui-raised);color:var(--ui-muted);border-color:var(--ui-rule);box-shadow:none;opacity:1}
+ .ph-menu-build-category .ph-menu-card-grid{grid-template-columns:minmax(0,1fr)}
+ .ph-menu-build-category .ph-discovery-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,220px);align-items:center;background:#F8E4AE;border:1px solid var(--brand-gold)}
+ .ph-menu-build-category .ph-discovery-card>.cta{margin:18px}
+ .ph-menu-builder .ph-menu-bag-bar{position:sticky;bottom:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--ui-surface);border:1px solid var(--ui-rule);border-radius:var(--ui-radius-surface);box-shadow:0 -3px 18px #25221e18;padding:12px 16px}
+ .ph-menu-bag-bar>div{display:grid;gap:3px;min-width:0}
+ .ph-menu-bag-bar strong{font-size:15px;color:var(--ui-text)}
+ .ph-menu-bag-bar small{font-size:12px;color:var(--ui-muted)}
+ .ph-menu-bag-bar .cta{margin:0;min-height:44px;white-space:normal}
+}
+@media screen and (max-width:1000px){
+ .ph-menu-category .ph-menu-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ph-menu-build-category .ph-menu-card-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media screen and (max-width:700px){
+ .ph-menu-builder .ph-menu-categories{margin-bottom:18px;gap:6px}
+ .ph-menu-categories a{padding:6px 11px;font-size:13px}
+ .ph-menu-category{margin-bottom:26px}
+ .ph-menu-category .ph-menu-card-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ .ph-menu-category .ph-discovery-card .ph-menu-card-copy{padding:14px}
+ .ph-menu-category .ph-discovery-card>.cta{margin:0 14px 14px}
+ .ph-menu-build-category .ph-discovery-card{display:flex}
+ .ph-menu-product-photo{aspect-ratio:16/10}
+ .storefront-shell:has(.ph-global-nav) .ph-menu-builder .ph-menu-bag-bar{bottom:var(--ph-nav-height,64px);padding:10px 12px}
+ .ph-menu-bag-bar .cta{font-size:13px;flex:0 1 auto}
+}
