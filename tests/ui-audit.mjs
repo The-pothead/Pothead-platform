@@ -74,6 +74,16 @@ for(const width of [320,390,768,1280]){
 
   await checkWidth("menu catalog");await page.screenshot({path:"ui-audit-results/menu-catalog-"+width+".png",fullPage:true});
   await page.getByRole("button",{name:"Customize The Classic",exact:true}).click();
+  const ingredientThumbs=page.locator(".ph-customizer .ph-ingredient-thumb");
+  assert.equal(await ingredientThumbs.count(),27);
+  assert.equal(await ingredientThumbs.filter({has:page.locator("img")}).count(),27);
+  assert.equal(await page.locator(".ph-customizer .ph-ingredient-thumb[data-has-photo=false]").count(),0);
+  assert.equal(new Set(await ingredientThumbs.evaluateAll(nodes=>nodes.map(el=>el.getAttribute("data-ingredient")))).size,27);
+  await ingredientThumbs.locator("img").evaluateAll(async images=>{for(const img of images)img.loading="eager";await Promise.all(images.map(async img=>{await img.decode();if(!img.naturalWidth)throw Error("Ingredient image failed");}));});
+  await page.getByLabel("Butter choice",{exact:true}).selectOption("garlic_butter");
+  assert.equal(await page.locator(".ph-ingredient-card .ph-ingredient-thumb[data-ingredient=garlic_butter]").count(),1);
+  await page.getByLabel("Butter choice",{exact:true}).selectOption("butter");
+  assert.equal(await page.locator(".ph-ingredient-card .ph-ingredient-thumb[data-ingredient=butter]").count(),1);
   const buildNav=page.getByRole("navigation",{name:"Customize sections"});
   assert.equal(await buildNav.getByRole("link",{name:"01 · Your build",exact:true}).getAttribute("href"),"#build-portions");
   assert.equal(await buildNav.getByRole("link",{name:"02 · Toppings",exact:true}).getAttribute("href"),"#build-toppings");
@@ -84,6 +94,7 @@ for(const width of [320,390,768,1280]){
   assert.equal(await page.getByRole("group",{name:"Bacon portion",exact:true}).getByRole("button",{name:/Extra/}).getAttribute("aria-pressed"),"true");
 
   await page.locator(".ph-addon").filter({has:page.getByRole("button",{name:/^Ranch/})}).getByRole("button",{name:/^Ranch/}).click();
+  assert.equal(await page.locator(".ph-addon[data-selected=true]").getByRole("button",{name:/^Ranch/}).getAttribute("aria-pressed"),"true");
   await page.locator(".ph-addon[data-selected=true]").getByRole("button",{name:"On the side +$0.50",exact:true}).click();
   await page.getByRole("radio",{name:/Homemade lemonade/}).check();
   await visible(page.getByRole("button",{name:"Add to bag · $18.48",exact:true}));
