@@ -765,6 +765,10 @@
  .ph-menu-category .ph-discovery-card>.cta{margin:0 14px 14px}
  .ph-menu-build-category .ph-discovery-card{display:flex}
  .ph-menu-product-photo{aspect-ratio:16/10}
- .storefront-shell:has(.ph-global-nav) .ph-menu-builder .ph-menu-bag-bar{bottom:var(--ph-nav-height,64px);padding:10px 12px}
  .ph-menu-bag-bar .cta{font-size:13px;flex:0 1 auto}
+}
+
+@media screen and (max-width:850px){
+ .storefront-shell:has(.ph-global-nav) .ph-menu-builder .ph-menu-bag-bar{bottom:var(--ph-nav-height,64px);padding:10px 12px}
+ .storefront-shell:has(.ph-global-nav) .ph-menu-category :is(button,a){scroll-margin-bottom:calc(var(--ph-nav-height,64px) + 100px)}
 }
