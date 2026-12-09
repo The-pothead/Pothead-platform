@@ -22,7 +22,7 @@ export default function HomeShowcase({slides,menuHref}:{slides:Slide[];menuHref:
    <div className="ph-showcase-shade" aria-hidden="true"/><span className="ph-showcase-stamp" aria-hidden="true">GET<br/>LOADED.</span>
    <button type="button" className="ph-showcase-arrow ph-showcase-prev" aria-label="Previous featured potato" onClick={()=>select(index-1)}>‹</button><button type="button" className="ph-showcase-arrow ph-showcase-next" aria-label="Next featured potato" onClick={()=>select(index+1)}>›</button>
   </div>
-  <div className="ph-featured-caption" aria-live={running?"off":"polite"}><div><p className="eyebrow">SIGNATURE SPOTLIGHT</p><h2>{slide.title}.</h2><p>{slide.description}</p></div><strong>{slide.price} <small>base price</small></strong></div>
+  <div className="ph-featured-caption" aria-live={running?"off":"polite"}><div><p className="eyebrow">SIGNATURE SPOTLIGHT</p><h2>{slide.title}.</h2><p>{slide.description}</p></div><strong>{slide.price} <small>standard base price</small></strong></div>
   <div className="ph-showcase-controls"><div className="ph-showcase-dots" role="group" aria-label="Choose featured potato">{slides.map((s,i)=><button type="button" key={s.key} aria-label={"Show "+s.title} aria-pressed={i===index} onClick={()=>select(i)}><span/></button>)}</div>{!reduced&&<button className="ph-showcase-pause" type="button" onClick={()=>setPaused(p=>!p)} aria-label={paused?"Play slideshow":"Pause slideshow"}>{paused?"▶ Play":"Ⅱ Pause"}</button>}</div>
  </div>;
 }

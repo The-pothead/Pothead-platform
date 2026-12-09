@@ -1498,3 +1498,6 @@
  .storefront-shell :is(.ph-bud-close,.ph-bud-later,.ph-bud-reopen,.ph-showcase-arrow,.ph-showcase-pause,.ph-showcase-dots button):focus-visible{outline:3px solid var(--ui-primary);outline-offset:3px}
  .storefront-shell .ph-showcase-arrow:focus-visible{outline-color:#fff9ed;outline-offset:2px}
 }
+
+/* PH-054H4 — preserve the reference-price distinction at small widths. */
+@media screen{.ph-showcase .ph-featured-caption>strong small{max-width:14ch;white-space:normal;line-height:1.2;display:block}.ph-premium-home .ph-home-section-head .muted{max-width:64ch;line-height:1.45}}
