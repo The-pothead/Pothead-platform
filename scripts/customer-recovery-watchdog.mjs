@@ -21,13 +21,38 @@ export function evaluateRecoveryHealth(h,now=Date.now()){
  if(h.retrying>0)reasons.push("repeated_attempts");
  return {ok:reasons.length===0,level:reasons.length?"attention":"normal",reasons};
 }
+// End-to-end mode additionally requires fresh evidence of an actual successful worker tick.
+export function evaluateWorkerHeartbeat(h,now=Date.now()){
+ if(!h||typeof h!=="object"||Array.isArray(h)||h.previewOnly!==true||!Number.isFinite(now)||typeof h.checkedAt!=="string"||typeof h.unfinished!=="boolean"||![null,"ok","failed"].includes(h.lastOutcome))return invalid("heartbeat_unavailable");
+ const checked=Date.parse(h.checkedAt);
+ if(!Number.isFinite(checked)||checked>now+30000)return invalid("heartbeat_unavailable");
+ if(now-checked>120000)return invalid("heartbeat_stale");
+ const parse=v=>v===null?null:typeof v==="string"?Date.parse(v):NaN;
+ const started=parse(h.lastStartedAt),completed=parse(h.lastCompletedAt),success=parse(h.lastSuccessAt);
+ if([started,completed,success].some(v=>v!==null&&(!Number.isFinite(v)||v>checked+30000))||(completed===null)!==(h.lastOutcome===null)||(started===null&&(completed!==null||h.unfinished))||(completed===null&&success!==null)||(started!==null&&completed===null&&!h.unfinished)||(started!==null&&completed!==null&&!h.unfinished&&completed<started)||(success!==null&&completed!==null&&success>completed)||(h.lastOutcome==="ok"&&success!==completed))return invalid("heartbeat_unavailable");
+ const reasons=[];
+ if(h.lastOutcome==="failed")reasons.push("heartbeat_failed");
+ if(h.unfinished&&started!==null&&now-started>90000)reasons.push("heartbeat_unfinished");
+ if(success!==null&&now-success>180000)reasons.push("heartbeat_stale");
+ if(completed!==null&&now-completed>180000&&!reasons.includes("heartbeat_stale"))reasons.push("heartbeat_stale");
+ if(reasons.length)return {ok:false,level:"attention",reasons};
+ if(success===null||completed===null)return invalid("heartbeat_unavailable");
+ return {ok:true,level:"normal",reasons:[]};
+}
+export function evaluateEndToEndRecovery(queue,heartbeat,now=Date.now()){
+ const q=evaluateRecoveryHealth(queue,now),h=evaluateWorkerHeartbeat(heartbeat,now);
+ const reasons=[...new Set([...q.reasons,...h.reasons])];
+ return {ok:q.ok&&h.ok,level:q.level==="attention"||h.level==="attention"?"attention":q.ok&&h.ok?"normal":"unknown",reasons};
+}
 async function main(){
  try{
-  if(process.argv.length!==2)throw Error("unexpected_arguments");
+  const endToEnd=process.argv.length===3&&process.argv[2]==="--end-to-end";
+  if(process.argv.length!==2&&!endToEnd)throw Error("unexpected_arguments");
   let input="",bytes=0;
   process.stdin.setEncoding("utf8");
   for await(const chunk of process.stdin){bytes+=Buffer.byteLength(chunk);if(bytes>8192)throw Error("oversized_input");input+=chunk;}
-  const result=evaluateRecoveryHealth(JSON.parse(input));
+  const parsed=JSON.parse(input);
+  const result=endToEnd?evaluateEndToEndRecovery(parsed?.queue,parsed?.heartbeat):evaluateRecoveryHealth(parsed);
   console.log(JSON.stringify(result));process.exitCode=result.ok?0:result.level==="unknown"?2:1;
  }catch{console.log(JSON.stringify(invalid("snapshot_unavailable")));process.exitCode=2;}
 }

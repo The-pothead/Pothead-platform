@@ -39,3 +39,30 @@ test("alert policy deduplicates identical incidents, escalates changed condition
  const recovered=recoveryAlertDecision(healthy,changed.next,now+2000);assert.equal(recovered.event.type,"recovered");assert.equal(recoveryAlertDecision(healthy,recovered.next,now+3000).event,null);
  assert.equal(recoveryAlertDecision({ok:true,level:"normal",reasons:["PRIVATE"]},null,now).event.key,"unknown:invalid_snapshot");
 });
+
+import {evaluateWorkerHeartbeat,evaluateEndToEndRecovery} from "../scripts/customer-recovery-watchdog.mjs";
+const beat={previewOnly:true,checkedAt:new Date(now-10000).toISOString(),lastStartedAt:new Date(now-70000).toISOString(),lastCompletedAt:new Date(now-60000).toISOString(),lastSuccessAt:new Date(now-60000).toISOString(),lastOutcome:"ok",unfinished:false};
+test("end-to-end watchdog requires worker success independently of recent dispatch",()=>{
+ assert.deepEqual(evaluateEndToEndRecovery(good,beat,now),{ok:true,level:"normal",reasons:[]});
+ assert.equal(evaluateEndToEndRecovery(good,null,now).level,"unknown");
+ const empty={...beat,lastStartedAt:null,lastCompletedAt:null,lastSuccessAt:null,lastOutcome:null};
+ assert.deepEqual(evaluateWorkerHeartbeat(empty,now).reasons,["heartbeat_unavailable"]);
+ const failed={...beat,lastStartedAt:new Date(now-30000).toISOString(),lastCompletedAt:new Date(now-20000).toISOString(),lastOutcome:"failed"};
+ assert.deepEqual(evaluateEndToEndRecovery(good,failed,now).reasons,["heartbeat_failed"]);
+ const stalled={...beat,lastStartedAt:new Date(now-100000).toISOString(),lastCompletedAt:new Date(now-150000).toISOString(),lastSuccessAt:new Date(now-150000).toISOString(),unfinished:true};
+ assert.deepEqual(evaluateEndToEndRecovery(good,stalled,now).reasons,["heartbeat_unfinished"]);
+ const old={...beat,lastStartedAt:new Date(now-200000).toISOString(),lastCompletedAt:new Date(now-190000).toISOString(),lastSuccessAt:new Date(now-190000).toISOString()};
+ assert.deepEqual(evaluateEndToEndRecovery(good,old,now).reasons,["heartbeat_stale"]);
+ const active={...beat,lastStartedAt:new Date(now-20000).toISOString(),unfinished:true};assert.equal(evaluateEndToEndRecovery(good,active,now).ok,true);
+});
+test("end-to-end watchdog preserves queue warnings even if heartbeat is unavailable",()=>{
+ const r=evaluateEndToEndRecovery({...good,queued:1,due:1,oldestDueSeconds:200},null,now);
+ assert.equal(r.level,"attention");assert.deepEqual(r.reasons,["overdue_queue","heartbeat_unavailable"]);
+ assert.equal(recoveryAlertDecision(r,null,now).event.type,"incident");
+ for(const b of [{...beat,checkedAt:new Date(now-121000).toISOString()},{...beat,lastSuccessAt:null},{...beat,lastStartedAt:new Date(now+60000).toISOString()},{...beat,lastOutcome:null}])assert.equal(evaluateWorkerHeartbeat(b,now).ok,false);
+});
+test("end-to-end CLI rejects queue-only input instead of claiming healthy worker",()=>{
+ const live={...good,checkedAt:new Date().toISOString(),lastSchedulerSuccess:new Date().toISOString()};
+ const run=spawnSync(process.execPath,["scripts/customer-recovery-watchdog.mjs","--end-to-end"],{input:JSON.stringify({queue:live}),encoding:"utf8"});
+ assert.equal(run.status,2);assert.deepEqual(JSON.parse(run.stdout).reasons,["heartbeat_unavailable"]);
+});
