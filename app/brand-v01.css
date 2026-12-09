@@ -1492,3 +1492,9 @@
  .ph-bud-popup-copy h2{font-size:17px}
 }
 @media (prefers-reduced-motion:reduce){.ph-premium-home :is(.ph-flagship-copy,.ph-showcase,.ph-featured-photo){animation:none!important}}
+
+/* PH-054H3 — explicit focus for the nonmodal welcome and image navigation. */
+@media screen{
+ .storefront-shell :is(.ph-bud-close,.ph-bud-later,.ph-bud-reopen,.ph-showcase-arrow,.ph-showcase-pause,.ph-showcase-dots button):focus-visible{outline:3px solid var(--ui-primary);outline-offset:3px}
+ .storefront-shell .ph-showcase-arrow:focus-visible{outline-color:#fff9ed;outline-offset:2px}
+}

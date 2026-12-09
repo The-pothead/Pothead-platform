@@ -16,6 +16,7 @@ import {BASE_CATALOG,DEMO_AVAILABILITY} from "../../lib/menu-v2";
 export default async function Page({searchParams}:{searchParams:Promise<{view?:string}>}){
  const {view}=await searchParams;
  if(view==="brand-home")return <BrandHome/>;
+ if(view==="welcome-long")return <BrandHome records={[{kind:"promotion",key:"bud-welcome",revision:2,payload:{title:"Welcome to The Pothead and our wonderfully loaded East Texas potato adventure",body:"A long greeting for visual stress testing. ".repeat(10),character:"bud",placement:"homepage"},displayOrder:0}]}/>;
  if(view==="welcome-published")return <BrandHome records={[{kind:"promotion",key:"bud-welcome",revision:1,payload:{title:"A fixture welcome from Bud",body:"A published greeting for the browser test.",character:"bud",placement:"homepage"},displayOrder:0}]}/>;
  if(view==="orders-hub")return <BrandOrders recoveryAvailable legacyAvailable/>;
  if(view==="brand-archive")return <BrandExplore archive={{state:"ready",experiments:[{number:1,label:"Fictional past experiment",description:"Archive fixture only",releaseLabel:"Previous fictional drop",pickupEnd:"2026-01-01T20:00:00Z"}]}}/>;
