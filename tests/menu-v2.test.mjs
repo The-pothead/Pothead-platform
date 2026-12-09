@@ -712,3 +712,23 @@ test("PH-053D4 campaign editor generates safe keys and validates specific fields
 
 import {readExperimentArchive} from "../lib/experiment-archive.ts";
 test("PH-053E2 historical archive rejects private metadata and duplicate experiments",()=>{const e={number:1,label:"Historical fixture",description:"Past recipe",releaseLabel:"Past drop",pickupEnd:"2026-01-01T20:00:00Z"};assert.deepEqual(readExperimentArchive({previewOnly:true,experiments:[e]}),[e]);for(const experiments of [[e,e],[{...e,orderId:"private"}],[{...e,pickupEnd:"invalid"}],[{...e,number:0}]])assert.throws(()=>readExperimentArchive({previewOnly:true,experiments}));});
+
+import {customerBagKey,encodeCustomerBag,restoreCustomerBag} from "../lib/customer-bag-session.ts";
+test("PH-054A3 customer bag restores only valid note-free published selections",()=>{
+ const drop="11111111-1111-4111-8111-111111111111",version=drop+":1",catalog={...BASE_CATALOG,version};
+ const stock={potatoAvailable:true,soldOutRecipes:[],soldOutToppings:[],soldOutSides:[],soldOutDrinks:[],dessertAvailable:true,containersAvailable:true};
+ const bag=[newPotato("classic",catalog,a)],extras={sides:{},drinks:{bottled_water:1}};
+ const raw=encodeCustomerBag(version,bag,extras);assert.ok(raw);
+ assert.equal(customerBagKey(version),"pothead:v2:bag:"+drop);
+ assert.equal(customerBagKey("demo"),null);
+ const restored=restoreCustomerBag(raw,version,a,catalog,stock);assert.ok(restored);
+ assert.equal(quoteBag(restored.potatoes,restored.extras,a,catalog).subtotalCents,999);
+ assert.equal(restoreCustomerBag(raw,drop+":2",a,{...catalog,version:drop+":2"},stock),null);
+ assert.equal(restoreCustomerBag(raw,version,a,catalog,{...stock,soldOutRecipes:["classic"]}),null);
+ assert.equal(restoreCustomerBag(raw,version,a,catalog,{...stock,soldOutToppings:["bacon"]}),null);
+ assert.equal(restoreCustomerBag(raw,version,a,catalog,{...stock,soldOutDrinks:["bottled_water"]}),null);
+ assert.equal(restoreCustomerBag(raw,version,a,catalog,{...stock,potatoAvailable:false}),null);
+ assert.equal(encodeCustomerBag(version,[{...bag[0],notes:"Private pickup note"}],extras),null);
+ assert.equal(restoreCustomerBag(JSON.stringify({...JSON.parse(raw),priceCents:1}),version,a,catalog,stock),null);
+ assert.equal(restoreCustomerBag("bad JSON",version,a,catalog,stock),null);
+});
