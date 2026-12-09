@@ -70,11 +70,23 @@ for(const width of [320,390,768,1280]){
 
   await checkWidth("menu catalog");await page.screenshot({path:"ui-audit-results/menu-catalog-"+width+".png",fullPage:true});
   await page.getByRole("button",{name:"Customize The Classic",exact:true}).click();
+  const buildNav=page.getByRole("navigation",{name:"Customize sections"});
+  assert.equal(await buildNav.getByRole("link",{name:"01 · Your build",exact:true}).getAttribute("href"),"#build-portions");
+  assert.equal(await buildNav.getByRole("link",{name:"02 · Toppings",exact:true}).getAttribute("href"),"#build-toppings");
+  assert.equal(await buildNav.getByRole("link",{name:"03 · Combo",exact:true}).getAttribute("href"),"#build-combo");
+  assert.equal(await page.getByRole("progressbar",{name:"Paid toppings used"}).getAttribute("value"),"0");
   await page.getByRole("group",{name:"Bacon portion",exact:true}).getByRole("button",{name:/Extra/}).click();
+  assert.equal(await page.getByRole("progressbar",{name:"Paid toppings used"}).getAttribute("value"),"1");
+  assert.equal(await page.getByRole("group",{name:"Bacon portion",exact:true}).getByRole("button",{name:/Extra/}).getAttribute("aria-pressed"),"true");
+
   await page.locator(".ph-addon").filter({has:page.getByRole("button",{name:/^Ranch/})}).getByRole("button",{name:/^Ranch/}).click();
   await page.locator(".ph-addon[data-selected=true]").getByRole("button",{name:"On the side +$0.50",exact:true}).click();
   await page.getByRole("radio",{name:/Homemade lemonade/}).check();
   await visible(page.getByRole("button",{name:"Add to bag · $18.48",exact:true}));
+  assert.equal(await page.getByRole("progressbar",{name:"Paid toppings used"}).getAttribute("value"),"2");
+  assert.equal(await page.getByRole("progressbar",{name:"Paid toppings used"}).getAttribute("max"),"5");
+  await visible(page.getByText("3 remaining",{exact:true}));
+
   await checkWidth("menu customizer");
   if(width<=800){const action=await page.getByRole("button",{name:"Add to bag · $18.48",exact:true}).boundingBox();assert.ok(action&&action.y>=0&&action.y+action.height<=850&&action.height>=44);}
   await sharedNav().getByRole("link",{name:"Home",exact:true}).click();await visible(page.getByRole("alertdialog",{name:"Leave your current build?"}));await page.getByRole("button",{name:"Keep building",exact:true}).click();assert.ok(page.url().endsWith("/menu"));await assertNav("Menu");
