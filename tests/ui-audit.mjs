@@ -63,6 +63,7 @@ for(const width of [320,390,768,1280]){
  const checkWidth=async label=>{const size=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}));assert.ok(size.scroll<=size.client+2,label+": "+JSON.stringify(size));};
  try{
   await page.goto(origin+"/menu");
+  await page.keyboard.press("Tab");await visible(page.getByRole("link",{name:"Skip to menu",exact:true}));await page.keyboard.press("Enter");await page.waitForURL(url=>url.hash==="#menu-content");assert.equal(await page.evaluate(()=>document.activeElement?.id),"menu-content");
   const sharedNav=()=>page.getByRole("navigation",{name:width<=850?"Mobile storefront navigation":"Storefront navigation",exact:true});
   const navLabels=["Home","Menu","Drops","Explore","My order"];const assertNav=async(active)=>{await visible(sharedNav());assert.deepEqual(await sharedNav().getByRole("link").allTextContents(),navLabels);await visible(sharedNav().getByRole("link",{name:active,exact:true}).and(sharedNav().locator("[aria-current=page]")));assert.equal(await sharedNav().locator("[aria-current=page]").count(),1);assert.equal(await sharedNav().locator("[aria-current=page]").innerText(),active);};
   await assertNav("Menu");
@@ -182,6 +183,7 @@ for(const width of [320,390,768,1280]){
   await page.evaluate(()=>window.scrollTo(0,0));
   await checkWidth("Potato Patch");
   await page.screenshot({path:"ui-audit-results/crew-"+width+".png",fullPage:true});
+  const missing=await page.goto(origin+"/__audit_missing_route");assert.equal(missing.status(),404);await visible(page.getByRole("heading",{name:"Well, spud.",exact:true}));assert.equal(await page.getByRole("link",{name:"Find pickup drops",exact:true}).getAttribute("href"),"/drops");await checkWidth("branded not found");await page.screenshot({path:"ui-audit-results/not-found-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local?view=brand-home");
   await visible(page.getByRole("heading",{name:"Well, hey there, spud!",exact:true}));await checkWidth("Bud greeting");await page.screenshot({path:"ui-audit-results/bud-welcome-"+width+".png",fullPage:true});await page.getByRole("button",{name:"Dismiss Bud welcome",exact:true}).click();assert.equal(await page.locator("#bud-welcome-popup").count(),0);
   const carousel=page.getByRole("region",{name:"Featured potatoes",exact:true});await visible(carousel);await carousel.getByRole("button",{name:"Pause slideshow",exact:true}).click();

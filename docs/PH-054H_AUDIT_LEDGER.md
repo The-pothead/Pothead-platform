@@ -1,0 +1,16 @@
+# PH-054H1 — Initial cross-route audit
+Baseline commit 2fd186e824c079e591fb35643602cb958ebadb98, preview dpl_7dscqoZRhzF17kQ1x99tabFoCTVP. Production unchanged.
+## Evidence
+- Authenticated deployment HTTP GET (no customer/order mutations): /, /menu, /drops, /explore, /orders, /checkout, /checkout/receipt, /owner, /crew, /guest, /guest/recover, /guest/checkout?view=order returned 200. All had a single H1; owner rendered sign-in, not workspace data. Primary storefront routes had the five shared nav items with one correct active destination. Direct invalid customer-menu link and unknown route returned 404. HTTP/SSR evidence only, not visual proof.
+- Baseline cloud alpha run 48223662109 passed. Browser run 48223662114 failed all four widths (320/390/768/1280) at owner welcome message field exact label; earlier steps reached owner brand editor. No claim of full browser pass.
+## Findings
+| ID | Severity | Finding | Resolution / verification |
+|---|---|---|---|
+| H-001 | P1 | Prefilled welcome message textarea exact accessible label not resolved in isolated browser test; publication acceptance blocked. | Explicit label, repeat owner draft/publish test. |
+| H-002 | P1 | No skip link on customer menu, checkout, saved receipt, owner sign-in, legacy guest and legacy recovery. | Added focusable targets/skip links; keyboard menu assertion added; manual keyboard checks outstanding. |
+| H-003 | P2 | Standalone empty order recovery incorrectly says Choose pickup, no direct alternatives. | Recovery-specific heading, receipt and drop exits; no change to checkout operations. |
+| H-004 | P2 | Generic 404 / invalid menu with no useful branded recovery route. | Branded missing-page screen with drop/order exits on preview, home on production build; browser route assertion. |
+| H-005 | Open | Full actual rendered visual review, iOS Safari/keyboard, 200% reflow, slow network, performance and contrast coverage not complete. | H2: collect and inspect rendered evidence; H3: owner acceptance. |
+| H-006 | Open | PH-053 payment reliability deferred; no real payment acceptance performed in H1. | Separate gate, do not release production. |
+## Coverage
+Existing isolated Chromium browser suite covers menu, customizer, bag, pickup, navigation, homepage welcome/carousel, drops, explore, order hub, receipt states, owner overview/orders/drops/menu/inventory/kitchen/finances/payments/brand/settings; rerun after H1. Fixtures are not evidence of actual live payments or production security. Actual authenticated owner views not inspected via HTTP, only isolated owner fixtures. Full route inventory beyond changed and known active routes remains open. No screenshots visually inspected in H1. 
