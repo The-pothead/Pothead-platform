@@ -1,4 +1,6 @@
 import Link from "next/link";
+import Image from "next/image";
+import {potOfGoldMedia} from "../lib/product-media";
 import {CharacterArt,CharacterSpeech} from "./brand-art";
 import {ExploreNav} from "./explore-nav";
 import {CHARACTER_BY_ID} from "../lib/characters";
@@ -18,10 +20,15 @@ export default function BrandHome({orderingEnabled=false,recoveryAvailable=false
  return <div className="storefront-shell ph-discovery-shell"><main className="wrap ph-brand-home">
   <a className="ph-skip" href="#brand-headline">Skip to main content</a><ExploreNav page="home" openDropIds={orderingEnabled&&discovery.state==="ready"?discovery.drops.filter(d=>d.state==="open").map(d=>d.id):[]}/>
   <div className="ph-issue-masthead"><span>EAST TEXAS · THE POTHEAD</span><span>VOL. 01 / THE FOUNDING CREW</span></div><p className="ph-discovery-preview">Preview storefront · no real sales.</p>
-  <section className="ph-hero ph-cover ph-brand-cover" aria-labelledby="brand-headline">
-   <div><p className="eyebrow">LOADED BAKED POTATOES</p><h1 id="brand-headline" tabIndex={-1}>Get baked.{" "}<span>Get loaded.</span></h1><p className="ph-hero-copy">Small batches. Big flavor. Questionable personalities.</p><div className="ph-actions">{discovery.drops.some(d=>d.state==="open")?<><a className="ph-primary" href="#drops">Order pickup <span aria-hidden="true">→</span></a><Link className="ph-secondary" href="/menu">Menu preview</Link></>:<><Link className="ph-primary" href="/menu">Explore the menu preview <span aria-hidden="true">→</span></Link><a className="ph-secondary" href="#drops">Pickup drops</a></>}</div></div>
-   <div className="ph-hero-art ph-comic-hero"><span className="ph-comic-number">01</span><CharacterArt id="bud" hero/><CharacterSpeech id="bud">{publishedProfile(records,"bud").phrase}</CharacterSpeech></div>
+  <section className="ph-hero ph-cover ph-brand-cover ph-flagship-cover" aria-labelledby="brand-headline">
+   <div className="ph-flagship-copy"><p className="eyebrow">LOADED BAKED POTATOES</p><h1 id="brand-headline" tabIndex={-1}>Get baked.{" "}<span>Get loaded.</span></h1><p className="ph-hero-copy">Jumbo baked potatoes. Big flavor. Questionable personalities.</p><div className="ph-actions">{discovery.drops.some(d=>d.state==="open")?<><a className="ph-primary" href="#drops">Order pickup <span aria-hidden="true">→</span></a><Link className="ph-secondary" href="/menu">Menu preview</Link></>:<><Link className="ph-primary" href="/menu">Explore the menu preview <span aria-hidden="true">→</span></Link><a className="ph-secondary" href="#drops">Pickup drops</a></>}</div></div>
+   <div className="ph-featured-potato"><div className="ph-featured-label"><span>01 / SIGNATURE SERIES</span><span>THE POT OF GOLD</span></div>
+    {potOfGoldMedia.photo?<div className="ph-featured-photo"><Image src={potOfGoldMedia.photo} alt="The Pot of Gold baked potato topped with macaroni and cheese and crispy bacon" width={1152} height={1536} sizes="(max-width: 700px) 94vw, 52vw" priority/></div>:<div className="ph-featured-fallback ph-comic-hero"><CharacterArt id="bud" hero/><CharacterSpeech id="bud">{publishedProfile(records,"bud").phrase}</CharacterSpeech></div>}
+    <div className="ph-featured-caption"><div><p className="eyebrow">SIGNATURE SPOTLIGHT</p><h2>The Pot of Gold.</h2><p>Mac and cheese, bacon and cheese blend.</p></div><strong>{dollars(RECIPES.find(r=>r.key==="pot_of_gold")!.priceCents)} <small>base price</small></strong></div>
+    {potOfGoldMedia.video&&potOfGoldMedia.photo&&<details className="ph-featured-film"><summary>Watch the Pot of Gold <span aria-hidden="true">▶</span></summary><video controls playsInline muted preload="none" poster={potOfGoldMedia.photo} src={potOfGoldMedia.video} aria-label="Close-up video of The Pot of Gold"/></details>}
+   </div>
   </section>
+  <div className="ph-flagship-ribbon"><span>JUMBO POTATOES</span><span>BUILD IT YOUR WAY</span><span>CURBSIDE PICKUP</span></div>
   <Campaigns records={records} placement="homepage"/>
   <section id="drops" tabIndex={-1} className="ph-home-drop" aria-labelledby="drop-heading">
    <div className="ph-home-drop-copy"><p className="eyebrow ph-chapter-kicker"><span aria-hidden="true">02</span> THE TATER TERRITORY</p><h2 id="drop-heading">Pickup drops.</h2>{discovery.drops.length?<DropCards discovery={discovery}/>:<p className="ph-drop-state">{discovery.state==="disabled"?"New customer ordering is not open.":discovery.state==="unavailable"?"Drop availability could not be checked. Please refresh.":"No pickup drops are currently open."}</p>}<p>Pick your potato, choose a pickup window, and we’ll meet you curbside.</p><Link className="ph-secondary" href="/menu">Browse the menu preview</Link></div>
@@ -30,7 +37,7 @@ export default function BrandHome({orderingEnabled=false,recoveryAvailable=false
   <Campaigns records={records} placement="drop_announcement"/>
   <section className="ph-home-signatures" aria-labelledby="signature-heading">
    <div className="ph-home-section-head"><div><p className="eyebrow ph-chapter-kicker"><span aria-hidden="true">03</span> THE MENU</p><h2 id="signature-heading">The signatures.</h2><p className="muted">Menu preview · check your drop for its current menu and prices.</p></div><Link className="ph-secondary" href="/menu">Full menu preview <span aria-hidden="true">→</span></Link></div>
-   <div className="ph-home-signature-grid">{RECIPES.filter(r=>r.key!=="build_your_own").map(r=><article key={r.key}><h3>{r.label}</h3><p>{dollars(r.priceCents)} <small>base price</small></p></article>)}</div>
+   <div className="ph-home-signature-grid">{RECIPES.filter(r=>r.key!=="build_your_own").map(r=><article key={r.key}>{r.key==="pot_of_gold"&&potOfGoldMedia.photo&&<div className="ph-signature-photo"><Image src={potOfGoldMedia.photo} alt="The Pot of Gold" width={1152} height={1536} sizes="(max-width: 700px) 45vw, 30vw"/></div>}<h3>{r.label}</h3><p>{dollars(r.priceCents)} <small>base price</small></p></article>)}</div>
   </section>
   <Campaigns records={records} placement="dessert"/>
   <section id="explore" tabIndex={-1} className="ph-universe" aria-labelledby="universe-heading">
