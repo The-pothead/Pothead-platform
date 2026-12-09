@@ -1,5 +1,21 @@
 # PH-051 customer recovery — supervised preview runbook
 
+## PH-052E preview scheduler — current operational configuration
+
+Installed in Pothead-preview (`yozgttytfcfornpsxcie`) only on December 8, 2026 after explicit authorization. The separate legacy five-minute commerce scheduler is unchanged. No production changes or refund submission authorized.
+
+- Job `pothead-preview-menu-v2-reconciliation` runs `* * * * *` as postgres and invokes `pothead_scheduler_private.menu_v2_tick(false)`.
+- The isolated schema `pothead_scheduler_private` has no schema, function, or health-table access for anon, authenticated, or service_role. The synchronous HTTP extension is installed there instead of putting bearer credentials in the shared pg_net request queue.
+- Vault secret name: `pothead_menu_v2_customer_worker`. The value is entered directly by the operator in Vault and must match the separate Edge worker credential. Never print it, copy it into SQL text, or commit it.
+- The function uses an advisory transaction lock, bounded connection/request timeouts, an eight-minute cooldown for uncertain transport failures, and the existing worker's independent job leases. The endpoint is pinned to the preview project. A database recovery-disabled or refund-enabled gate blocks scheduled calls. The credential probe must pass with Edge enabled and refund submission disabled before activation.
+- Private health row: `pothead_scheduler_private.menu_v2_health` tracks last check, success, status, failure count and bounded worker counters, never raw responses or credentials. Monitor this row and `cron.job_run_details`; a successful Cron SQL invocation alone does not prove the HTTPS worker succeeded. External alert delivery is not installed.
+- Manual probe: `select pothead_scheduler_private.menu_v2_tick(true);` Expected `probe_ok`. Manual guarded test: `select pothead_scheduler_private.menu_v2_tick(false);` Expected `tick_ok`.
+- Disable only this scheduler if needed: `select cron.alter_job(job_id:=jobid,active:=false) from cron.job where jobname='pothead-preview-menu-v2-reconciliation';` Never disable legacy jobs. Before reactivation, confirm no unresolved payment obligations, inspect health and queue, re-probe credentials and verify gates. Do not bypass a cooldown or manual review.
+- Initial authenticated probe and guarded manual invocation passed (HTTP 200, no failures or reviews). Cron activated; scheduled execution and automatic paid-order acceptance require separate verification. Refund submission remains disabled.
+
+The previous external-runner instructions below describe the historical design and are not the installed scheduler. Do not configure a second recurring runner alongside this job.
+
+
 ## PH-052B transport update — supersedes direct Vercel worker instructions below
 
 The Vercel preview uses deployment protection. Do not disable it, place a bypass token in a Stripe URL, or modify the existing legacy webhook. Use the dedicated, not-yet-deployed Supabase function `pothead-customer-sandbox` in Pothead-preview only. It reuses the tested customer payment/refund workers and verifies Stripe signatures or a separate worker bearer credential before any durable operation. Deploy only after CI and explicit preview edge deployment approval; disable platform JWT verification solely for this signature/capability-authenticated function. The production project and legacy edge functions must not be changed.
