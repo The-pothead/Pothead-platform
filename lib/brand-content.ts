@@ -57,3 +57,14 @@ export function brandEditorError(kind:BrandKind,payload:BrandPayload,starts:stri
  if(!Number.isSafeInteger(order)||order<0||order>1000)return "Display order must be a whole number from 0 to 1000.";
  return null;
 }
+
+// A reserved homepage campaign uses the existing publication and revision workflow.
+// It is not a regular inline campaign. Archived/unpublished content falls back to the greeting.
+export const BUD_WELCOME_KEY="bud-welcome";
+export const defaultBudWelcome=():PromotionFields=>({title:"Well, hey there, spud!",body:"Welcome to The Pothead. Get baked, get loaded, and find yourself a new favorite potato.",character:"bud",placement:"homepage"});
+export function isBudWelcome(key:string,payload:BrandPayload):boolean{return key===BUD_WELCOME_KEY&&"placement" in payload&&payload.placement==="homepage"&&payload.character==="bud";}
+export function publishedBudWelcome(records:PublicBrandRecord[]){
+ const record=records.find(r=>r.kind==="promotion"&&isBudWelcome(r.key,r.payload));
+ const payload=record?record.payload as PromotionFields:defaultBudWelcome();
+ return {title:payload.title,body:payload.body,revision:record?.revision??0};
+}
