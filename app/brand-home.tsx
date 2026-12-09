@@ -1,14 +1,13 @@
 import Link from "next/link";
-import {potOfGoldMedia,recipeProductPhoto} from "../lib/product-media";
+import {recipeProductPhoto} from "../lib/product-media";
 import ProductPhotoFrame from "./product-photo-frame";
 import {CharacterArt} from "./brand-art";
 import {ExploreNav} from "./explore-nav";
-import BudWelcome from "./bud-welcome";
 import HomeShowcase from "./home-showcase";
 import BudGreeting from "./bud-greeting";
 import {RECIPES,TOPPINGS,dollars} from "../lib/menu-v2";
 import {dropMenuHref,type Discovery} from "../lib/drop-discovery";
-import {publishedProfile,publishedBudWelcome,type PublicBrandRecord} from "../lib/brand-content";
+import {publishedBudWelcome,type PublicBrandRecord} from "../lib/brand-content";
 import {Campaigns} from "./brand-world-sections";
 
 // Keep published availability authoritative. Home is an ordering entry point, not the universe directory.
@@ -21,8 +20,8 @@ export default function BrandHome({orderingEnabled=false,records=[],discovery={s
   <a className="ph-skip" href="#brand-headline">Skip to main content</a><ExploreNav page="home" openDropIds={openDrops.map(d=>d.id)}/>
   <div className="ph-issue-masthead ph-flagship-masthead"><span>EAST TEXAS · LOADED BAKED POTATOES</span><span className="ph-discovery-preview">Preview storefront · no real sales.</span></div>
   <section className="ph-hero ph-cover ph-brand-cover ph-flagship-cover" aria-labelledby="brand-headline">
-   <div className="ph-flagship-copy"><p className="eyebrow ph-hero-kicker"><span aria-hidden="true">✳</span> EAST TEXAS ORIGINAL</p><h1 id="brand-headline" tabIndex={-1}>Get baked.{" "}<span>Get loaded.</span></h1><p className="ph-hero-copy">Big spuds. Bigger flavor. Built your way and served curbside.</p><div className="ph-actions">{openDrops.length?<><a className="ph-primary" href={menuHref}>Order pickup <span aria-hidden="true">→</span></a><a className="ph-secondary" href="#signatures">See signatures</a></>:<><Link className="ph-primary" href="/menu">Explore the menu <span aria-hidden="true">→</span></Link><Link className="ph-secondary" href="/drops">Pickup drops</Link></>}</div><div className="ph-hero-availability"><span aria-hidden="true" data-open={openDrops.length>0}/>{openDrops.length?`${openDrops.length} pickup ${openDrops.length===1?"drop":"drops"} open`:discovery.state==="unavailable"?"Pickup availability unavailable":"No pickup drops open"}</div><BudWelcome phrase={publishedProfile(records,"bud").phrase}/></div>
-   <HomeShowcase slides={slides} video={potOfGoldMedia.video} poster={potOfGoldMedia.photo} menuHref={menuHref}/>
+   <div className="ph-flagship-copy"><p className="eyebrow ph-hero-kicker"><span aria-hidden="true">✳</span> EAST TEXAS ORIGINAL</p><h1 id="brand-headline" tabIndex={-1}>Get baked.{" "}<span>Get loaded.</span></h1><p className="ph-hero-copy">Big spuds. Bigger flavor. Built your way and served curbside.</p><div className="ph-actions">{openDrops.length?<><a className="ph-primary" href={menuHref}>Order pickup <span aria-hidden="true">→</span></a><a className="ph-secondary" href="#signatures">See signatures</a></>:<><Link className="ph-primary" href="/menu">Explore the menu <span aria-hidden="true">→</span></Link><Link className="ph-secondary" href="/drops">Pickup drops</Link></>}</div><div className="ph-hero-availability"><span aria-hidden="true" data-open={openDrops.length>0}/>{openDrops.length?`${openDrops.length} pickup ${openDrops.length===1?"drop":"drops"} open`:discovery.state==="unavailable"?"Pickup availability unavailable":"No pickup drops open"}</div></div>
+   <HomeShowcase slides={slides} menuHref={menuHref}/>
 
   </section>
 

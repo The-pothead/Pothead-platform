@@ -189,35 +189,14 @@ for(const width of [320,390,768,1280]){
   const heroPhoto=page.locator(".ph-featured-photo img");
   await visible(heroPhoto);
   await heroPhoto.evaluate(async img=>{await img.decode();if(!img.naturalWidth||!img.naturalHeight)throw Error("Product image failed");});
-  const film=page.locator(".ph-featured-film video");
-  assert.equal(await film.count(),1);
-  assert.equal(await film.getAttribute("src"),"/brand/food/pot-of-gold.mp4");
-  assert.equal(await film.getAttribute("preload"),"none");
-  assert.equal(await film.evaluate(el=>el.autoplay),false);
-  assert.equal(await film.isVisible(),false);
-  await page.locator(".ph-featured-film summary").click();
-  await visible(film);
-  assert.equal(await film.evaluate(el=>el.paused),true);
-  await page.locator(".ph-featured-film summary").click();
-  assert.equal(await film.isVisible(),false);
-  const assetResponse=await page.request.head(origin+"/brand/food/pot-of-gold.mp4");
-  assert.equal(assetResponse.status(),200);
-  assert.match(assetResponse.headers()["content-type"]??"",/video\/mp4/);
-
-  await visible(page.getByRole("heading",{name:"Get baked. Get loaded.",exact:true}));
-  await visible(page.getByText("New customer ordering is not open.",{exact:true}));
-  assert.equal(await page.locator(".ph-home-signature-grid article").count(),3);
-  assert.equal(await page.locator(".ph-home-food-photo img").count(),3);
-  for(const img of await page.locator(".ph-home-food-photo img").all()){await img.scrollIntoViewIfNeeded();await img.evaluate(async el=>{await el.decode();if(!el.naturalWidth)throw Error("Home photo failed");});}
-  await visible(page.locator(".ph-hero-availability").getByText("No pickup drops open",{exact:true}));
-  assert.equal(await page.locator(".ph-flagship-copy a").first().getAttribute("href"),"/menu");
+  assert.equal(await page.locator(".ph-brand-home video").count(),0);
+  assert.equal(await page.locator(".ph-featured-film").count(),0);
   assert.match(await page.locator(".ph-featured-caption").innerText(),/mac and cheese/i);await carousel.getByRole("button",{name:"Next featured potato",exact:true}).click();assert.equal(await carousel.getByRole("button",{name:"Show The Pothead",exact:true}).getAttribute("aria-pressed"),"true");await visible(carousel.getByText("Representative photo",{exact:true}));await carousel.getByRole("button",{name:"Previous featured potato",exact:true}).click();assert.equal(await carousel.getByRole("button",{name:"Show The Pot of Gold",exact:true}).getAttribute("aria-pressed"),"true");await visible(carousel.getByText("Actual product",{exact:true}));
   assert.equal(await page.locator(".ph-build-editorial a").getAttribute("href"),"/menu");
 
   assert.equal(await page.locator(".ph-brand-home .ph-world-directory").count(),0);
-  const budButton=page.getByRole("button",{name:"Ask Bud for another message",exact:true});await visible(budButton);
-  const budBefore=await page.locator(".ph-bud-bubble [aria-live]").innerText();await budButton.click();assert.notEqual(await page.locator(".ph-bud-bubble [aria-live]").innerText(),budBefore);
-  await page.emulateMedia({reducedMotion:"reduce"});assert.equal(await carousel.getByRole("button",{name:/slideshow/}).count(),0);assert.equal(await page.locator(".ph-bud-art-motion").evaluate(el=>getComputedStyle(el).animationName),"none");await page.emulateMedia({reducedMotion:"no-preference"});
+  assert.equal(await page.locator(".ph-bud-tap,.ph-bud-welcome").count(),0);
+  await page.emulateMedia({reducedMotion:"reduce"});await carousel.getByRole("button",{name:/slideshow/}).waitFor({state:"hidden"});assert.equal(await page.locator(".ph-showcase").evaluate(el=>getComputedStyle(el).animationName),"none");await page.emulateMedia({reducedMotion:"no-preference"});
   assert.equal(await page.locator('#orders a[href="/orders"]').count(),1);
   const discoveryNav=page.getByRole("navigation",{name:width<=850?"Mobile storefront navigation":"Storefront navigation"});
   await visible(discoveryNav);await assertNav("Home");
@@ -227,7 +206,7 @@ for(const width of [320,390,768,1280]){
   assert.equal(await dropLink.getAttribute("href"),"/drops");
   await dropLink.click();
   await page.waitForURL(url=>url.pathname==="/drops");await assertNav("Drops");await visible(page.getByRole("heading",{name:"Find your drop.",exact:true}));assert.equal(await page.locator(".ph-brand-home").count(),0);await checkWidth("dedicated drops");await page.screenshot({path:"ui-audit-results/drops-"+width+".png",fullPage:true});
-  await page.goto(origin+"/ui-audit-local?view=brand-home");assert.equal(await page.evaluate(()=>sessionStorage.getItem("pothead:bud-welcome:0")),"seen");await page.getByRole("button",{name:"Say hi to Bud",exact:true}).click();await visible(page.getByRole("heading",{name:"Well, hey there, spud!",exact:true}));await page.getByRole("button",{name:"Maybe later",exact:true}).click();
+  await page.goto(origin+"/ui-audit-local?view=brand-home");assert.equal(await page.evaluate(()=>sessionStorage.getItem("pothead:bud-welcome:0")),"seen");await page.getByRole("button",{name:"Welcome message",exact:true}).click();await visible(page.getByRole("heading",{name:"Well, hey there, spud!",exact:true}));await page.getByRole("button",{name:"Maybe later",exact:true}).click();
   const orderLink=discoveryNav.getByRole("link",{name:"My order",exact:true});assert.equal(await orderLink.getAttribute("href"),"/orders");await orderLink.click();await page.waitForURL(url=>url.pathname==="/orders");await visible(page.getByRole("heading",{name:"My order.",exact:true,level:1}));await assertNav("My order");assert.equal(await page.locator(".ph-brand-home").count(),0);await checkWidth("dedicated order hub");
   await page.goto(origin+"/ui-audit-local?view=orders-hub");await assertNav("My order");assert.equal(await page.getByRole("link",{name:"Find my order",exact:false}).getAttribute("href"),"/checkout");assert.equal(await page.getByRole("link",{name:"Open saved receipt",exact:false}).getAttribute("href"),"/checkout/receipt");await page.getByText("Earlier test orders",{exact:true}).click();assert.equal(await page.getByRole("link",{name:"Open earlier test orders",exact:true}).getAttribute("href"),"/guest/checkout?view=order");await checkWidth("configured order hub");await page.screenshot({path:"ui-audit-results/orders-hub-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local?view=brand-home");

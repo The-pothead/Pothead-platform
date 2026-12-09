@@ -1429,3 +1429,11 @@
  .ph-premium-home :is(.ph-primary,.ph-signature-tile,.ph-showcase-dots button span){transition:none!important}
  .ph-premium-home :is(.ph-primary,.ph-signature-tile):hover{transform:none!important}
 }
+
+/* PH-054F6 — simplify the hero; the welcome popup is Bud's primary interaction. */
+@media screen{
+ .ph-premium-home .ph-flagship-cover{align-items:center}
+ .ph-premium-home .ph-flagship-copy .ph-hero-availability{margin-bottom:0}
+ .ph-premium-home .ph-showcase-controls{padding-bottom:8px}
+ .storefront-shell .ph-bud-reopen{background:transparent;border:0;border-radius:4px;box-shadow:none;color:var(--ui-muted);text-decoration:underline;text-underline-offset:3px;font-size:12px;padding:8px}
+}
