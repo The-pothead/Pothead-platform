@@ -230,7 +230,7 @@ for(const width of [320,390,768,1280]){
   await page.goto(origin+"/ui-audit-local?view=orders-hub");await assertNav("My order");assert.equal(await page.getByRole("link",{name:"Find my order",exact:false}).getAttribute("href"),"/checkout");assert.equal(await page.getByRole("link",{name:"Open saved receipt",exact:false}).getAttribute("href"),"/checkout/receipt");await page.getByText("Earlier test orders",{exact:true}).click();assert.equal(await page.getByRole("link",{name:"Open earlier test orders",exact:true}).getAttribute("href"),"/guest/checkout?view=order");await checkWidth("configured order hub");await page.screenshot({path:"ui-audit-results/orders-hub-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local?view=brand-home");
   await checkWidth("discovery storefront");
-  for(const img of await page.locator(".ph-brand-home .ph-comic-art img").all()){await img.scrollIntoViewIfNeeded();await img.evaluate(el=>el.decode());}
+  for(const img of await page.locator(".ph-brand-home .ph-comic-art img:visible").all()){await img.scrollIntoViewIfNeeded();await img.evaluate(el=>el.decode());}
   await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:"ui-audit-results/brand-home-"+width+".png",fullPage:true});
   await discoveryNav.getByRole("link",{name:"Explore",exact:true}).click();await page.waitForURL(url=>url.pathname==="/explore");await visible(page.getByRole("heading",{name:"Meet the crew. Find your corner.",exact:true,level:1}));await assertNav("Explore");
