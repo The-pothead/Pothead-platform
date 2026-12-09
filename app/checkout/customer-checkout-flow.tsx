@@ -20,7 +20,7 @@ function readDetails(v:unknown):PickupDetails|null{
  if(!["name","phone","color","make","model"].every(k=>typeof b[k]==="string"))throw Error("PH_INVALID_PICKUP_DETAILS");
  return {name:b.name as string,phone:b.phone as string,color:b.color as string,make:b.make as string,model:b.model as string};
 }
-export default function CustomerCheckoutFlow({request,hints,localSubtotal,onBack}:{request?:MenuV2QuoteRequest;hints?:CustomerMenuHints;localSubtotal?:number;onBack?:()=>void}){
+export default function CustomerCheckoutFlow({request,hints,localSubtotal,onBack,onReservationAttempt}:{request?:MenuV2QuoteRequest;hints?:CustomerMenuHints;localSubtotal?:number;onBack?:()=>void;onReservationAttempt?:()=>void}){
  const [slot,setSlot]=useState(""),[reservation,setReservation]=useState<OwnedReservation|null>(null),[payment,setPayment]=useState<CustomerPaymentStatus|null>(null),[details,setDetails]=useState<PickupDetails>(empty),[hasDetails,setHasDetails]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[attempted,setAttempted]=useState(false),[loaded,setLoaded]=useState(false);
  const lock=useRef(false),requestId=useRef<string|null>(null),heading=useRef<HTMLHeadingElement>(null);
  const [savedDetails,setSavedDetails]=useState<PickupDetails>(empty);
@@ -57,6 +57,7 @@ export default function CustomerCheckoutFlow({request,hints,localSubtotal,onBack
  async function reserve(){
   if(!request||!selected||selected.remaining<request.potatoes.length)return;
   await operation(async()=>{
+   onReservationAttempt?.();
    await customerPost("checkout",{action:"start"});
    const current=readOwnedReservation(await customerPost("checkout",{action:"current"}));
    if(current&&current.state!=="released"){await inspect(current);return;}
