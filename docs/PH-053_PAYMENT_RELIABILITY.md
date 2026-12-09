@@ -1,0 +1,12 @@
+# PH-053 — payment reliability hardening
+Scope: protected preview branch PR #7, Pothead-preview only. Public prelaunch showcase is a separate read-only deployment and must remain untouched.
+## PH-053A — initial restart
+- H4 baseline both verification workflows passed (48225993375 and 48225993270).
+- Fresh read-only preview database evidence: legacy net.http_request_queue and net._http_response both grant SELECT and INSERT to anon/authenticated/service_role. This confirms an excessive grant finding, not actual disclosure. Do not retrieve headers or raw response content. Audit dependencies, plan least-privilege legacy restriction/credential rotation with owner authorization.
+- Current customer recovery queue: 10 completed polls, 1 completed unsent recovery, 4 completed webhook jobs, zero queued/running/review rows in this snapshot. Active one-minute scheduler: last successful 2026-12-09 04:25:01 UTC, HTTP 200 tick_ok, no consecutive failures.
+- PAY-02 partial: migration 084 replaces only claim ordering with a two-minute webhook priority credit, aging existing due jobs naturally. Same 90-second lease, retry cap, settlement and permission boundaries. Isolated SQL test covers priority, aged polls, future work, active and expired leases. It does not raise throughput; need measured scheduler timeout budget and burst/backpressure acceptance before changing batch limit.
+- PAY-05 candidate: customer pending status reads bounded to 20 per uninterrupted pending effect (six 5s waits then fourteen 15s waits, approximately four minutes excluding request duration). Pause when hidden, refresh on visibility/focus with 5s minimum spacing, no concurrent automatic reads, retain manual check. Only stored payment status is read; never imply payment succeeded or initiate a new transaction. Tests include delay policy; dedicated browser clock/visibility acceptance remains.
+- PAY-06 previously observed natural expiry in PH-052; fresh closure evidence to be recorded separately.
+- Migration 084 is a candidate only; CI pending. No hosted migrations, grants, provider operations, gate changes, scheduler changes, production promotion or live payments authorized.
+## Remaining work
+PAY-01 legacy privileges/rotation; PAY-02 bounded capacity and queue age; PAY-03 independent alerting and escalation; PAY-04 rate/hold abuse; PAY-05 browser acceptance; PAY-06 closure record; PAY-07 production/tax/provider decision; PAY-08 reproducible scheduler/recovery and outage drill.

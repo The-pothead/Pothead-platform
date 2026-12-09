@@ -732,3 +732,6 @@ test("PH-054A3 customer bag restores only valid note-free published selections",
  assert.equal(restoreCustomerBag(JSON.stringify({...JSON.parse(raw),priceCents:1}),version,a,catalog,stock),null);
  assert.equal(restoreCustomerBag("bad JSON",version,a,catalog,stock),null);
 });
+
+import {PAYMENT_STATUS_MAX_CHECKS,paymentStatusDelay} from "../lib/customer-status-poll.ts";
+test("PH-053 pending customer confirmation has bounded fast then slower status reads",()=>{assert.equal(PAYMENT_STATUS_MAX_CHECKS,20);assert.equal(paymentStatusDelay(0),5000);assert.equal(paymentStatusDelay(5),5000);assert.equal(paymentStatusDelay(6),15000);assert.equal(Array.from({length:PAYMENT_STATUS_MAX_CHECKS},(_,i)=>paymentStatusDelay(i)).reduce((a,b)=>a+b,0),240000);});

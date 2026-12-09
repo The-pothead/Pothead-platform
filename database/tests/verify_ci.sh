@@ -276,6 +276,8 @@ psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/082_menu_v2_di
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_discovery.test.sql
 
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/083_menu_v2_experiment_archive.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/084_menu_v2_recovery_priority.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_recovery_priority.test.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_experiment_archive.test.sql
 
 # Persistent final race fixtures must run after every rollback-only suite.
