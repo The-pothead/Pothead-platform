@@ -210,6 +210,32 @@ for(const width of [320,390,768,1280]){
   price=1500;await page.reload();await visible(page.getByText("Availability or pricing changed. Review your restored bag."));
   assert.equal(await page.getByRole("button",{name:"Remove Fixture potato"}).isDisabled(),true);
   reservation=true;await page.goto(origin+"/ui-audit-local?view=order");await visible(page.getByRole("heading",{name:"Confirmed",exact:true}));await visible(page.getByText("White Ford F-150"));await visible(page.locator('.ph-order-summary .ph-character-moment[data-character="betty-baker"]'));await assertNav("My order");await page.getByRole("button",{name:"Change vehicle",exact:true}).click();await page.getByRole("textbox",{name:"Color",exact:true}).fill("Blue");await sharedNav().getByRole("link",{name:"Home",exact:true}).click();await visible(page.getByRole("alertdialog",{name:"Leave your current build?"}));await page.getByRole("button",{name:"Keep building",exact:true}).click();assert.equal(await page.getByRole("textbox",{name:"Color",exact:true}).inputValue(),"Blue");await page.getByRole("button",{name:"Cancel edit",exact:true}).click();await visible(page.getByText("White Ford F-150"));await checkWidth("receipt");await page.screenshot({path:"ui-audit-results/receipt-"+width+".png",fullPage:true});
+  // Customer bag persistence never includes notes or checkout credentials; all requests remain local fixtures.
+  await page.goto(origin+"/ui-audit-local?view=customer-bag");
+  await page.getByRole("button",{name:"Customize The Classic",exact:true}).click();
+  await page.getByRole("button",{name:"Add to bag · $9.99",exact:true}).click();
+  await page.getByRole("button",{name:"Add Bottled water",exact:true}).click();
+  const bagKey="pothead:v2:bag:"+drop;
+  await page.waitForFunction(key=>JSON.parse(sessionStorage.getItem(key)||"null")?.extras.drinks.bottled_water===1,bagKey);
+  await sharedNav().getByRole("link",{name:"Home",exact:true}).click();
+  await page.waitForURL(origin+"/");
+  await page.goto(origin+"/ui-audit-local?view=customer-bag");
+  await visible(page.getByRole("button",{name:"View saved bag (1) · $9.99",exact:true}));
+  await page.getByRole("button",{name:"View saved bag (1) · $9.99",exact:true}).click();
+  await visible(page.getByRole("button",{name:"Checkout · $9.99",exact:true}));
+  assert.equal(await page.getByRole("button",{name:"Remove Bottled water",exact:true}).isDisabled(),false);
+  await page.reload();
+  await visible(page.getByRole("button",{name:"View saved bag (1) · $9.99",exact:true}));
+  await page.goto(origin+"/ui-audit-local?view=customer-bag-sold-out");
+  await visible(page.getByText("Your previous bag is no longer available. Build a fresh one from this menu.",{exact:true}));
+  assert.equal(await page.evaluate(key=>sessionStorage.getItem(key),bagKey),null);
+  await page.goto(origin+"/ui-audit-local?view=customer-bag");
+  await page.getByRole("button",{name:"Customize The Classic",exact:true}).click();
+  await page.getByRole("button",{name:"Add to bag · $9.99",exact:true}).click();
+  await page.waitForFunction(key=>!!sessionStorage.getItem(key),bagKey);
+  await page.goto(origin+"/ui-audit-local?view=customer-bag-revised");
+  await visible(page.getByText("Your previous bag is no longer available. Build a fresh one from this menu.",{exact:true}));
+  assert.equal(await page.evaluate(key=>sessionStorage.getItem(key),bagKey),null);
   await page.goto(origin+"/ui-audit-local?view=customer-menu-nav");await assertNav("Menu");assert.equal(await sharedNav().getByRole("link",{name:"Menu",exact:true}).getAttribute("href"),"/menu?customer=1&drop="+drop);
   // Remember only the public drop preference; revalidate against fresh open-drop IDs.
   const expectMenuLink=async href=>{await page.waitForFunction(({href,mobile})=>document.querySelector((mobile?".ph-explore-bottom":".ph-explore-desktop")+' a[href="'+href+'"] span')?.textContent==="Menu",{href,mobile:width<=850});};
