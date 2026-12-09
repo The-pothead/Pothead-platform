@@ -735,3 +735,24 @@ test("PH-054A3 customer bag restores only valid note-free published selections",
 
 import {PAYMENT_STATUS_MAX_CHECKS,paymentStatusDelay} from "../lib/customer-status-poll.ts";
 test("PH-053 pending customer confirmation has bounded fast then slower status reads",()=>{assert.equal(PAYMENT_STATUS_MAX_CHECKS,20);assert.equal(paymentStatusDelay(0),5000);assert.equal(paymentStatusDelay(5),5000);assert.equal(paymentStatusDelay(6),15000);assert.equal(Array.from({length:PAYMENT_STATUS_MAX_CHECKS},(_,i)=>paymentStatusDelay(i)).reduce((a,b)=>a+b,0),240000);});
+
+
+test("customer recovery bounds burst work and continues after an individual failure",async()=>{
+ const {id,row,facts}=customerTestFixture();
+ const jobs=Array.from({length:5},(_,i)=>({id:"evt_burst_"+i,reservationId:id,sessionId:facts.id,kind:"webhook",lease:"lease_"+i,attempt:1}));
+ const claimed=[],finished=[],failed=[],scheduled=[];
+ const store={schedule:async limit=>{scheduled.push(limit);return jobs.length;},claim:async()=>{const j=jobs.shift()??null;if(j)claimed.push(j.id);return j;},finish:async j=>{finished.push(j.id);return {state:"done",code:"confirm_once"};},fail:async j=>{failed.push(j.id);}};
+ const read=async reservation=>({id:reservation,stored:row});
+ let reads=0;
+ const provider={retrieve:async()=>{if(++reads===2)throw Error("fixture provider outage");return facts;}};
+ assert.deepEqual(await customerRecoveryBatch(store,read,provider,3),{scheduled:5,completed:2,reviews:0,failed:1});
+ assert.deepEqual(claimed,["evt_burst_0","evt_burst_1","evt_burst_2"]);
+ assert.deepEqual(finished,["evt_burst_0","evt_burst_2"]);
+ assert.deepEqual(failed,["evt_burst_1"]);
+ assert.equal(jobs.length,2);
+ assert.deepEqual(await customerRecoveryBatch(store,read,provider),{scheduled:2,completed:1,reviews:0,failed:0});
+ assert.equal(jobs.length,1);
+ assert.deepEqual(scheduled,[100,100]);
+ for(const limit of [0,4,1.5,NaN])await assert.rejects(customerRecoveryBatch(store,read,provider,limit),/PH_INVALID_RECOVERY_LIMIT/);
+ assert.deepEqual(scheduled,[100,100]);
+});
