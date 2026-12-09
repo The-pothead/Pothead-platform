@@ -1,34 +1,18 @@
-import {notFound,redirect} from "next/navigation";
-import {cookies,headers} from "next/headers";
-import {ExploreNav} from "../explore-nav";
-import MenuBuilder from "./menu-builder";
-import {ownerWorkspaceConfig,ownerRpc} from "../../lib/preview-api";
-import {COOKIE} from "../../lib/owner-auth";
-import {snapshotMenu} from "../../lib/menu-v2-snapshot";
-import type {SnapshotMenu} from "../../lib/menu-v2-snapshot";
 import type {Metadata} from "next";
-import {customerCheckoutConfig,customerCheckoutWorker,checkedCustomerMenu,customerMenuProjection} from "../../lib/customer-checkout-transport";
-import {CustomerNav} from "../checkout/customer-nav";
-export const metadata:Metadata={title:"Menu builder | The Pothead",robots:{index:false,follow:false}};
-export const dynamic="force-dynamic";
-export default async function Page({searchParams}:{searchParams:Promise<{drop?:string;customer?:string}>}){
- const {drop,customer}=await searchParams;
- if(customer==="1"){
-  const cfg=customerCheckoutConfig();
-  if(!cfg?.enabled||typeof drop!=="string"||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(drop)||(await headers()).get("host")!==new URL(cfg.origin).host)notFound();
-  let menu;
-  try{menu=customerMenuProjection(checkedCustomerMenu(await customerCheckoutWorker(cfg.key)("menu",null,{dropId:drop}),drop));}catch{notFound();}
-  return <div className="storefront-shell"><main className="wrap"><a className="ph-skip" href="#menu-content">Skip to menu</a><CustomerNav dropId={drop}/><div id="menu-content" tabIndex={-1}><MenuBuilder key={menu.menu.catalog.version} snapshot={menu.menu} customer={menu}/></div><footer className="ph-footer">THE POTHEAD · Get Baked. Get Loaded.</footer></main></div>;
- }
- let snapshot:SnapshotMenu|undefined;
- if(drop!==undefined){
-  if(typeof drop!=="string"||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(drop))notFound();
-  const cfg=ownerWorkspaceConfig();
-  if(!cfg||(await headers()).get("host")!==new URL(cfg.origin).host)notFound();
-  const r=await ownerRpc(cfg,(await cookies()).get(COOKIE)?.value,"menu_v2_drop",{p_drop:drop});
-  if(!r.ok&&r.status===403)redirect("/owner?section=menu");
-  if(!r.ok||!r.data?.saved||r.data.drop?.id!==drop)notFound();
-  try{snapshot=snapshotMenu(r.data.saved,r.data.drop);}catch{notFound();}
- }else if(process.env.VERCEL_ENV==="production")notFound();
- return <div className="storefront-shell"><main className="wrap"><a className="ph-skip" href="#menu-content">Skip to menu</a><ExploreNav page="menu" menuHref={snapshot&&drop?"/menu?drop="+encodeURIComponent(drop):"/menu"}/><div id="menu-content" tabIndex={-1}><MenuBuilder key={snapshot?.catalog.version??"fixture"} snapshot={snapshot}/></div><footer className="ph-footer">THE POTHEAD · Get Baked. Get Loaded.</footer></main></div>;
-}
+import Link from "next/link";
+import {ExploreNav} from "../explore-nav";
+import {MascotPortrait} from "../brand-art";
+import ProductPhotoFrame from "../product-photo-frame";
+import IngredientThumbnail from "../ingredient-thumbnail";
+import {RECIPES,TOPPINGS,SIDES,DRINKS,CATEGORY_ORDER,COMBO_CENTS,CONTAINER_CENTS,dollars} from "../../lib/menu-v2";
+import {recipeProductPhoto,drinksPhoto} from "../../lib/product-media";
+export const metadata:Metadata={title:"Menu | The Pothead",description:"Explore the signature loaded potatoes, sides, drinks and toppings planned for The Pothead."};
+export default function Menu(){return <div className="storefront-shell ph-discovery-shell"><main className="wrap ph-menu-builder ph-public-menu">
+<a className="ph-skip" href="#menu-content">Skip to menu</a><ExploreNav page="menu"/>
+<div className="ph-menu-top" id="menu-content" tabIndex={-1}><div><p className="eyebrow">THE POTHEAD / MENU</p><h1>Pick your potato.</h1><p>Explore our planned menu. Online ordering is not open yet.</p></div><MascotPortrait characterId="bud"/></div>
+<nav className="ph-menu-categories" aria-label="Menu categories"><a href="#signatures">Signatures</a><a href="#toppings">Toppings</a><a href="#sides">Sides &amp; drinks</a></nav>
+<section id="signatures" className="ph-menu-category" aria-labelledby="signature-heading"><div className="ph-menu-category-title"><p className="eyebrow">THE SIGNATURE SERIES</p><h2 id="signature-heading">Find your favorite.</h2></div><div className="ph-menu-card-grid">{RECIPES.map(r=>{const photo=recipeProductPhoto(r);return <article className="ph-menu-card ph-discovery-card" key={r.key} data-photo={!!photo}>{photo&&<ProductPhotoFrame photo={photo} className="ph-menu-food-photo"/>}<div className="ph-menu-card-copy"><div className="ph-menu-card-meta"><span>{r.key==="build_your_own"?"YOUR CREATION":"SIGNATURE POTATO"}</span></div><h3>{r.label}</h3><p>{Object.keys(r.slots).map(k=>TOPPINGS.find(t=>t.key===k)?.label).filter(Boolean).join(" · ")}</p><div className="ph-menu-card-price"><strong>{dollars(r.priceCents)}</strong><small>Planned base price</small></div><details className="ph-public-ingredients"><summary>Included ingredients</summary>{Object.keys(r.slots).map(k=><div className="ph-public-ingredient" key={k}><IngredientThumbnail ingredientKey={k}/><span>{TOPPINGS.find(t=>t.key===k)?.label??k}</span></div>)}</details></div></article>;})}</div></section>
+<section id="toppings" className="ph-menu-category" aria-labelledby="topping-heading"><div className="ph-menu-category-title"><p className="eyebrow">MAKE IT YOURS</p><h2 id="topping-heading">Load it up.</h2><p>Planned add-on prices. Customization opens when ordering launches.</p></div>{CATEGORY_ORDER.map(cat=><details className="ph-custom-section ph-public-toppings" key={cat}><summary>{cat}</summary><div className="ph-public-topping-grid">{TOPPINGS.filter(t=>t.category===cat).map(t=><div className="ph-public-ingredient" key={t.key}><IngredientThumbnail ingredientKey={t.key}/><span>{t.label}</span><strong>+{dollars(t.priceCents)}</strong></div>)}</div></details>)}</section>
+<section id="sides" className="ph-menu-category" aria-labelledby="sides-heading"><div className="ph-menu-category-title"><p className="eyebrow">BETTY’S COUNTER</p><h2 id="sides-heading">A little something extra.</h2></div><div className="ph-public-extras"><article className="ph-custom-section"><h3>Sides</h3>{SIDES.map(s=><div className="ph-public-extra" key={s.key}><div><strong>{s.label}</strong><small>{s.size}</small></div><strong>{dollars(s.priceCents)}</strong></div>)}</article><article className="ph-custom-section">{drinksPhoto&&<ProductPhotoFrame photo={drinksPhoto} className="ph-public-drinks-photo"/>}<h3>Drinks</h3>{DRINKS.map(d=><div className="ph-public-extra" key={d.key}><div><strong>{d.label}</strong><small>{d.size}</small></div><strong>{d.priceCents?dollars(d.priceCents):"Free"}</strong></div>)}</article><article className="ph-custom-section"><h3>Make it a combo</h3><p>Eligible drink and weekly dessert · {dollars(COMBO_CENTS)}. Side containers · {dollars(CONTAINER_CENTS)} each.</p></article></div></section>
+<p className="ph-menu-disclosure">Menu preview only. Representative and ingredient images are labeled; ingredient thumbnails may be illustrative. Final menu, prices and availability will be confirmed at launch.</p><div className="ph-actions"><Link className="ph-primary" href="/drops">See pickup information →</Link><Link className="ph-secondary" href="/explore">Meet the crew</Link></div><footer className="ph-footer">THE POTHEAD · Get Baked. Get Loaded.</footer>
+</main></div>;}

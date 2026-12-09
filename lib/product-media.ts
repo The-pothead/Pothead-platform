@@ -3,7 +3,7 @@
 // No external URLs or invented product photography.
 export const potOfGoldMedia:{photo:string|null;video:string|null}={
  photo:"/brand/food/pot-of-gold.webp",
- video:"/brand/food/pot-of-gold.mp4"
+ video:null
 };
 
 import {BASE_CATALOG,type Recipe} from "./menu-v2";
