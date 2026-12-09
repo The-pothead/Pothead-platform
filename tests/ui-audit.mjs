@@ -60,8 +60,12 @@ for(const width of [320,390,768,1280]){
   await assertNav("Menu");
   await visible(page.getByRole("heading",{name:"Pick your potato."}));
   assert.equal(await page.locator(".ph-menu-card").count(),7);
-  assert.equal(await page.locator(".ph-menu-card[data-photo=true]").count(),1);
-  await page.locator(".ph-menu-product-photo img").evaluate(async img=>{await img.decode();if(!img.naturalWidth)throw Error("Menu image failed");});
+  assert.equal(await page.locator(".ph-menu-card[data-photo=true]").count(),7);
+  assert.equal(await page.locator(".ph-menu-product-photo[data-media-kind=actual]").count(),1);
+  assert.equal(await page.locator(".ph-menu-product-photo[data-media-kind=ingredient]").count(),2);
+  assert.equal(await page.locator(".ph-menu-product-photo[data-media-kind=representative]").count(),4);
+  for(const img of await page.locator(".ph-menu-product-photo img").all()){await img.scrollIntoViewIfNeeded();await img.evaluate(async el=>{await el.decode();if(!el.naturalWidth)throw Error("Menu image failed");});}
+  await page.evaluate(()=>window.scrollTo(0,0));
   const menuCategories=page.getByRole("navigation",{name:"Menu categories"});
   assert.equal(await menuCategories.getByRole("link",{name:"Signatures",exact:true}).getAttribute("href"),"#signature-menu-heading");
   assert.equal(await menuCategories.getByRole("link",{name:"Build your own",exact:true}).getAttribute("href"),"#build-menu-heading");
@@ -182,6 +186,8 @@ for(const width of [320,390,768,1280]){
   await visible(page.getByRole("heading",{name:"Get baked. Get loaded.",exact:true}));
   await visible(page.getByText("New customer ordering is not open.",{exact:true}));
   assert.equal(await page.locator(".ph-home-signature-grid article").count(),6);
+  assert.equal(await page.locator(".ph-home-food-photo img").count(),6);
+  for(const img of await page.locator(".ph-home-food-photo img").all()){await img.scrollIntoViewIfNeeded();await img.evaluate(async el=>{await el.decode();if(!el.naturalWidth)throw Error("Home photo failed");});}
   await visible(page.locator(".ph-hero-availability").getByText("No pickup drops open",{exact:true}));
   assert.equal(await page.locator(".ph-flagship-copy a").first().getAttribute("href"),"/menu");
   assert.match(await page.locator(".ph-signature-tile").filter({has:page.getByRole("heading",{name:"The Pot of Gold",exact:true})}).innerText(),/Mac and cheese/);

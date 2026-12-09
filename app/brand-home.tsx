@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
-import {potOfGoldMedia} from "../lib/product-media";
+import {potOfGoldMedia,recipeProductPhoto} from "../lib/product-media";
+import ProductPhotoFrame from "./product-photo-frame";
 import {CharacterArt,CharacterSpeech} from "./brand-art";
 import {ExploreNav} from "./explore-nav";
 import {CHARACTER_BY_ID} from "../lib/characters";
@@ -39,8 +40,8 @@ export default function BrandHome({orderingEnabled=false,recoveryAvailable=false
   </section>
   <Campaigns records={records} placement="drop_announcement"/>
   <section id="signatures" tabIndex={-1} className="ph-home-signatures" aria-labelledby="signature-heading">
-   <div className="ph-home-section-head"><div><p className="eyebrow ph-chapter-kicker"><span aria-hidden="true">03</span> THE MENU</p><h2 id="signature-heading">The signatures.</h2><p className="muted">Menu preview · check your drop for its current menu and prices.</p></div><a className="ph-secondary" href={menuHref}>{openDrops.length?"View pickup menu":"Full menu preview"} <span aria-hidden="true">→</span></a></div>
-   <div className="ph-signature-editorial"><div className="ph-home-signature-grid">{signatures.map((r,i)=><article key={r.key} className="ph-signature-tile"><span className="ph-signature-index" aria-hidden="true">{String(i+1).padStart(2,"0")}</span><h3>{r.label}</h3><p className="ph-signature-description">{Object.keys(r.slots).filter(k=>k!=="butter").map(k=>TOPPINGS.find(t=>t.key===k)?.label).filter(Boolean).join(" · ")}</p><p className="ph-signature-price">{dollars(r.priceCents)} <small>base price</small></p></article>)}</div><aside className="ph-build-editorial"><div><p className="eyebrow">MAKE IT YOURS</p><h3>Build your own.</h3><p>Start with a jumbo potato and choose your toppings.</p><a className="ph-primary" href={menuHref}>{openDrops.length?"Start your order":"Explore the menu"} <span aria-hidden="true">→</span></a></div><CharacterArt id="bud"/></aside></div>
+   <div className="ph-home-section-head"><div><p className="eyebrow ph-chapter-kicker"><span aria-hidden="true">03</span> THE MENU</p><h2 id="signature-heading">The signatures.</h2><p className="muted">Menu preview · check your drop for current menu and prices. Representative and ingredient photos are labeled.</p></div><a className="ph-secondary" href={menuHref}>{openDrops.length?"View pickup menu":"Full menu preview"} <span aria-hidden="true">→</span></a></div>
+   <div className="ph-signature-editorial"><div className="ph-home-signature-grid">{signatures.map((r,i)=>{const photo=recipeProductPhoto(r);return <article key={r.key} className="ph-signature-tile">{photo&&<ProductPhotoFrame photo={photo} className="ph-home-food-photo"/>}<div className="ph-signature-body"><span className="ph-signature-index" aria-hidden="true">{String(i+1).padStart(2,"0")}</span><h3>{r.label}</h3><p className="ph-signature-description">{Object.keys(r.slots).filter(k=>k!=="butter").map(k=>TOPPINGS.find(t=>t.key===k)?.label).filter(Boolean).join(" · ")}</p><p className="ph-signature-price">{dollars(r.priceCents)} <small>base price</small></p></div></article>;})}</div><aside className="ph-build-editorial"><div><p className="eyebrow">MAKE IT YOURS</p><h3>Build your own.</h3><p>Start with a jumbo potato and choose your toppings.</p><a className="ph-primary" href={menuHref}>{openDrops.length?"Start your order":"Explore the menu"} <span aria-hidden="true">→</span></a></div><CharacterArt id="bud"/></aside></div>
   </section>
   <Campaigns records={records} placement="dessert"/>
   <section id="explore" tabIndex={-1} className="ph-universe" aria-labelledby="universe-heading">

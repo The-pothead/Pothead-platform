@@ -835,3 +835,49 @@
  .ph-build-jump a{padding:6px 9px;font-size:12px}
  .ph-customizer .ph-build-intro{padding:12px}
 }
+
+/* PH-054C2 — local food imagery with truthful per-image disclosure. */
+@media screen{
+ .ph-food-frame{margin:0;min-width:0;overflow:hidden;background:var(--ui-surface)}
+ .ph-food-frame .ph-food-image{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--brand-soft)}
+ .ph-food-frame .ph-food-image img{object-fit:cover}
+ .ph-food-frame figcaption{color:var(--ui-muted);font-size:11px;font-weight:600;line-height:1.35;padding:6px 10px;background:var(--ui-surface);border-bottom:1px solid var(--ui-rule)}
+ .ph-food-frame[data-media-kind=actual] figcaption{color:var(--ui-primary)}
+ .ph-menu-category .ph-discovery-card[data-photo=true]{border-color:var(--ui-rule)}
+ .ph-menu-category .ph-discovery-card:has([data-media-kind=actual]){border-color:var(--brand-gold)}
+ .ph-menu-product-photo.ph-food-frame{aspect-ratio:auto}
+ .ph-menu-product-photo .ph-food-image{aspect-ratio:4/3}
+ .ph-menu-build-category .ph-discovery-card[data-photo=true]{grid-template-columns:minmax(140px,.75fr) minmax(0,1.5fr) minmax(140px,220px)}
+ .ph-menu-build-category .ph-food-frame{border-radius:var(--ui-radius-surface) 0 0 var(--ui-radius-surface);align-self:stretch;display:flex;flex-direction:column}
+ .ph-menu-build-category .ph-food-image{flex:1;min-height:150px}
+ .ph-brand-home .ph-signature-editorial{grid-template-columns:minmax(0,1fr);gap:20px}
+ .ph-brand-home .ph-home-signature-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;background:transparent;border:0;overflow:visible}
+ .ph-brand-home .ph-home-signature-grid .ph-signature-tile{display:flex;flex-direction:column;padding:0;gap:0;min-width:0;border:1px solid var(--ui-rule);border-radius:var(--ui-radius-surface);overflow:hidden;background:var(--ui-surface)}
+ .ph-signature-body{display:flex;flex:1;flex-direction:column;gap:8px;padding:14px;min-width:0}
+ .ph-signature-body .ph-signature-price{margin-top:auto}
+ .ph-home-food-photo .ph-food-image{aspect-ratio:4/3}
+ .ph-brand-home .ph-build-editorial{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center}
+ .ph-combo-food-photo,.ph-drinks-food-photo{border:1px solid var(--ui-rule);border-radius:var(--ui-radius-surface);margin:0 0 16px}
+ .ph-combo-food-photo .ph-food-image,.ph-drinks-food-photo .ph-food-image{aspect-ratio:3/1;max-height:160px}
+ .ph-extra-product{display:flex;align-items:center;gap:10px;min-width:0}
+ .ph-extra-product>div{min-width:0}
+ .ph-extra-food-photo{flex:none;width:76px;border:1px solid var(--ui-rule);border-radius:8px}
+ .ph-extra-food-photo .ph-food-image{aspect-ratio:1}
+ .ph-extra-food-photo figcaption{font-size:9px;padding:3px;text-align:center;overflow-wrap:anywhere}
+}
+@media screen and (max-width:1000px){
+ .ph-brand-home .ph-home-signature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media screen and (max-width:700px){
+ .ph-menu-product-photo .ph-food-image{aspect-ratio:16/10}
+ .ph-menu-build-category .ph-discovery-card[data-photo=true]{display:flex}
+ .ph-menu-build-category .ph-food-frame{border-radius:0}
+ .ph-extra-food-photo{width:56px}
+ .ph-extra-product{gap:7px}
+}
+@media screen and (max-width:360px){
+ .ph-brand-home .ph-home-signature-grid{grid-template-columns:minmax(0,1fr)}
+ .ph-extra-food-photo{width:46px}
+ .ph-extra-product{gap:5px}
+ .ph-extra-row .stepper{gap:3px}
+}
