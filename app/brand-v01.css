@@ -9,7 +9,12 @@
   /* Compatibility tokens in the earlier layout stylesheet. ph-cream was used as foreground. */
   --ph-cream:var(--brand-ink);--ph-red:var(--brand-red);--ph-orange:var(--brand-russet);--ph-yellow:var(--brand-gold);--ph-charcoal:var(--brand-ink);--ph-white:var(--brand-paper);
   --ph-bg:var(--brand-cream);--ph-surface:var(--brand-paper);--ph-raised:var(--brand-soft);--ph-line:var(--brand-rule);--ph-muted:var(--brand-muted);
-  --ph-action:var(--brand-red);--ph-action-text:var(--brand-paper);--ph-focus:var(--brand-red);--ph-radius:10px;
+  /* PH-054A2: semantic UI foundations. Keep the approved v01 palette as the source of truth. */
+  --ui-space-1:4px;--ui-space-2:8px;--ui-space-3:12px;--ui-space-4:16px;--ui-space-6:24px;--ui-space-8:32px;--ui-space-12:48px;--ui-space-16:64px;--ui-space-24:96px;
+  --ui-canvas:var(--brand-cream);--ui-surface:var(--brand-paper);--ui-raised:var(--brand-soft);--ui-text:var(--brand-ink);--ui-muted:var(--brand-muted);--ui-rule:var(--brand-rule);--ui-control-border:var(--brand-russet);
+  --ui-primary:var(--brand-red);--ui-primary-hover:var(--brand-red-dark);--ui-on-primary:var(--brand-paper);--ui-focus:var(--brand-red);
+  --ui-radius-control:8px;--ui-radius-surface:12px;--ui-target:44px;--ui-focus-width:3px;--ui-motion-fast:150ms;
+  --ph-action:var(--ui-primary);--ph-action-text:var(--ui-on-primary);--ph-focus:var(--ui-focus);--ph-radius:10px;
   --ph-display:var(--font-bowlby),"Arial Black",sans-serif;--ph-body:var(--font-dm),Arial,sans-serif;--ph-label:var(--font-barlow),"Arial Narrow",sans-serif;
  }
  html{color-scheme:light}
@@ -28,10 +33,10 @@
  .storefront-shell .nav-owner{border-color:var(--brand-ink)}
  .storefront-shell .nav-owner:hover,.storefront-shell .nav-owner[aria-current=page]{background:var(--brand-ink);color:var(--brand-cream)}
  .storefront-shell .eyebrow,.owner-app .eyebrow,.ph-step,.ph-drop-next,.ph-drop-state[data-open=true],.storefront-shell .num{color:var(--brand-red);font-family:var(--ph-label);font-weight:700;letter-spacing:.08em}
- .storefront-shell :is(.cta,.ph-primary),.owner-app .owner-panel .cta{color:var(--brand-paper);background:var(--brand-red);border:1px solid var(--brand-red);border-radius:6px;box-shadow:0 2px 0 var(--brand-red-dark);font-weight:700}
+ .storefront-shell :is(.cta,.ph-primary),.owner-app .owner-panel .cta{color:var(--ui-on-primary);background:var(--ui-primary);border:1px solid var(--ui-primary);border-radius:var(--ui-radius-control);box-shadow:0 2px 0 var(--ui-primary-hover);font-weight:700;min-height:var(--ui-target)}
  .storefront-shell :is(.cta,.ph-primary):hover:not(:disabled),.owner-app .owner-panel .cta:hover:not(:disabled){color:var(--brand-paper);background:var(--brand-red-dark);border-color:var(--brand-red-dark)}
- .storefront-shell .ph-secondary{border-color:var(--brand-ink);color:var(--brand-ink);border-radius:6px}
- .storefront-shell :is(input:not([type=checkbox]):not([type=radio]),select,textarea),.owner-app .owner-panel :is(input,select,textarea),.owner-app .owner-mobile-nav select{background:var(--brand-paper);color:var(--brand-ink);border-color:var(--brand-russet)}
+ .storefront-shell .ph-secondary{border-color:var(--ui-text);color:var(--ui-text);border-radius:var(--ui-radius-control);min-height:var(--ui-target)}
+ .storefront-shell :is(input:not([type=checkbox]):not([type=radio]),select,textarea),.owner-app .owner-panel :is(input,select,textarea),.owner-app .owner-mobile-nav select{background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-control-border)}
  .storefront-shell :is(input[type=checkbox],input[type=radio]),.owner-app input[type=checkbox]{accent-color:var(--brand-red)}
  .storefront-shell :is(.item,.checkout,.ph-bag,.ph-status-panel,.ph-pickup-card,.ph-receipt,.ph-history-receipt){border-color:var(--brand-rule);background:var(--brand-paper);color:var(--brand-ink)}
  .storefront-shell :is(.checkout,.item,.ph-bag){box-shadow:0 2px 0 #96613c14}
@@ -83,7 +88,7 @@
  .ph-fulfillment-track li[data-state=current] .ph-track-dot{background:var(--brand-gold);border-color:var(--brand-russet);color:var(--brand-ink)}
  .ph-skip,.owner-app .owner-skip{color:var(--brand-paper);background:var(--brand-ink)}
  /* Owner side uses the same palette and typography, no character decoration. */
- .owner-app{--owner-accent:var(--brand-red)}
+ .owner-app{--owner-bg:var(--ui-canvas);--owner-panel:var(--ui-surface);--owner-line:var(--ui-rule);--owner-muted:var(--ui-muted);--owner-accent:var(--ui-primary)}
  .owner-app .owner-sidebar,.owner-app .owner-mobile-quick{background:var(--brand-cream);border-color:var(--brand-rule);color:var(--brand-ink)}
  .owner-app .owner-brand-lockup{padding:2px 4px 6px;max-width:100%}
  .owner-app .ph-wordmark-compact{width:clamp(126px,16vw,190px);max-width:100%}
@@ -98,9 +103,17 @@
  .owner-app .owner-preview-banner span{color:var(--brand-red)}
  .owner-app :is(.owner-card,.owner-empty,.owner-metric,.owner-panel>.order,.owner-overview-finance){background:var(--brand-paper);border-color:var(--brand-rule);color:var(--brand-ink)}
  .owner-app .owner-panel :is(.checkout,.item){background:var(--brand-paper);border-color:var(--brand-rule);color:var(--brand-ink)}
- .owner-app .owner-panel .owner-metric-action,.owner-app .owner-panel .kitchen-count-action{background:var(--brand-paper)}
+ /* Metric tiles are buttons, but they are not generic secondary controls. Match both classes to keep the surface and foreground paired. */
+ .owner-app .owner-panel button.owner-metric.owner-metric-action,.owner-app .owner-panel button.kitchen-count-action:not(.cta){background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-rule);border-radius:var(--ui-radius-surface);font-family:var(--ph-body);text-align:left;font-variant-numeric:tabular-nums}
+ .owner-app .owner-panel button.owner-metric.owner-metric-action{border-top-width:3px;border-top-style:solid;border-top-color:var(--brand-gold);padding:var(--ui-space-4);min-height:108px}
+ .owner-app .owner-panel button.owner-metric.owner-metric-action[data-queue=confirmed]{border-top-color:var(--brand-russet)}
+ .owner-app .owner-panel button.owner-metric.owner-metric-action[data-queue=ready]{border-top-color:var(--brand-olive)}
+ .owner-app .owner-panel button.owner-metric.owner-metric-action[data-queue=active]{border-top-color:var(--ui-primary)}
+ .owner-app .owner-panel button.owner-metric.owner-metric-action:hover:not(:disabled),.owner-app .owner-panel button.kitchen-count-action:not(.cta):hover:not(:disabled){background:var(--ui-raised);color:var(--ui-text);border-color:var(--ui-control-border)}
+ .owner-app .owner-panel button.owner-metric.owner-metric-action :is(.owner-metric-label,small),.owner-app .owner-panel button.kitchen-count-action :is(span,small){color:var(--ui-muted);font-size:13px;line-height:1.4}
+ .owner-app .owner-panel button.owner-metric.owner-metric-action strong{font-size:clamp(30px,3.8vw,44px);line-height:1.08;letter-spacing:0}
+ .owner-app .owner-panel button.kitchen-count-action[aria-pressed=true]:not(.cta){border-color:var(--ui-primary);box-shadow:inset 0 -3px 0 var(--ui-primary)}
  .owner-app .owner-panel .owner-metric-action strong,.owner-app .kitchen-count-action strong,.owner-app .owner-metric strong,.owner-app .owner-overview-finance strong{font-family:var(--ph-label);color:var(--brand-ink);font-weight:700}
- .owner-app .owner-panel .owner-metric-action[data-queue=ready]{border-top-color:var(--brand-olive)}
  .owner-app .owner-service-stripe{background:linear-gradient(90deg,var(--brand-red) 0 34%,var(--brand-gold) 34% 67%,var(--brand-russet) 67% 100%)}
  .owner-app .owner-progress span{background:var(--brand-red)}
  .owner-app .owner-panel .owner-queue-tabs button.selected{background:var(--brand-red);color:var(--brand-paper);border-color:var(--brand-red);box-shadow:none}
@@ -116,6 +129,8 @@
  .owner-app .kitchen-table th,.owner-app .kitchen-table td{border-color:var(--brand-rule)}
 }
 @media screen and (max-width:700px){
+ .owner-app .owner-panel button.owner-metric.owner-metric-action{padding:var(--ui-space-3);min-height:100px}
+ .owner-app .owner-panel button.owner-metric.owner-metric-action :is(.owner-metric-label,small){font-size:12px}
  .storefront-shell .site-header{gap:8px;padding-bottom:12px}
  .storefront-shell .site-nav{gap:4px}
  .storefront-shell .site-nav a{min-height:44px;font-size:15px;padding:8px}
