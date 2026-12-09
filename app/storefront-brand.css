@@ -231,8 +231,8 @@
  .owner-app .owner-progress span{background:linear-gradient(90deg,var(--ph-orange),var(--ph-yellow))}
  .owner-app .owner-panel .cta{background:var(--ph-action);color:var(--ph-action-text);border:1px solid transparent;border-radius:8px;font-weight:800}
  .owner-app .owner-panel .cta:hover:not(:disabled){background:var(--ph-white)}
- .owner-app .owner-secondary,.owner-app .owner-panel button:not(.cta):not(.stepper button):not(.owner-metric-action):not(.selected){background:var(--ph-raised);color:var(--ph-cream);border-color:var(--ph-line)}
- .owner-app .owner-secondary:hover:not(:disabled),.owner-app .owner-panel button:not(.cta):not(.stepper button):not(.owner-metric-action):not(.selected):hover:not(:disabled){border-color:var(--ph-yellow)}
+ .owner-app .owner-secondary,.owner-app .owner-panel button:not(.cta):not(.stepper button):not(.owner-metric-action):not(.selected):not(:where(.kitchen-count-action)){background:var(--ph-raised);color:var(--ph-cream);border-color:var(--ph-line)}
+ .owner-app .owner-secondary:hover:not(:disabled),.owner-app .owner-panel button:not(.cta):not(.stepper button):not(.owner-metric-action):not(.selected):not(:where(.kitchen-count-action)):hover:not(:disabled){border-color:var(--ph-yellow)}
  .owner-app .owner-panel .owner-queue-tabs button.selected{background:var(--ph-cream);color:var(--ph-charcoal);border-color:var(--ph-cream);box-shadow:inset 0 -3px 0 var(--ph-red)}
  .owner-app .owner-panel :is(input,select,textarea),.owner-app .owner-mobile-nav select{background:var(--ph-bg);color:var(--ph-cream);border-color:#777}
  .owner-app .owner-panel label,.owner-app .owner-panel details>summary{color:var(--ph-cream)}
