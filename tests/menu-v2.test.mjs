@@ -485,6 +485,14 @@ test("customer checkout issues opaque cookie and reserves with authoritative pri
  assert.deepEqual(calls.splice(0),["session","recover","menu","reserve"]);
  assert.deepEqual(await runCustomerCheckout(input,start.cookie.value,now,false,worker),result);
  assert.deepEqual(calls.splice(0),["session","recover"]);
+ const denied=async()=>{throw Error("PH_CHECKOUT_RATE_LIMIT");};
+ assert.deepEqual(await runCustomerCheckout(input,start.cookie.value,now,true,worker,denied),result);
+ assert.deepEqual(calls.splice(0),["session","recover"]);
+ const fresh=parseCustomerCheckoutInput({action:"reserve",command:{...command,requestId:"a0000000-0000-4000-8000-000000000005"}});
+ const prior=reservation;reservation=null;
+ await assert.rejects(runCustomerCheckout(fresh,start.cookie.value,now,true,worker,denied),/PH_CHECKOUT_RATE_LIMIT/);
+ assert.deepEqual(calls.splice(0),["session","recover"]);
+ reservation=prior;
  assert.equal((await runCustomerCheckout({action:"current"},start.cookie.value,now,false,worker)).result.id,requestId);
  assert.deepEqual(calls.splice(0),["session","current"]);
  await assert.rejects(runCustomerCheckout(input,issueCheckoutCapability(now).cookieValue,now,true,worker),/PH_CHECKOUT_SESSION_REQUIRED/);
