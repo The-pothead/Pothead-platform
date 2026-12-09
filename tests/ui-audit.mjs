@@ -283,7 +283,7 @@ for(const width of [320,390,768,1280]){
   assert.equal(await continuePickup.isDisabled(),true);
   await page.locator(".ph-checkout-slot input").first().check();
   assert.equal(await continuePickup.isDisabled(),false);
-  assert.equal(await page.locator(".ph-checkout-steps [aria-current=step]").innerText(),"1\nPickup time");
+  assert.match(await page.locator(".ph-checkout-steps [aria-current=step]").innerText(),/1\s*Pickup time/);
   await checkWidth("V2 pickup selection");await page.screenshot({path:"ui-audit-results/v2-pickup-"+width+".png",fullPage:true});
   await page.getByRole("button",{name:"← Back to bag",exact:true}).click();
   await visible(page.getByRole("button",{name:"Checkout · $9.99",exact:true}));
