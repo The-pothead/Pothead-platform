@@ -33,3 +33,15 @@ export function soldOutCharacterMoment(recipeKeys:readonly string[],soldOutKeys:
  if(!recipeKeys.length||potatoAvailable&&!recipeKeys.some(key=>soldOutKeys.includes(key)))return null;
  return {id:"grumpy-gus",message:"Well, I’ll be mashed."};
 }
+
+// Each character has a real destination in the existing storefront; no invented rewards,
+// subscriptions, discounts, customer accounts or orderability claims.
+export const CHARACTER_DESTINATIONS:Readonly<Record<CharacterId,{anchor:string;action:string;description:string}>>={
+ bud:{anchor:"spud-club",action:"Build your own",description:"The place to create your own loaded potato."},
+ "dr-mash":{anchor:"spud-lab",action:"Discover experiments",description:"Limited-release experiments and current creations."},
+ spudnik:{anchor:"secret-stash",action:"Read the case files",description:"Teasers and clues from the crew."},
+ "buck-russet":{anchor:"drops",action:"Find pickup drops",description:"Published pickup locations and available releases."},
+ "betty-baker":{anchor:"orders",action:"Find my order",description:"Order status and receipt access."},
+ "sunny-sprout":{anchor:"good-spud-society",action:"Visit the Good Spud Society",description:"A little appreciation from the crew."},
+ "grumpy-gus":{anchor:"spud-pond",action:"Explore past experiments",description:"The archive of past Spud Lab releases."}
+};

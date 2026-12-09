@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import {CHARACTERS,CHARACTER_BY_ART,CHARACTER_BY_ID,characterArtPath,type CharacterId,type ComicCharacter,type CharacterMoment} from "../lib/characters";
+import {CHARACTERS,CHARACTER_BY_ART,CHARACTER_BY_ID,CHARACTER_DESTINATIONS,characterArtPath,type CharacterId,type ComicCharacter,type CharacterMoment} from "../lib/characters";
 import {publishedProfile,type PublicBrandRecord} from "../lib/brand-content";
 export type {ComicCharacter} from "../lib/characters";
 
@@ -41,10 +41,10 @@ export function CrewStrip(){
  return <section className="ph-comic-crew ph-scroll-panel" aria-labelledby="crew-heading"><header><p className="eyebrow">THE FOUNDING CREW</p><h2 id="crew-heading">Good food.<br/>Questionable personalities.</h2></header><div className="ph-comic-crew-grid">{ordered.map((id,i)=>{const c=CHARACTER_BY_ID[id];return <figure key={id} className={"ph-comic-character ph-scroll-panel "+(c.lead?"ph-comic-character-lead":"")}><span className="ph-comic-number">{String(i+1).padStart(2,"0")}</span><CharacterArt id={id}/><figcaption className="ph-crew-strip-name">{c.name}</figcaption></figure>;})}</div>{!permanent&&<div className="ph-crew-strip-action"><Link className="ph-secondary" href="/crew">Meet the Crew <span aria-hidden="true">→</span></Link></div>}</section>;
 }
 export function CrewCard({id,records=[]}:{id:CharacterId;records?:PublicBrandRecord[]}){
- const c={...CHARACTER_BY_ID[id],...publishedProfile(records,id)};
+ const c={...CHARACTER_BY_ID[id],...publishedProfile(records,id)},destination=CHARACTER_DESTINATIONS[id];
  return <article className={"ph-profile-card"+(c.lead?" ph-profile-lead":"")} id={c.id} tabIndex={-1} style={{"--character-accent":c.accent} as React.CSSProperties}>
   <div className="ph-profile-art"><span className="ph-profile-badge">{c.lead?"THE ORIGINAL":c.role}</span><CharacterArt id={id} decorative={false}/></div>
-  <div className="ph-profile-copy"><p className="ph-profile-experience">{c.experience}</p><h2>{c.name}</h2><p className="ph-profile-personality">{c.personality}</p><p>{c.story}</p><blockquote className="ph-character-speech"><p>{c.phrase}</p><cite>— {c.name}</cite></blockquote></div>
+  <div className="ph-profile-copy"><p className="ph-profile-experience">{c.experience}</p><h2>{c.name}</h2><p className="ph-profile-personality">{c.personality}</p><p>{c.story}</p><blockquote className="ph-character-speech"><p>{c.phrase}</p><cite>— {c.name}</cite></blockquote><div className="ph-profile-destination"><small>EXPLORE {c.experience.toUpperCase()}</small><p>{destination.description}</p><Link className="ph-secondary" href={"/#"+destination.anchor}>{destination.action} <span aria-hidden="true">→</span></Link></div></div>
  </article>;
 }
 export function CrewProfiles({records=[]}:{records?:PublicBrandRecord[]}){return <div className="ph-profile-grid">{CHARACTERS.map(c=><CrewCard key={c.id} id={c.id} records={records}/>)}</div>;}

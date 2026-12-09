@@ -34,7 +34,7 @@ export function ExploreNav({page,menuHref="/menu",homeHref="/",publishedDropId,o
  const availableDropIds=openDropIds?.filter(id=>dropIdPattern.test(id))??[];
  const selectedDrop=rememberedDrop&&availableDropIds.includes(rememberedDrop)?rememberedDrop:availableDropIds.length===1?availableDropIds[0]:null;
  const resolvedMenu=publishedDropId&&dropIdPattern.test(publishedDropId)?dropMenuHref(publishedDropId):selectedDrop?dropMenuHref(selectedDrop):availableDropIds.length>1?section("drops"):menuHref;
- const active:StorefrontDestination=page==="home"?hash==="#drops"?"drops":hash==="#orders"?"orders":["#explore","#spud-lab","#secret-stash","#spud-pond"].includes(hash)?"explore":"home":page==="crew"?"explore":page;
+ const active:StorefrontDestination=page==="home"?hash==="#drops"?"drops":hash==="#orders"?"orders":["#explore","#spud-lab","#secret-stash","#spud-pond","#spud-club","#good-spud-society"].includes(hash)?"explore":"home":page==="crew"?"explore":page;
  const items:{kind:StorefrontDestination;label:string;href:string}[]=[{kind:"home",label:"Home",href:homeHref},{kind:"menu",label:"Menu",href:resolvedMenu},{kind:"drops",label:"Drops",href:section("drops")},{kind:"explore",label:"Explore",href:section("explore")},{kind:"orders",label:"My order",href:section("orders")}];
  function follow(e:MouseEvent<HTMLAnchorElement>,href:string){
   if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;

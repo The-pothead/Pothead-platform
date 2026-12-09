@@ -213,6 +213,8 @@ for(const width of [320,390,768,1280]){
   assert.deepEqual(await page.locator(".ph-brand-home .ph-panel-index").allTextContents(),["04","05","06"]);assert.equal(await page.locator(".ph-brand-home .ph-crew-invitation .ph-comic-art img").count(),1);
   assert.equal(await page.locator("#spud-lab .ph-universe-status").innerText(),"No experiments announced yet.");
   assert.equal(await page.locator("#secret-stash .ph-universe-status").innerText(),"No new teasers yet.");
+  const world=page.getByRole("navigation",{name:"Explore character experiences"});assert.equal(await world.getByRole("link").count(),7);for(const anchor of ["spud-club","spud-lab","secret-stash","drops","orders","good-spud-society","spud-pond"]){assert.equal(await world.locator(`a[href="#${anchor}"]`).count(),1);assert.equal(await page.locator("#"+anchor).count(),1);}
+  await world.locator('a[href="#good-spud-society"]').click();await page.waitForURL(url=>url.hash==="#good-spud-society");await assertNav("Explore");await page.goto(origin+"/ui-audit-local?view=brand-home");
   assert.equal(await page.locator('#orders a[href="/checkout"]').count(),1);
   assert.equal(await page.locator('#orders a[href="/checkout/receipt"]').count(),1);
   assert.equal(await page.locator('#orders a[href="/guest/checkout?view=order"]').count(),1);
@@ -232,7 +234,7 @@ for(const width of [320,390,768,1280]){
   await page.screenshot({path:"ui-audit-results/brand-home-"+width+".png",fullPage:true});
   await page.getByRole("link",{name:"Meet the Crew",exact:false}).click();
   await page.waitForURL(url=>url.pathname==="/crew"); await visible(page.getByRole("heading",{name:"Meet the Crew.",exact:true,level:1}));
-  await assertNav("Explore");await checkWidth("crew discovery navigation");
+  await assertNav("Explore");assert.equal(await page.locator(".ph-profile-destination a").count(),7);for(const anchor of ["spud-club","spud-lab","secret-stash","drops","orders","good-spud-society","spud-pond"])assert.equal(await page.locator(`.ph-profile-destination a[href="/#${anchor}"]`).count(),1);await checkWidth("crew discovery navigation");
   await page.goto(origin+"/ui-audit-local?view=character-states");
   for(const state of ["confirmed","preparing","ready","collected"]){const panel=page.locator(`[data-fixture-state="${state}"] .ph-character-moment`);await visible(panel);assert.equal(await panel.getAttribute("data-character"),state==="collected"?"sunny-sprout":"betty-baker");}
   assert.equal(await page.locator("[data-fixture-state=cancelled] .ph-character-moment,[data-fixture-state=refund] .ph-character-moment").count(),0);
