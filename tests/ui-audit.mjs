@@ -12,7 +12,7 @@ const browser=await chromium.launch({headless:true});
 const failures=[];
 for(const width of [320,390,768,1280]){
  const context=await browser.newContext({viewport:{width,height:850},serviceWorkers:"block"});
- const page=await context.newPage();page.setDefaultTimeout(12000);let reservation=false,price=1400;let brandRecords=[];const unexpected=[];let menuRevision=1;let labRecord=null;let dropSnapshot=null;let quoteCalls=0;let menuPayload={label:"The Classic",priceCents:999,enabled:true,description:"",allergens:"",slots:{butter:8,bacon:16}};
+ const page=await context.newPage();page.setDefaultTimeout(12000);let reservation=false,price=1400;let v2Payment="reserved",v2Tracking="confirmed",v2Refund="none",v2Receipt=false,v2TrackingUnavailable=false;let brandRecords=[];const unexpected=[];let menuRevision=1;let labRecord=null;let dropSnapshot=null;let quoteCalls=0;let menuPayload={label:"The Classic",priceCents:999,enabled:true,description:"",allergens:"",slots:{butter:8,bacon:16}};
  page.on("pageerror",e=>unexpected.push(String(e)));
  await context.route("**/*",async route=>{
   const req=route.request(),u=new URL(req.url());
@@ -22,9 +22,15 @@ for(const width of [320,390,768,1280]){
   const body=req.postDataJSON?.()??{};
   if(u.pathname==="/api/owner/brand"){if(body.action==="read")return reply({ok:true,result:{previewOnly:true,records:brandRecords}});assert.equal(body.action,"save");assert.ok(["profile","promotion"].includes(body.kind));const previous=brandRecords.find(r=>r.kind===body.kind&&r.key===body.key);assert.equal(body.expected,previous?.revision??0);if(body.kind==="profile")assert.equal(body.key,"bud");else{assert.match(body.key,/^classified-something-is-brewing-[a-f0-9]{8}$/);assert.equal(body.payload.character,"spudnik");assert.equal(body.payload.placement,"secret_stash");}const row={kind:body.kind,key:body.key,revision:body.expected+1,status:body.status,payload:body.payload,starts_at:body.starts,ends_at:body.ends,drop_id:body.drop,display_order:body.order};brandRecords=[...brandRecords.filter(r=>r.kind!==row.kind||r.key!==row.key),row];return reply({ok:true,result:row});}
   if(u.pathname==="/api/customer/v2/checkout"&&body.action==="current")return reply({ok:true,previewOnly:true,result:{id:order,dropId:drop,slotId:slot,state:"held",subtotalCents:999,revision:1}});
-  if(u.pathname==="/api/customer/v2/payment"&&body.action==="status")return reply({ok:true,previewOnly:true,result:{id:order,state:"reserved",subtotalCents:999,expiresAt:null}});
+  if(u.pathname==="/api/customer/v2/payment"&&body.action==="status")return reply({ok:true,previewOnly:true,result:{id:order,state:v2Payment,subtotalCents:999,expiresAt:null}});
   if(u.pathname==="/api/customer/v2/pickup"&&body.action==="read")return reply({ok:true,previewOnly:true,result:{name:"Fictional Customer",phone:"9035550100",color:"White",make:"Ford",model:"F-150"}});
-  if(u.pathname==="/api/customer/v2/receipt"&&body.action==="read")return route.fulfill({status:404,contentType:"application/json",body:JSON.stringify({ok:false,code:"PH_V2_RECEIPT_UNAVAILABLE"})});
+  const v2Record=()=>({id:order,dropId:drop,state:v2Tracking,refundState:v2Refund,pickupAt:starts,pickupEndsAt:ends,confirmedAt:starts,updatedAt:starts,subtotalCents:999,taxCents:0,totalCents:999,lines:[{id:"line1",label:"The Classic",cents:999}],previewOnly:true});
+  if(u.pathname==="/api/customer/v2/tracking"){assert.equal(body.id,order);if(v2TrackingUnavailable)return route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({ok:false,code:"PH_CUSTOMER_CHECKOUT_UNAVAILABLE"})});return reply({ok:true,previewOnly:true,result:v2Record()});}
+  if(u.pathname==="/api/customer/v2/receipt"){
+   if(body.action==="issue"){assert.equal(body.id,order);v2Receipt=true;return reply({ok:true,previewOnly:true,result:{receipt:v2Record(),expiresAt:1893456000}});}
+   if(body.action==="read"&&v2Receipt)return reply({ok:true,previewOnly:true,result:{receipt:v2Record(),expiresAt:1893456000}});
+   if(body.action==="read")return route.fulfill({status:404,contentType:"application/json",body:JSON.stringify({ok:false,code:"PH_V2_RECEIPT_UNAVAILABLE"})});
+  }
   if(u.pathname==="/api/guest/session")return reply({ok:true,sessionTag:"a".repeat(64),result:{drops:catalog.map(d=>({...d,items:d.items.map(i=>({...i,price_cents:price}))})),reservationId:reservation?order:null}});
   if(u.pathname==="/api/guest/history")return reply({ok:true,receipts:reservation?[receipt]:[]});
   if(u.pathname==="/api/guest/paid"&&body.action==="status")return reply({ok:true,result:{state:"converted",receipt}});
@@ -327,6 +333,18 @@ for(const width of [320,390,768,1280]){
   const pickupName=page.getByRole("textbox",{name:"Pickup name",exact:true});await visible(pickupName);await page.waitForFunction(()=>document.querySelector('input[autocomplete="name"]')?.value==="Fictional Customer");
   await pickupName.fill("Fictional Changed");await sharedNav().getByRole("link",{name:"Explore",exact:true}).click();await visible(page.getByRole("alertdialog",{name:"Leave your current build?"}));await page.getByRole("button",{name:"Keep building",exact:true}).click();assert.equal(await pickupName.inputValue(),"Fictional Changed");await assertNav("My order");await checkWidth("V2 checkout navigation");await page.screenshot({path:"ui-audit-results/v2-checkout-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local?view=customer-receipt");await visible(page.getByRole("heading",{name:"My saved receipt",exact:true}));await assertNav("My order");await expectMenuLink("/menu?customer=1&drop="+drop);await checkWidth("V2 saved receipt navigation");await page.screenshot({path:"ui-audit-results/v2-recovery-empty-"+width+".png",fullPage:true});
+  v2Payment="attached";await page.goto(origin+"/ui-audit-local?view=customer-checkout");
+  await visible(page.getByRole("heading",{name:"Waiting for payment confirmation",exact:true}));
+  assert.equal(await page.locator(".ph-order-status-card").count(),0);await checkWidth("V2 payment pending");await page.screenshot({path:"ui-audit-results/v2-payment-pending-"+width+".png",fullPage:true});
+  v2Payment="paid";v2Tracking="confirmed";await page.getByRole("button",{name:"Check order status",exact:true}).click();
+  await visible(page.getByRole("heading",{name:"Order confirmed",exact:true}));await visible(page.getByRole("link",{name:/Open saved receipt/}));await checkWidth("V2 confirmed");await page.screenshot({path:"ui-audit-results/v2-confirmed-"+width+".png",fullPage:true});
+  v2Tracking="preparing";await page.getByRole("button",{name:"Refresh order status",exact:true}).click();await visible(page.getByRole("heading",{name:"Getting loaded",exact:true}));
+  v2Tracking="ready";await page.getByRole("button",{name:"Refresh order status",exact:true}).click();await visible(page.getByRole("heading",{name:"Ready for pickup",exact:true}));await visible(page.getByText(/Arrive during your pickup window/));await checkWidth("V2 ready");await page.screenshot({path:"ui-audit-results/v2-ready-"+width+".png",fullPage:true});
+  v2TrackingUnavailable=true;await page.getByRole("button",{name:"Refresh order status",exact:true}).click();await visible(page.getByRole("heading",{name:"Last recorded: Ready for pickup",exact:true}));assert.equal(await page.getByText(/Arrive during your pickup window/).count(),0);assert.equal(await page.locator(".ph-order-timeline [aria-current=step]").count(),0);
+  v2TrackingUnavailable=false;v2Refund="succeeded";await page.getByRole("button",{name:"Refresh order status",exact:true}).click();await visible(page.getByRole("heading",{name:"Order cancelled · refunded",exact:true}));assert.equal(await page.locator(".ph-tracking-steps").count(),0);assert.equal(await page.locator(".ph-order-status-card .ph-character-moment").count(),0);await checkWidth("V2 refunded");await page.screenshot({path:"ui-audit-results/v2-refunded-"+width+".png",fullPage:true});
+  await page.goto(origin+"/ui-audit-local?view=customer-receipt");await visible(page.getByRole("heading",{name:"Order cancelled · refunded",exact:true}));await visible(page.getByRole("button",{name:"Show recovery code",exact:true}));assert.equal(await page.getByRole("textbox",{name:"Private receipt recovery code"}).count(),0);await checkWidth("V2 saved receipt");await page.screenshot({path:"ui-audit-results/v2-receipt-saved-"+width+".png",fullPage:true});
+  v2Payment="reserved";v2Tracking="confirmed";v2Refund="none";v2Receipt=false;
+
   await page.goto(origin+"/ui-audit-local?view=owner");await visible(page.getByRole("heading",{name:"Orders in progress"}));
   await page.waitForFunction(()=>{const img=document.querySelector(".owner-brand .ph-wordmark img");return !!img&&img.complete&&img.naturalWidth>0});assert.equal(await page.locator(".owner-app .ph-mascot-portrait").count(),0);
   // PH-054A2: assess actual computed foreground and opaque tile background, not just intended tokens.
