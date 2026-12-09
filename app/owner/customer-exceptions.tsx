@@ -1,4 +1,5 @@
 "use client";
+import {ReportBars} from "./report-charts";
 import {useRef,useState} from "react";
 type Issue={kind:"payment"|"refund";target_id:string;reservation_id:string;drop_id:string|null;state:string;attempts:number;result_code:string|null;recorded_at:string;retryable:boolean};
 type Report={previewOnly:true;offset:number;total:number;reviewCount:number;recoveryEnabled:boolean;items:Issue[]};
@@ -33,7 +34,7 @@ export default function CustomerExceptions(){
  <button className="owner-secondary" disabled={busy} onClick={()=>void work(()=>load(0))}>{busy?"Checking…":"Refresh recovery queue"}</button>
  {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
  {report&&<><div className="owner-metrics"><div className="owner-metric"><span>Outstanding cases</span><strong>{report.total}</strong></div><div className="owner-metric"><span>Needs review</span><strong>{report.reviewCount}</strong></div></div>
- {!report.recoveryEnabled&&<p>Recovery worker disabled in database.</p>}
+ <ReportBars title="Recovery queue triage" caption="All outstanding cases in the loaded report. Review cases may require human investigation; the remaining cases are not necessarily safe to retry." rows={[{label:"Needs review",value:report.reviewCount},{label:"Other outstanding cases",value:report.total-report.reviewCount}]}/>{!report.recoveryEnabled&&<p>Recovery worker disabled in database.</p>}
  {!report.items.length&&<p>No outstanding cases on this page.</p>}
  {report.items.map(i=><article className="owner-order-row" key={i.kind+":"+i.target_id}><div className="owner-card-heading"><strong>{i.kind==="payment"?"Payment":"Refund"} · {i.reservation_id.slice(0,8).toUpperCase()}</strong><span>{labels[i.state]}</span></div><p>{i.result_code?codes[i.result_code]??"Verification requires attention":"Awaiting verification"} · {i.attempts} attempts</p><small>{i.reservation_id}</small><p>{new Date(i.recorded_at).toLocaleString("en-US",{timeZone:"America/Chicago"})} CT</p>
  {i.retryable?<button type="button" disabled={busy||!report.recoveryEnabled} onClick={()=>retry(i)}>Retry provider verification</button>:i.state==="review"?<p>Manual review required. Compare the original reservation against the Stripe test dashboard; do not create a replacement transaction.</p>:null}</article>)}
