@@ -15,6 +15,10 @@ export async function POST(req:Request){
  let b;try{b=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));}catch{return reply({ok:false},400);}
  if(!b||typeof b!=="object"||Array.isArray(b))return reply({ok:false},400);
  const token=(await cookies()).get(COOKIE)?.value;
+ if(b.action==="health"&&Object.keys(b).length===1){
+  const r=await ownerRpc(owner,token,"menu_v2_customer_recovery_health");
+  return reply(r.ok?{ok:true,result:r.data}:{ok:false},r.status);
+ }
  if(b.action==="list"&&Object.keys(b).length===2&&Number.isSafeInteger(b.offset)&&b.offset>=0&&b.offset<=10000&&b.offset%20===0){
   const r=await ownerRpc(owner,token,"menu_v2_customer_exceptions",{p_offset:b.offset});
   return reply(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);
