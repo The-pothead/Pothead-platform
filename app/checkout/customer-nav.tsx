@@ -1,4 +1,4 @@
 import {ExploreNav} from "../explore-nav";
-export function CustomerNav({dropId}:{dropId?:string}){
- return <ExploreNav page={dropId?"menu":"orders"} menuHref={dropId?"/menu?customer=1&drop="+encodeURIComponent(dropId):"/menu"}/>;
+export function CustomerNav({dropId,openDropIds}:{dropId?:string;openDropIds?:readonly string[]}){
+ return <ExploreNav page={dropId?"menu":"orders"} publishedDropId={dropId} openDropIds={openDropIds}/>;
 }
