@@ -1,5 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import Image from "next/image";
+import {potOfGoldMedia} from "../../lib/product-media";
 import {NAVIGATION_CHECK} from "../explore-nav";
 import {MascotPortrait,CharacterMomentPanel} from "../brand-art";
 import {soldOutCharacterMoment} from "../../lib/characters";
@@ -69,8 +71,22 @@ export default function MenuBuilder({snapshot,customer}:{snapshot?:SnapshotMenu;
  function remove(index:number){const next=bag.filter((_,i)=>i!==index);setBag(next);if(!next.length){setExtras(emptyExtras());go("menu");}}
  function changeExtra(group:keyof Extras,key:string,delta:number){setExtras(p=>({...p,[group]:{...p[group],[key]:Math.max(0,(p[group][key]??0)+delta)}}));}
  function closeBuilder(){setDraft(null);setEditIndex(null);go(editIndex!==null?"review":"menu");}
- const signatures=RECIPES.filter(r=>r.experimentNumber===undefined),experiments=RECIPES.filter(r=>r.experimentNumber!==undefined);
- function cards(items:typeof RECIPES){return <div className="ph-menu-card-grid">{items.map(r=><article className="ph-menu-card" key={r.key}><div className="ph-menu-card-copy">{r.experimentNumber!==undefined&&<small className="ph-experiment-number">{experimentLabel(r.experimentNumber)}</small>}<h2>{r.label}</h2>{r.description&&<p>{r.description}</p>}<p>{Object.keys(r.slots).filter(k=>k!=="butter").map(k=>topping(k)?.label).join(" · ")||"Your choice of toppings."}</p><strong>{dollars(r.priceCents)}</strong></div><button className="cta" disabled={!!customer?.stock.soldOutRecipes.includes(r.key)||bag.length>=bagLimit||bag.filter(p=>p.recipeKey===r.key).length>=(available.itemLimits?.[r.key]??bagLimit)} onClick={()=>start(r.key)} aria-label={"Customize "+r.label}>{customer?.stock.soldOutRecipes.includes(r.key)?"Sold out":<>Customize <span aria-hidden="true">→</span></>}</button></article>)}</div>;}
+ const signatures=RECIPES.filter(r=>r.experimentNumber===undefined&&r.key!=="build_your_own"),buildYourOwn=RECIPES.filter(r=>r.experimentNumber===undefined&&r.key==="build_your_own"),experiments=RECIPES.filter(r=>r.experimentNumber!==undefined);
+ function cards(items:typeof RECIPES){return <div className="ph-menu-card-grid">{items.map(r=>{
+  const soldOut=!!customer&&(!customer.stock.potatoAvailable||customer.stock.soldOutRecipes.includes(r.key));
+  const atBagLimit=bag.length>=bagLimit,atItemLimit=bag.filter(p=>p.recipeKey===r.key).length>=(available.itemLimits?.[r.key]??bagLimit);
+  const disabled=soldOut||atBagLimit||atItemLimit;
+  const original=BASE_CATALOG.recipes.find(x=>x.key===r.key);
+  const photo=r.key==="pot_of_gold"&&r.experimentNumber===undefined&&original&&Object.keys(r.slots).length===Object.keys(original.slots).length&&Object.entries(r.slots).every(([key,weight])=>original.slots[key]===weight)?potOfGoldMedia.photo:null;
+  return <article className="ph-menu-card ph-discovery-card" key={r.key} data-sold-out={soldOut} data-photo={!!photo}>
+   {photo&&<div className="ph-menu-product-photo"><Image src={photo} alt="The Pot of Gold with macaroni and cheese and bacon" width={1152} height={1536} sizes="(max-width: 700px) 90vw, (max-width: 1000px) 46vw, 32vw"/></div>}
+   <div className="ph-menu-card-copy"><div className="ph-menu-card-meta"><span>{r.experimentNumber!==undefined?experimentLabel(r.experimentNumber):r.key==="build_your_own"?"YOUR CREATION":"SIGNATURE POTATO"}</span>{soldOut&&<span className="ph-menu-stock-label">Sold out</span>}</div>
+    <h2>{r.label}</h2>{r.description&&<p>{r.description}</p>}<p>{Object.keys(r.slots).filter(k=>k!=="butter").map(k=>topping(k)?.label).join(" · ")||"Your choice of toppings."}</p>
+    <div className="ph-menu-card-price"><strong>{dollars(r.priceCents)}</strong><small>Base price</small></div>
+   </div>
+   <button className="cta" disabled={disabled} onClick={()=>start(r.key)} aria-label={"Customize "+r.label}>{soldOut?"Sold out":atBagLimit?"Bag full":atItemLimit?"Item limit reached":<>Customize <span aria-hidden="true">→</span></>}</button>
+  </article>;
+ })}</div>;}
  if(view==="checkout"&&customer&&bagQuote)return <CustomerCheckoutFlow request={{dropId:catalog.version.split(":")[0],version:catalog.version,potatoes:bag,extras}} hints={customer} localSubtotal={bagQuote.subtotalCents} onBack={()=>{handedOff.current=false;go("review");}} onReservationAttempt={handOffBag}/>;
  if(!bagReady)return <div className="ph-menu-builder" aria-busy="true"><p role="status">Getting your menu ready…</p></div>;
  return <div className="ph-menu-builder">
@@ -79,7 +95,7 @@ export default function MenuBuilder({snapshot,customer}:{snapshot?:SnapshotMenu;
   {bagNotice&&<p className="ph-feedback" role="status">{bagNotice}</p>}
   {view==="menu"&&bag.length>0&&<button className="ph-secondary" onClick={()=>go("review")}>View saved bag ({bag.length}) · {bagQuote?dollars(bagQuote.subtotalCents):"Review"}</button>}
   <nav className="ph-menu-progress" aria-label="Menu builder progress"><span data-current={view==="menu"}>01 · Choose</span><span data-current={view==="customize"}>02 · Customize</span><span data-current={view==="review"}>03 · Review</span></nav>
-  {view==="menu"&&<>{cards(signatures)}{experiments.length>0&&<section className="ph-lab-menu" aria-labelledby="lab-menu-heading"><div className="ph-section-lockup"><div><p className="eyebrow">DR. MASH’S LABORATORY</p><h2 id="lab-menu-heading">The Spud Lab</h2></div><MascotPortrait characterId="dr-mash"/></div>{cards(experiments)}</section>}{customer&&(()=>{const moment=soldOutCharacterMoment(RECIPES.map(r=>r.key),customer.stock.soldOutRecipes,customer.stock.potatoAvailable);return moment&&<CharacterMomentPanel moment={moment}/>;})()}<p className="ph-menu-disclosure">One jumbo baked potato · prepared with bacon grease · includes butter choice, utensils and napkins.</p>{bag.length>0&&<button className="cta" onClick={()=>go("review")}>View bag ({bag.length}) · {bagQuote&&dollars(bagQuote.subtotalCents)}</button>}</>}
+  {view==="menu"&&<><nav className="ph-menu-categories" aria-label="Menu categories">{signatures.length>0&&<a href="#signature-menu-heading">Signatures</a>}{buildYourOwn.length>0&&<a href="#build-menu-heading">Build your own</a>}{experiments.length>0&&<a href="#lab-menu-heading">Spud Lab</a>}</nav>{signatures.length>0&&<section className="ph-menu-category" aria-labelledby="signature-menu-heading"><div className="ph-menu-category-title"><p className="eyebrow">THE SIGNATURE SERIES</p><h2 id="signature-menu-heading" tabIndex={-1}>Find your favorite.</h2></div>{cards(signatures)}</section>}{buildYourOwn.length>0&&<section className="ph-menu-category ph-menu-build-category" aria-labelledby="build-menu-heading"><div className="ph-menu-category-title"><p className="eyebrow">MAKE IT YOURS</p><h2 id="build-menu-heading" tabIndex={-1}>Build your own.</h2></div>{cards(buildYourOwn)}</section>}{experiments.length>0&&<section className="ph-lab-menu ph-menu-category" aria-labelledby="lab-menu-heading"><div className="ph-section-lockup"><div><p className="eyebrow">DR. MASH’S LABORATORY</p><h2 id="lab-menu-heading" tabIndex={-1}>The Spud Lab</h2></div><MascotPortrait characterId="dr-mash"/></div>{cards(experiments)}</section>}{customer&&(()=>{const moment=soldOutCharacterMoment(RECIPES.map(r=>r.key),customer.stock.soldOutRecipes,customer.stock.potatoAvailable);return moment&&<CharacterMomentPanel moment={moment}/>;})()}<p className="ph-menu-disclosure">One jumbo baked potato · prepared with bacon grease · includes butter choice, utensils and napkins.</p>{bag.length>0&&<div className="ph-menu-bag-bar"><div><strong>{bag.length} {bag.length===1?"potato":"potatoes"}</strong><small>{bagQuote?dollars(bagQuote.subtotalCents)+" before tax":"Review selections"}</small></div><button className="cta" onClick={()=>go("review")}>View bag ({bag.length}) · {bagQuote&&dollars(bagQuote.subtotalCents)}</button></div>}</>}
   {view==="customize"&&draft&&currentRecipe&&<>
    <button className="ph-back" onClick={closeBuilder}>← {editIndex===null?"Menu":"Bag"}</button>
    <div className="ph-menu-custom-grid"><div>
