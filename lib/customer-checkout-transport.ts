@@ -87,7 +87,7 @@ async function authenticate(cookie:unknown,now:number,worker:CheckoutWorker){
  return {proof,stored:stored!};
 }
 type Input=ReturnType<typeof parseCustomerCheckoutInput>;
-export async function runCustomerCheckout(input:Input,cookie:unknown,now:number,enabled:boolean,worker:CheckoutWorker){
+export async function runCustomerCheckout(input:Input,cookie:unknown,now:number,enabled:boolean,worker:CheckoutWorker,rateGuard?:(action:"issue"|"reserve")=>Promise<void>){
  if(input.action==="menu"){
   if(!enabled)throw Error("PH_V2_CUSTOMER_DISABLED");
   return {result:customerMenuProjection(checkedCustomerMenu(await worker("menu",null,{dropId:input.dropId}),input.dropId))};
@@ -98,6 +98,7 @@ export async function runCustomerCheckout(input:Input,cookie:unknown,now:number,
    return {result:{expiresAt:stored.expiresAt}};
   }
   if(!enabled)throw Error("PH_V2_CUSTOMER_DISABLED");
+  await rateGuard?.("issue");
   const issued=issueCheckoutCapability(now),proof=checkoutProof(issued.cookieValue)!;
   const stored=await worker("issue",proof,{issuedAt:now}) as StoredCheckoutSession|null;
   if(!checkoutSessionMatches(issued.cookieValue,stored,now))return unavailable();
@@ -111,6 +112,7 @@ export async function runCustomerCheckout(input:Input,cookie:unknown,now:number,
  const recovered=await worker("recover",proof,{id:command.requestId,slotId:command.slotId,quote:command.quote});
  if(recovered!==null)return {result:ownedResult(recovered,command.requestId,command.quote.dropId)};
  if(!enabled)throw Error("PH_V2_CUSTOMER_DISABLED");
+ await rateGuard?.("reserve");
  const menu=checkedCustomerMenu(await worker("menu",null,{dropId:command.quote.dropId}),command.quote.dropId);
  if(!menu.slots.some(s=>s.id===command.slotId))throw Error("PH_INVALID_SLOT");
  let envelope;
