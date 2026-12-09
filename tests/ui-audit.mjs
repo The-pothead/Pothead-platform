@@ -60,6 +60,14 @@ for(const width of [320,390,768,1280]){
   await assertNav("Menu");
   await visible(page.getByRole("heading",{name:"Pick your potato."}));
   assert.equal(await page.locator(".ph-menu-card").count(),7);
+  assert.equal(await page.locator(".ph-menu-card[data-photo=true]").count(),1);
+  await page.locator(".ph-menu-product-photo img").evaluate(async img=>{await img.decode();if(!img.naturalWidth)throw Error("Menu image failed");});
+  const menuCategories=page.getByRole("navigation",{name:"Menu categories"});
+  assert.equal(await menuCategories.getByRole("link",{name:"Signatures",exact:true}).getAttribute("href"),"#signature-menu-heading");
+  assert.equal(await menuCategories.getByRole("link",{name:"Build your own",exact:true}).getAttribute("href"),"#build-menu-heading");
+  assert.equal(await menuCategories.getByRole("link",{name:"Spud Lab",exact:true}).count(),0);
+  assert.equal(await page.locator(".ph-menu-build-category .ph-menu-card").count(),1);
+
   await checkWidth("menu catalog");await page.screenshot({path:"ui-audit-results/menu-catalog-"+width+".png",fullPage:true});
   await page.getByRole("button",{name:"Customize The Classic",exact:true}).click();
   await page.getByRole("group",{name:"Bacon portion",exact:true}).getByRole("button",{name:/Extra/}).click();
@@ -251,6 +259,11 @@ for(const width of [320,390,768,1280]){
   await page.reload();
   await visible(page.getByRole("button",{name:"View saved bag (1) · $9.99",exact:true}));
   await page.goto(origin+"/ui-audit-local?view=customer-bag-sold-out");
+  const soldOutClassic=page.getByRole("button",{name:"Customize The Classic",exact:true});
+  await visible(soldOutClassic);
+  assert.equal(await soldOutClassic.isDisabled(),true);
+  assert.equal(await soldOutClassic.innerText(),"Sold out");
+
   await visible(page.getByText("Your previous bag is no longer available. Build a fresh one from this menu.",{exact:true}));
   assert.equal(await page.evaluate(key=>sessionStorage.getItem(key),bagKey),null);
   await page.goto(origin+"/ui-audit-local?view=customer-bag");
