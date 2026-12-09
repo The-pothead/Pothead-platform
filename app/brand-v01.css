@@ -1153,3 +1153,37 @@
  .owner-app .owner-analytics button.owner-chart-filter{grid-template-columns:9px minmax(80px,1.3fr) minmax(24px,1fr) 24px;gap:6px;padding:7px 6px}
  .owner-app .owner-queue-controls label{flex:1 1 100%}
 }
+
+/* PH-054G2 — read-only financial, stock and service charts; no invented totals. */
+@media screen{
+ .owner-app .owner-report-chart{border:1px solid var(--ui-rule);background:var(--ui-surface);border-radius:var(--ui-radius-surface);padding:clamp(12px,2vw,20px);margin:16px 0;min-width:0}
+ .owner-report-chart h3{margin:0 0 6px;font-size:19px;line-height:1.2}
+ .owner-report-bars{display:grid;gap:12px;margin-top:16px}
+ .owner-report-row{display:grid;grid-template-columns:minmax(100px,1.3fr) minmax(40px,1fr) minmax(70px,.7fr);gap:10px;align-items:center}
+ .owner-report-row>div:first-child{display:grid;gap:4px;min-width:0}
+ .owner-report-row strong{font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+ .owner-report-row small{font-size:11px;color:var(--ui-muted)}
+ .owner-report-track,.owner-capacity-track,.owner-stock-track{position:relative;height:10px;border-radius:6px;background:var(--ui-raised);overflow:hidden;min-width:0}
+ .owner-report-track>span{position:absolute;inset-block:0;left:0;background:var(--brand-russet)}
+ .owner-report-track>span[data-negative=true]{background:var(--ui-primary)}
+ .owner-report-track[data-signed=true]:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--ui-text)}
+ .owner-report-value{text-align:right;font-variant-numeric:tabular-nums}
+ .owner-capacity-chart,.owner-stock-chart{display:grid;gap:6px;margin:10px 0}
+ .owner-capacity-track>span{height:100%;display:block;background:var(--brand-russet)}
+ .owner-stock-track{display:flex}
+ .owner-stock-track>span:first-child{background:var(--brand-russet)}
+ .owner-stock-track>span:last-child{background:#526C3C}
+ .owner-capacity-chart small,.owner-stock-chart small{font-size:12px;color:var(--ui-muted)}
+ .owner-report-table{border-collapse:collapse;min-width:630px;width:100%;font-size:13px;text-align:left;background:var(--ui-surface);color:var(--ui-text)}
+ .owner-report-table caption{text-align:left;padding:10px 12px;font-size:12px;color:var(--ui-muted)}
+ .owner-report-table thead{background:var(--ui-raised)}
+ .owner-report-table th,.owner-report-table td{padding:12px 10px;border-bottom:1px solid var(--ui-rule);vertical-align:top}
+ .owner-report-table button{min-height:44px}
+ .owner-report-table summary{cursor:pointer}
+ .owner-report-table tbody th{max-width:170px;overflow-wrap:anywhere}
+}
+@media screen and (max-width:420px){
+ .owner-report-row{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px}
+ .owner-report-track{grid-column:1/-1;grid-row:2}
+ .owner-report-value{grid-column:2;grid-row:1}
+}
