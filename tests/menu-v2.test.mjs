@@ -518,6 +518,9 @@ test("customer UI accepts only owned reservation and test payment status, not ar
  assert.throws(()=>readOwnedReservation({...r,subtotalCents:-1}),/PH_CUSTOMER_CHECKOUT_UNAVAILABLE/);
  const payment={id,state:"attached",subtotalCents:1099,expiresAt:1800002100,url:"https://checkout.stripe.com/c/pay/cs_test_CustomerFixture#example"};
  assert.deepEqual(readCustomerPayment(payment,id),payment);
+ const gPayment={...payment,url:"https://checkout.stripe.com/g/pay/cs_test_CustomerFixture#example"};
+ assert.deepEqual(readCustomerPayment(gPayment,id),gPayment);
+ for(const url of ["https://checkout.stripe.com/g/pay/cs_live_Fixture","https://evil.example/g/pay/cs_test_Fixture","https://checkout.stripe.com/g/pay/cs_test_Fixture/extra","https://checkout.stripe.com/x/pay/cs_test_Fixture","https://user@checkout.stripe.com/g/pay/cs_test_Fixture"])assert.throws(()=>readCustomerPayment({...payment,url},id),/PH_CUSTOMER_PAYMENT_UNCERTAIN/);
  for(const url of ["https://evil.example/c/pay/cs_test_CustomerFixture","https://checkout.stripe.com/c/pay/cs_live_Fixture","https://checkout.stripe.com@evil.example/c/pay/cs_test_Fixture"])assert.throws(()=>readCustomerPayment({...payment,url},id),/PH_CUSTOMER_PAYMENT_UNCERTAIN/);
  assert.throws(()=>readCustomerPayment({...payment,state:"paid"},id),/PH_CUSTOMER_PAYMENT_UNCERTAIN/);
  assert.equal(readCustomerPayment({...payment,url:undefined,state:"paid"},id).state,"paid");
