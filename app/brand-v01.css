@@ -1448,3 +1448,47 @@
  .storefront-shell [tabindex="-1"]:focus-visible{outline:3px solid var(--ui-primary);outline-offset:3px}
 }
 @media screen and (max-width:540px){.ph-not-found-panel{grid-template-columns:minmax(0,1fr)}.ph-not-found-panel>.ph-comic-art{width:110px;justify-self:start}}
+
+/* PH-054H2 — findings from actual 390px and 1280px Chromium captures. */
+@media screen{
+ /* First paint must be legible, not a transparent hero awaiting animation. */
+ .ph-premium-home .ph-flagship-copy,.ph-premium-home .ph-showcase{animation:ph-home-settle .38s ease-out both}
+ .ph-premium-home .ph-showcase .ph-featured-photo{animation:ph-food-settle .35s ease-out both}
+ /* Reserve a complete close-button row, even with a long published title. */
+ .ph-bud-popup{padding-top:52px;align-items:start}
+ .ph-bud-popup .ph-bud-close{right:8px;top:6px}
+ .ph-bud-popup .ph-bud-popup-copy{padding-right:0}
+ .ph-bud-popup-copy .ph-bud-popup-kicker{margin:0 0 6px}
+ .ph-bud-popup-art{align-self:center}
+ .ph-bud-popup-copy h2{line-height:1.2}
+ .ph-bud-popup-copy .ph-bud-popup-actions{gap:8px}
+ .ph-bud-popup-copy .ph-bud-popup-actions .ph-primary{flex:0 1 auto}
+ .ph-skip:not(:focus),.owner-app .owner-skip:not(:focus){clip-path:inset(50%);visibility:visible}
+ .ph-skip:focus,.owner-app .owner-skip:focus{clip-path:none}
+}
+@keyframes ph-home-settle{from{transform:translateY(4px)}to{transform:translateY(0)}}
+@keyframes ph-food-settle{from{opacity:.94}to{opacity:1}}
+@media screen and (max-width:700px){
+ .owner-app .owner-sidebar{padding:7px 12px 8px;gap:5px}
+ .owner-app .owner-brand .ph-wordmark-compact{width:92px}
+ .owner-app .owner-brand{gap:6px}
+ .owner-app .owner-brand-label{font-size:11px}
+ .owner-app .owner-mobile-nav{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
+ .owner-app .owner-mobile-nav span{font-size:11px;white-space:nowrap}
+ .owner-app .owner-mobile-nav select{margin:0;min-height:44px}
+ .owner-app .owner-side-footer{padding:0;gap:6px;justify-content:flex-end;align-items:center}
+ .owner-app .owner-side-footer>span{margin-right:auto;font-size:9px}
+ .owner-app .owner-side-footer a{display:inline-flex;align-items:center;min-height:44px}
+ .owner-app .owner-side-footer form{margin:0}
+ .owner-app .owner-topbar{padding-top:0}
+ .storefront-shell .ph-global-nav .ph-wordmark-compact{width:clamp(105px,34vw,134px)}
+ .storefront-shell .ph-global-nav{min-height:58px}
+ .ph-premium-home .ph-flagship-cover{margin-bottom:10px}
+ .ph-premium-home .ph-flagship-copy h1{margin:7px 0 10px}
+ .ph-premium-home .ph-hero-availability{margin:8px 0 0}
+}
+@media screen and (max-width:420px){
+ .ph-bud-popup{padding:48px 10px 12px}
+ .ph-bud-popup-copy h2{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){.ph-premium-home :is(.ph-flagship-copy,.ph-showcase,.ph-featured-photo){animation:none!important}}

@@ -14,3 +14,14 @@ Baseline commit 2fd186e824c079e591fb35643602cb958ebadb98, preview dpl_7dscqoZRhz
 | H-006 | Open | PH-053 payment reliability deferred; no real payment acceptance performed in H1. | Separate gate, do not release production. |
 ## Coverage
 Existing isolated Chromium browser suite covers menu, customizer, bag, pickup, navigation, homepage welcome/carousel, drops, explore, order hub, receipt states, owner overview/orders/drops/menu/inventory/kitchen/finances/payments/brand/settings; rerun after H1. Fixtures are not evidence of actual live payments or production security. Actual authenticated owner views not inspected via HTTP, only isolated owner fixtures. Full route inventory beyond changed and known active routes remains open. No screenshots visually inspected in H1. 
+
+## H2 — rendered baseline inspection
+Downloaded artifact 16246604394 from run 48223662114 (F6 commit 2fd186e). Inspected first-viewport contact sheets at 390px and 1280px for home, welcome, menu, customizer, bag, checkout, drops, order hub, explore, ready, refunded receipt, pending payment, overview, orders, drops, menu, inventory, kitchen, finances and payments; owner brand failure screenshot at 390px. These are isolated Chromium fixtures with fictional data, not authenticated live owner screens. Capture before H1; H1 changes are not included in these images. 
+| ID | Severity | Observed finding | Corrective action |
+|---|---|---|---|
+| H-007 | P1 | On 390px Bud welcome capture, close control occupies the title area; long custom welcome copy at risk. | Reserve close-button row; add bounding-box non-overlap test. |
+| H-008 | P2 | Home capture shows hero and photo mid-opacity animation, delaying crisp first impression. | Transform-only initial entrance, near-opaque photo reveal; settled first-fold screenshot. |
+| H-009 | P2 | Owner mobile header consumes significant first-fold height before queue controls. | Compact logo and inline section selector; preserve 44px touch targets and sign-out. Test header height. |
+| H-010 | P2 | Skip link appears in full-page owner screenshots even when not focused (fixed offscreen position relative to scrolled capture). | Clip unfocused link while preserving keyboard access. |
+| H-011 | Verification | H1 browser run 48224343890 failed earlier due to existing exact /menu URL assertion after new keyboard skip hash. Cloud run 48224343880 passed. | Assert pathname independent of hash; rerun full suite. |
+Remaining: full-page visual details, 320/768 captures, current-build before/after screenshots, actual iOS Safari, contrast and performance, owner sign-off. No claim of complete visual acceptance.
