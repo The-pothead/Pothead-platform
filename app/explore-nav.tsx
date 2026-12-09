@@ -33,9 +33,9 @@ export function ExploreNav({page,menuHref="/menu",homeHref="/",publishedDropId,o
  const section=(id:string)=>(page==="home"?"":homeHref)+"#"+id;
  const availableDropIds=openDropIds?.filter(id=>dropIdPattern.test(id))??[];
  const selectedDrop=rememberedDrop&&availableDropIds.includes(rememberedDrop)?rememberedDrop:availableDropIds.length===1?availableDropIds[0]:null;
- const resolvedMenu=publishedDropId&&dropIdPattern.test(publishedDropId)?dropMenuHref(publishedDropId):selectedDrop?dropMenuHref(selectedDrop):availableDropIds.length>1?section("drops"):menuHref;
- const active:StorefrontDestination=page==="home"?hash==="#drops"?"drops":hash==="#orders"?"orders":"home":page==="crew"||page==="explore"?"explore":page;
- const items:{kind:StorefrontDestination;label:string;href:string}[]=[{kind:"home",label:"Home",href:homeHref},{kind:"menu",label:"Menu",href:resolvedMenu},{kind:"drops",label:"Drops",href:section("drops")},{kind:"explore",label:"Explore",href:"/explore"},{kind:"orders",label:"My order",href:section("orders")}];
+ const resolvedMenu=publishedDropId&&dropIdPattern.test(publishedDropId)?dropMenuHref(publishedDropId):selectedDrop?dropMenuHref(selectedDrop):availableDropIds.length>1?"/drops":menuHref;
+ const active:StorefrontDestination=page==="home"?hash==="#orders"?"orders":"home":page==="crew"||page==="explore"?"explore":page;
+ const items:{kind:StorefrontDestination;label:string;href:string}[]=[{kind:"home",label:"Home",href:homeHref},{kind:"menu",label:"Menu",href:resolvedMenu},{kind:"drops",label:"Drops",href:"/drops"},{kind:"explore",label:"Explore",href:"/explore"},{kind:"orders",label:"My order",href:section("orders")}];
  function follow(e:MouseEvent<HTMLAnchorElement>,href:string){
   if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   const next=new URL(href,window.location.href),current=new URL(window.location.href);
