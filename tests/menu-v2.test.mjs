@@ -756,3 +756,35 @@ test("customer recovery bounds burst work and continues after an individual fail
  for(const limit of [0,4,1.5,NaN])await assert.rejects(customerRecoveryBatch(store,read,provider,limit),/PH_INVALID_RECOVERY_LIMIT/);
  assert.deepEqual(scheduled,[100,100]);
 });
+
+test("PH-053F Edge heartbeat opt-in preserves idle worker response and fails open only for telemetry",async()=>{
+ const origin="https://yozgttytfcfornpsxcie.supabase.co",url=origin+"/functions/v1/pothead-customer-sandbox",env={SUPABASE_URL:origin,SUPABASE_SECRET_KEYS:JSON.stringify({default:"sb_secret_fixture_0123456789"}),POTHEAD_STRIPE_SECRET_KEY:"sk_test_fixture",POTHEAD_MENU_V2_CUSTOMER_WEBHOOK_SECRET:"whsec_fixture",POTHEAD_MENU_V2_CUSTOMER_WORKER_SECRET:"a".repeat(64),POTHEAD_MENU_V2_CUSTOMER_EDGE_ENABLED:"true"};
+ const req=(action,authorized=true)=>new Request(url,{method:"POST",headers:authorized?{Authorization:"Bearer "+"a".repeat(64)}:{},body:JSON.stringify({action})});
+ async function run(mode,action="tick",authorized=true){
+  const calls=[];
+  const send=async(u,init)=>{
+   const name=u.split("/").at(-1),body=init.body?JSON.parse(init.body):null;
+   calls.push({name,body});
+   if(name==="pothead_menu_v2_customer_heartbeat_start")return mode==="start-failure"?new Response(null,{status:503}):Response.json("1");
+   if(name==="pothead_menu_v2_customer_heartbeat_finish")return mode==="finish-failure"?new Response(null,{status:503}):Response.json(true);
+   if(name==="account")return mode==="stripe-failure"?new Response(null,{status:503}):Response.json({object:"account",id:"acct_1UjDXh6fw1yRX0kQ"});
+   if(name==="pothead_commerce_worker")return Response.json({code:"P0001",message:"PH_INVALID_WORKER_REQUEST"},{status:400});
+   if(name==="pothead_menu_v2_customer_recovery_worker"&&body.p_action==="schedule")return Response.json(0);
+   if((name==="pothead_menu_v2_customer_recovery_worker"||name==="pothead_menu_v2_customer_refund_worker")&&body.p_action==="claim")return Response.json(null);
+   throw Error("unexpected fixture call");
+  };
+  const r=await customerEdge(req(action,authorized),{...env,...(mode==="off"?{}:{POTHEAD_MENU_V2_CUSTOMER_HEARTBEAT_ENABLED:"true"})},send);
+  return {status:r.status,body:await r.text(),calls};
+ }
+ const baseline=await run("off");assert.equal(baseline.status,200);assert.equal(baseline.calls.filter(x=>x.name.includes("heartbeat")).length,0);
+ for(const mode of ["on","start-failure","finish-failure"]){
+  const r=await run(mode);assert.equal(r.status,baseline.status);assert.equal(r.body,baseline.body);
+  assert.deepEqual(r.calls.filter(x=>!x.name.includes("heartbeat")).map(x=>x.name+JSON.stringify(x.body)).sort(),baseline.calls.map(x=>x.name+JSON.stringify(x.body)).sort());
+  assert.equal(r.calls[0].name,"pothead_menu_v2_customer_heartbeat_start");
+  if(mode==="start-failure")assert.equal(r.calls.filter(x=>x.name.endsWith("heartbeat_finish")).length,0);
+  else assert.deepEqual(r.calls.at(-1),{name:"pothead_menu_v2_customer_heartbeat_finish",body:{p_ticket:"1",p_ok:true}});
+ }
+ const failure=await run("stripe-failure");assert.equal(failure.status,503);assert.deepEqual(failure.calls.at(-1).body,{p_ticket:"1",p_ok:false});
+ const probe=await run("on","probe");assert.equal(probe.status,200);assert.equal(probe.calls.filter(x=>x.name.includes("heartbeat")).length,0);
+ const denied=await run("on","tick",false);assert.equal(denied.status,401);assert.equal(denied.calls.length,0);
+});
