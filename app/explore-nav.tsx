@@ -4,7 +4,7 @@ import {BrandWordmark} from "./brand-art";
 import {dropMenuHref} from "../lib/drop-discovery";
 
 export type StorefrontDestination="home"|"menu"|"drops"|"explore"|"orders";
-type StorefrontPage="home"|"crew"|"menu"|"orders"|"drops";
+type StorefrontPage="home"|"crew"|"explore"|"menu"|"orders"|"drops";
 export const NAVIGATION_CHECK="pothead:check-navigation";
 // Presentation preference only: a public drop UUID, never a checkout capability or order ID.
 const DROP_PREFERENCE="pothead:v2:menu-drop";
@@ -34,8 +34,8 @@ export function ExploreNav({page,menuHref="/menu",homeHref="/",publishedDropId,o
  const availableDropIds=openDropIds?.filter(id=>dropIdPattern.test(id))??[];
  const selectedDrop=rememberedDrop&&availableDropIds.includes(rememberedDrop)?rememberedDrop:availableDropIds.length===1?availableDropIds[0]:null;
  const resolvedMenu=publishedDropId&&dropIdPattern.test(publishedDropId)?dropMenuHref(publishedDropId):selectedDrop?dropMenuHref(selectedDrop):availableDropIds.length>1?section("drops"):menuHref;
- const active:StorefrontDestination=page==="home"?hash==="#drops"?"drops":hash==="#orders"?"orders":["#explore","#spud-lab","#secret-stash","#spud-pond","#spud-club","#good-spud-society"].includes(hash)?"explore":"home":page==="crew"?"explore":page;
- const items:{kind:StorefrontDestination;label:string;href:string}[]=[{kind:"home",label:"Home",href:homeHref},{kind:"menu",label:"Menu",href:resolvedMenu},{kind:"drops",label:"Drops",href:section("drops")},{kind:"explore",label:"Explore",href:section("explore")},{kind:"orders",label:"My order",href:section("orders")}];
+ const active:StorefrontDestination=page==="home"?hash==="#drops"?"drops":hash==="#orders"?"orders":"home":page==="crew"||page==="explore"?"explore":page;
+ const items:{kind:StorefrontDestination;label:string;href:string}[]=[{kind:"home",label:"Home",href:homeHref},{kind:"menu",label:"Menu",href:resolvedMenu},{kind:"drops",label:"Drops",href:section("drops")},{kind:"explore",label:"Explore",href:"/explore"},{kind:"orders",label:"My order",href:section("orders")}];
  function follow(e:MouseEvent<HTMLAnchorElement>,href:string){
   if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   const next=new URL(href,window.location.href),current=new URL(window.location.href);
