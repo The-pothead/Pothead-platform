@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/rules.test.mjs tests/external-commerce-audit.test.mjs tests/transactional-notification.test.mjs tests/menu-v2.test.mjs tests/customer-recovery-watchdog.test.mjs tests/customer-recovery-collector.test.mjs tests/customer-recovery-alert-outbox.test.mjs",
+    "test": "node --experimental-strip-types --test tests/rules.test.mjs tests/external-commerce-audit.test.mjs tests/transactional-notification.test.mjs tests/menu-v2.test.mjs tests/customer-recovery-watchdog.test.mjs tests/customer-recovery-collector.test.mjs tests/customer-recovery-alert-outbox.test.mjs tests/customer-recovery-monitor-provisioning.test.mjs",
     "lint": "eslint . --max-warnings 0",
     "test:http": "node --test tests/http.test.mjs"
   },
