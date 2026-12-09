@@ -140,6 +140,25 @@ for(const width of [320,390,768,1280]){
   await checkWidth("Potato Patch");
   await page.screenshot({path:"ui-audit-results/crew-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local?view=brand-home");
+  // PH-054B: genuine owner-provided product imagery, no autoplay or broken placeholder.
+  const heroPhoto=page.locator(".ph-featured-photo img");
+  await visible(heroPhoto);
+  await heroPhoto.evaluate(async img=>{await img.decode();if(!img.naturalWidth||!img.naturalHeight)throw Error("Product image failed");});
+  const film=page.locator(".ph-featured-film video");
+  assert.equal(await film.count(),1);
+  assert.equal(await film.getAttribute("src"),"/brand/food/pot-of-gold.mp4");
+  assert.equal(await film.getAttribute("preload"),"none");
+  assert.equal(await film.evaluate(el=>el.autoplay),false);
+  assert.equal(await film.isVisible(),false);
+  await page.locator(".ph-featured-film summary").click();
+  await visible(film);
+  assert.equal(await film.evaluate(el=>el.paused),true);
+  await page.locator(".ph-featured-film summary").click();
+  assert.equal(await film.isVisible(),false);
+  const assetResponse=await page.request.head(origin+"/brand/food/pot-of-gold.mp4");
+  assert.equal(assetResponse.status(),200);
+  assert.match(assetResponse.headers()["content-type"]??"",/video\/mp4/);
+
   await visible(page.getByRole("heading",{name:"Get baked. Get loaded.",exact:true}));
   await visible(page.getByText("New customer ordering is not open.",{exact:true}));
   assert.equal(await page.locator(".ph-home-signature-grid article").count(),6);
