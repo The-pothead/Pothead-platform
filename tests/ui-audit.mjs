@@ -218,6 +218,15 @@ for(const width of [320,390,768,1280]){
   await page.goto(origin+"/ui-audit-local?view=customer-receipt");await visible(page.getByRole("heading",{name:"My saved receipt",exact:true}));await assertNav("My order");await checkWidth("V2 saved receipt navigation");await page.screenshot({path:"ui-audit-results/v2-recovery-empty-"+width+".png",fullPage:true});
   await page.goto(origin+"/ui-audit-local?view=owner");await visible(page.getByRole("heading",{name:"Orders in progress"}));
   await page.waitForFunction(()=>{const img=document.querySelector(".owner-brand .ph-wordmark img");return !!img&&img.complete&&img.naturalWidth>0});assert.equal(await page.locator(".owner-app .ph-mascot-portrait").count(),0);
+  // PH-054A2: assess actual computed foreground and opaque tile background, not just intended tokens.
+  const metricContrast=async()=>page.locator(".owner-metric-action").evaluateAll(tiles=>{
+   const luminance=rgb=>{const channels=rgb.match(/[\\d.]+/g)?.slice(0,3).map(Number);if(!channels||channels.length!==3)throw Error("Unexpected computed color "+rgb);const l=channels.map(c=>{const x=c/255;return x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4)});return .2126*l[0]+.7152*l[1]+.0722*l[2];};
+   return tiles.flatMap(tile=>{const bg=getComputedStyle(tile).backgroundColor;if(!/^rgb\\(/.test(bg))throw Error("Tile must have opaque background");return [...tile.querySelectorAll(".owner-metric-label,strong,small")].map(el=>{const fg=getComputedStyle(el).color;const a=luminance(fg),b=luminance(bg);return {queue:tile.getAttribute("data-queue"),text:el.tagName,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};});});
+  });
+  const assertMetricContrast=async()=>{const pairs=await metricContrast();assert.equal(pairs.length,12);for(const pair of pairs)assert.ok(pair.ratio>=4.5,"Owner metric contrast: "+JSON.stringify(pair));};
+  await assertMetricContrast();
+  if(width>=768){await page.locator(".owner-metric-action").first().hover();await assertMetricContrast();await page.mouse.move(0,0);}
+  await page.emulateMedia({colorScheme:"dark"});await assertMetricContrast();await page.emulateMedia({colorScheme:"light"});
   await checkWidth("overview");await page.screenshot({path:"ui-audit-results/overview-"+width+".png",fullPage:true});
   const nav=async label=>{if(width<=700)await page.getByLabel("Go to section").selectOption(label);else await page.getByRole("navigation",{name:"Owner workspace"}).getByRole("button",{name:label,exact:true}).click();};
   const section=async (id,label)=>{await nav(width<=700?id:label);await visible(page.getByRole("heading",{name:label,exact:true,level:1}));await checkWidth(label);};
