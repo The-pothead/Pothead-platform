@@ -20,3 +20,6 @@ Trusted experiment controller and durable evidence store; authoritative provider
 
 ## Offline lifecycle fixture (M.7)
 The local state candidate accepts one plan, one manifest binding, and one observation, then terminates. Copies of input and history are isolated from caller mutation. This is in-memory only, not a durable ledger or proof of provider origin. Never use it to authorize a provider request. Before execution select a trusted operator-controlled persistent store with restrictive permissions, atomic create-only records, independent digest retention, crash/ambiguous-operation reconciliation, and a reviewable append-only history. A lost process must not be treated as permission to retry.
+
+## Local journal candidate (M.8)
+Offline POSIX file journal retains a plan digest, session manifest digest and terminal state in create-only, hash-linked files. Require a trusted private persistent directory and independently retained expected head. Test only with disposable local fixtures. The journal does not compute or authenticate the caller's plan digest, retain complete evidence payloads, prevent privileged deletion/rewrite, or provide distributed locking. A failed write or inconsistent chain requires manual reconciliation; do not restore or retry automatically. No hosted path, account, credential or actual provider action is selected or authorized.

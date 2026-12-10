@@ -1167,3 +1167,45 @@ test("PAY-07 offline experiment stops on invalid bindings, mismatched evidence o
  assert.throws(()=>mismatch.observe(input),/PH_TAX_EXPERIMENT_STATE_INVALID/);
  const stopped=start();assert.equal(stopped.stop().stage,"stopped");assert.throws(()=>stopped.bind(input),/PH_TAX_EXPERIMENT_STATE_INVALID/);
 });
+
+import {appendOfflineTaxJournal,readOfflineTaxJournal} from "../lib/menu-v2-tax-evidence-journal.ts";
+import {mkdtempSync,rmSync,writeFileSync,unlinkSync,chmodSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join as journalJoin} from "node:path";
+const journalId="55555555-5555-4555-8555-555555555555",planHash="a".repeat(64),manifestHash="b".repeat(64);
+const journalPlan={stage:"planned",planDigest:planHash,manifestDigest:null};
+const journalBound={stage:"bound",planDigest:planHash,manifestDigest:manifestHash};
+test("PAY-07 local journal retains anchored lifecycle across independent reads and refuses stale writers",{skip:process.platform==="win32"},()=>{
+ const root=mkdtempSync(journalJoin(tmpdir(),"ph-tax-journal-"));
+ try{
+  const planned=appendOfflineTaxJournal(root,journalId,null,journalPlan);
+  const bound=appendOfflineTaxJournal(root,journalId,planned.digest,journalBound);
+  assert.throws(()=>appendOfflineTaxJournal(root,journalId,planned.digest,journalBound),/PH_TAX_JOURNAL_INVALID/);
+  const matched=appendOfflineTaxJournal(root,journalId,bound.digest,{...journalBound,stage:"matched"});
+  assert.deepEqual(readOfflineTaxJournal(root,journalId,matched.digest).map(e=>e.stage),["planned","bound","matched"]);
+  assert.throws(()=>appendOfflineTaxJournal(root,journalId,matched.digest,{...journalBound,stage:"stopped"}),/PH_TAX_JOURNAL_INVALID/);
+  unlinkSync(journalJoin(root,journalId+".3.json"));
+  assert.throws(()=>readOfflineTaxJournal(root,journalId,matched.digest),/PH_TAX_JOURNAL_INVALID/);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+test("PAY-07 local journal rejects modified or incomplete records and invalid transitions",{skip:process.platform==="win32"},()=>{
+ const root=mkdtempSync(journalJoin(tmpdir(),"ph-tax-journal-"));
+ try{
+  assert.throws(()=>appendOfflineTaxJournal(root,journalId,null,journalBound),/PH_TAX_JOURNAL_INVALID/);
+  const planned=appendOfflineTaxJournal(root,journalId,null,journalPlan);
+  assert.throws(()=>appendOfflineTaxJournal(root,journalId,planned.digest,{...journalBound,planDigest:"c".repeat(64)}),/PH_TAX_JOURNAL_INVALID/);
+  const path=journalJoin(root,journalId+".1.json");
+  writeFileSync(path,JSON.stringify({...planned,planDigest:"c".repeat(64)}));
+  assert.throws(()=>readOfflineTaxJournal(root,journalId,planned.digest),/PH_TAX_JOURNAL_INVALID/);
+  writeFileSync(path,"{");
+  assert.throws(()=>appendOfflineTaxJournal(root,journalId,planned.digest,journalBound));
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+test("PAY-07 local journal rejects nonprivate directories and unsafe experiment identifiers",{skip:process.platform==="win32"},()=>{
+ const root=mkdtempSync(journalJoin(tmpdir(),"ph-tax-journal-"));
+ try{
+  assert.throws(()=>appendOfflineTaxJournal(root,"../escape",null,journalPlan),/PH_TAX_JOURNAL_INVALID/);
+  chmodSync(root,0o755);
+  assert.throws(()=>appendOfflineTaxJournal(root,journalId,null,journalPlan),/PH_TAX_JOURNAL_INVALID/);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
