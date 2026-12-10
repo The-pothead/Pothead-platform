@@ -967,3 +967,35 @@ test("PAY-07 order-level rounding with an unallocated cent does not claim line p
  const calculator={subtotalCents:112,taxableCents:12,taxCents:1,totalCents:113,previewOnly:true};
  assert.equal(compareTaxParity(amounts,calculator,{}).reason,"rounding_allocation_unverified");
 });
+
+import {normalizeFictionalStripeTaxObservation} from "../lib/menu-v2-stripe-tax-observation.ts";
+function stripeTaxShapeFixture(){
+ const {amounts,calculator,observation}=parityFixture();
+ const experimentId="55555555-5555-4555-8555-555555555555",sessionId="cs_test_TaxFixture";
+ const bindings=observation.lines.map((l,i)=>({priceId:"price_Fixture"+i,reference:l.reference}));
+ const session={object:"checkout.session",id:sessionId,livemode:false,mode:"payment",currency:"usd",status:"open",payment_status:"unpaid",payment_intent:null,client_reference_id:experimentId,metadata:{environment:"fictional_tax_parity",experiment_id:experimentId},automatic_tax:{enabled:false},amount_subtotal:observation.subtotalCents,amount_total:observation.totalCents,total_details:{amount_tax:observation.taxCents,amount_discount:0,amount_shipping:0}};
+ const page={object:"list",has_more:false,url:"/v1/checkout/sessions/"+sessionId+"/line_items",data:observation.lines.map((l,i)=>({object:"item",id:"li_Fixture"+i,quantity:1,currency:"usd",amount_discount:0,amount_subtotal:l.subtotalCents,amount_tax:l.taxCents,amount_total:l.totalCents,price:{object:"price",id:bindings[i].priceId,livemode:false,currency:"usd",type:"one_time",billing_scheme:"per_unit",tax_behavior:"exclusive",unit_amount:l.subtotalCents}}))};
+ return {amounts,calculator,observation,input:{experimentId,sessionId,bindings,session,page}};
+}
+test("PAY-07 normalized fictional Stripe line list requires complete unique trusted price bindings",()=>{
+ const {amounts,calculator,observation,input}=stripeTaxShapeFixture();
+ const normalized=normalizeFictionalStripeTaxObservation(amounts,input);
+ assert.deepEqual(normalized,observation);
+ assert.equal(compareTaxParity(amounts,calculator,normalized).matched,true);
+ assert.equal(compareTaxParity(amounts,calculator,normalizeFictionalStripeTaxObservation(amounts,{...input,page:{...input.page,data:[...input.page.data].reverse()}})).matched,true);
+ const bad=structuredClone(input);bad.bindings[1].priceId=bad.bindings[0].priceId;
+ assert.throws(()=>normalizeFictionalStripeTaxObservation(amounts,bad),/PH_TAX_OBSERVATION_INVALID/);
+});
+test("PAY-07 parser rejects live, paid, foreign, partial, discounted or inclusive evidence",()=>{
+ const {amounts,input}=stripeTaxShapeFixture();
+ const mutations=[
+  x=>{x.session.livemode=true;},x=>{x.session.payment_status="paid";},x=>{x.session.payment_intent="pi_Fixture";},x=>{x.session.metadata.environment="pothead-v2-customer-test";},
+  x=>{x.page.has_more=true;},x=>{x.page.url="/v1/checkout/sessions/cs_test_Other/line_items";},x=>{x.page.data.pop();},x=>{x.page.data[0].price.tax_behavior="inclusive";},x=>{x.page.data[0].amount_discount=1;},x=>{x.page.data[0].price.livemode=true;},x=>{x.page.data[0].quantity=2;},x=>{x.page.data[0].price.id="price_Unknown";},x=>{x.page.data[1].id=x.page.data[0].id;},x=>{x.session.amount_total++;}];
+ for(const mutate of mutations){const bad=structuredClone(input);mutate(bad);assert.throws(()=>normalizeFictionalStripeTaxObservation(amounts,bad),/PH_TAX_OBSERVATION_INVALID/);}
+});
+test("PAY-07 normalized Stripe-shaped equal totals still require exact allocation",()=>{
+ const {amounts,calculator,input}=stripeTaxShapeFixture();
+ const bad=structuredClone(input),taxed=bad.page.data.find(l=>l.amount_tax>0),untaxed=bad.page.data.find(l=>l.amount_tax===0);
+ taxed.amount_tax--;taxed.amount_total--;untaxed.amount_tax++;untaxed.amount_total++;
+ assert.equal(compareTaxParity(amounts,calculator,normalizeFictionalStripeTaxObservation(amounts,bad)).reason,"provider_lines_mismatch");
+});
