@@ -15,7 +15,7 @@ const token=(v:unknown,prefix:string):v is string=>typeof v==="string"&&v.length
 export function fictionalTaxManifestDigest(amounts:Amounts,identity:Identity){
  if(!identity||!token(identity.sessionId,"cs_test_"))return invalid();
  const a=v2PaymentQuote(identity.experimentId,amounts,1800000000,1800002100).amounts;
- if(a.policy.mode!=="configured"||a.policy.rateBasisPoints<=0||a.taxCents<=0||!Number.isSafeInteger(a.version)||a.version<1)return invalid();
+ if(a.policy.mode!=="configured"||a.policy.rateBasisPoints<=0||a.taxCents<=0||typeof a.version!=="string"||a.version.trim().length===0||a.version.length>200)return invalid();
  const positive=a.lines.filter(l=>l.cents>0);
  if(positive.length<1||positive.length>100||!Array.isArray(identity.bindings)||identity.bindings.length!==positive.length)return invalid();
  const refs=new Set(positive.map(l=>l.id)),byRef=new Map<string,string>(),prices=new Set<string>();

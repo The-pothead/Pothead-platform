@@ -1097,3 +1097,12 @@ test("PAY-07 valid manifest never overrides incomplete provider evidence or calc
  const result=verifyFictionalTaxManifest(amounts,{...calculator,totalCents:calculator.totalCents+1},input,digest);
  assert.equal(result.parity.matched,false);assert.equal(result.parity.reason,"calculator_mismatch");
 });
+
+test("PAY-07 manifest uses the actual string catalog version and rejects version substitution",()=>{
+ const {amounts,calculator,input}=stripeTaxShapeFixture();
+ assert.equal(typeof amounts.version,"string");
+ const digest=fictionalTaxManifestDigest(amounts,input);
+ assert.notEqual(fictionalTaxManifestDigest({...amounts,version:amounts.version+"_changed"},input),digest);
+ assert.throws(()=>verifyFictionalTaxManifest({...amounts,version:amounts.version+"_changed"},calculator,input,digest),/PH_TAX_MANIFEST_INVALID/);
+ for(const version of ["","   ",2,null,"x".repeat(201)])assert.throws(()=>fictionalTaxManifestDigest({...amounts,version},input),/PH_TAX_MANIFEST_INVALID/);
+});
