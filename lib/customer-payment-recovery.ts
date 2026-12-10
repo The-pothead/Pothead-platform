@@ -39,6 +39,7 @@ export function customerRecoveryExtraClaimAllowed(elapsedMs:number,outerBudgetMs
 // is capped at 5s/request; reserve 25s for claim/read/retrieve/finish/fail + 5s.
 // Existing refund processing and heartbeat semantics are not modified.
 export function customerRecoveryTickBudget(send:typeof fetch,startedAt:number,clock=()=>performance.now()){
+ if(typeof AbortSignal.any!=="function"||typeof AbortSignal.timeout!=="function"||typeof AbortSignal.prototype.throwIfAborted!=="function")throw Error("PH_CUSTOMER_RECOVERY_DEADLINE_UNSUPPORTED");
  const remaining=()=>45000-(clock()-startedAt);
  const canClaim=()=>{const left=remaining();return Number.isFinite(left)&&left>=30000&&left<=45000;};
  const boundedSend:typeof fetch=async(input,init)=>{

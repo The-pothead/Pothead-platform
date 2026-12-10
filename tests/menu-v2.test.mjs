@@ -642,7 +642,7 @@ test("dedicated customer edge denies wrong project, credentials and disabled wor
 });
 
 import {CHARACTERS,CHARACTER_BY_ID,CHARACTER_BY_ART,CHARACTER_MOMENTS,characterArtPath} from "../lib/characters.ts";
-import {existsSync as brandAssetExists} from "node:fs";
+import {existsSync as brandAssetExists,readFileSync as readFixtureSource} from "node:fs";
 test("PH-053A approved seven-character registry has unique identities, art and intentional experiences",()=>{
  assert.equal(CHARACTERS.length,7);
  for(const field of ["id","art","name","experience","phrase"])assert.equal(new Set(CHARACTERS.map(c=>c[field])).size,7);
@@ -846,4 +846,12 @@ test("PH-053J Edge bounded batch is opt-in, preserves one refund claim and decli
  assert.deepEqual(await run("fast"),{status:200,claims:2,refunds:1,finished:2});
  assert.deepEqual(await run("slow"),{status:200,claims:1,refunds:1,finished:1});
  assert.deepEqual(await run("too-late"),{status:503,claims:0,refunds:1,finished:0});
+});
+
+test("PH-053J bounded batch Edge entrypoint forwards exact opt-in and no alternate flag",()=>{
+ const source=readFixtureSource(new URL("../supabase/functions/pothead-customer-sandbox/index.ts",import.meta.url),"utf8");
+ assert.match(source,/POTHEAD_MENU_V2_CUSTOMER_BOUNDED_BATCH_ENABLED:Deno\.env\.get\("POTHEAD_MENU_V2_CUSTOMER_BOUNDED_BATCH_ENABLED"\)/);
+ const env={SUPABASE_URL:"https://yozgttytfcfornpsxcie.supabase.co",SUPABASE_SECRET_KEYS:JSON.stringify({default:"sb_secret_fixture_0123456789"}),POTHEAD_STRIPE_SECRET_KEY:"sk_test_fixture",POTHEAD_MENU_V2_CUSTOMER_WEBHOOK_SECRET:"whsec_fixture",POTHEAD_MENU_V2_CUSTOMER_WORKER_SECRET:"a".repeat(64)};
+ for(const value of [undefined,"false","1","TRUE"," true"])assert.equal(customerEdgeConfig({...env,POTHEAD_MENU_V2_CUSTOMER_BOUNDED_BATCH_ENABLED:value}).boundedBatch,false);
+ assert.equal(customerEdgeConfig({...env,POTHEAD_MENU_V2_CUSTOMER_BOUNDED_BATCH_ENABLED:"true"}).boundedBatch,true);
 });
