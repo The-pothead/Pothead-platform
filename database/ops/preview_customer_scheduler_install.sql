@@ -3,8 +3,7 @@
 -- Verify connected project independently; explicit operator acknowledgement is not a project identity check.
 \if :{?confirmed_preview_project}
 \else
- \echo 'Supply -v confirmed_preview_project=yozgttytfcfornpsxcie only after verifying the target.'
- \quit
+ \set confirmed_preview_project ''
 \endif
 begin;
 select set_config('pothead.confirmed_preview_project', :'confirmed_preview_project', true);

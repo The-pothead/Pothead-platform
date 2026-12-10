@@ -1,11 +1,7 @@
 -- Execute only inside the reviewed install wrapper's transaction, or isolated CI.
 -- Existing private HTTP schema, Vault and cron required. No credential provisioning or invocation.
-do $$ begin
- if current_user<>'postgres' then raise exception 'PH_SCHEDULER_OPERATOR_REQUIRED';end if;
- if to_regnamespace('pothead_scheduler_private') is null then raise exception 'PH_SCHEDULER_SCHEMA_REQUIRED';end if;
- if to_regclass('pothead_scheduler_private.menu_v2_health') is not null or to_regprocedure('pothead_scheduler_private.menu_v2_tick(boolean)') is not null or exists(select 1 from cron.job where jobname='pothead-preview-menu-v2-reconciliation') then raise exception 'PH_SCHEDULER_ALREADY_INSTALLED';end if;
- if not exists(select 1 from pothead_private.menu_v2_customer_control where singleton and not recovery_enabled and not refund_enabled) then raise exception 'PH_SCHEDULER_INSTALL_GATES';end if;
-end $$;
+\ir preview_customer_scheduler_install_preflight.sql
+
 revoke all on schema pothead_scheduler_private from public,anon,authenticated,service_role;
 create table pothead_scheduler_private.menu_v2_health(
  singleton boolean primary key default true check(singleton),
