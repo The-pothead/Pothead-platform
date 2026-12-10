@@ -4,8 +4,7 @@ import {classifyLegacyResponse,runLegacyPreviewRequest} from "../scripts/legacy-
 const secret="b".repeat(64);
 const probe={ok:true,stripeAccountVerified:true,databaseVerified:true,signingSecretConfigured:true,resendTestKeyConfigured:true};
 const idle={ok:true,idle:true,notifications:{reminderCount:0,rehearsal:{state:"idle"},testSend:{state:"idle"},smsRehearsal:null,waitlistRehearsal:null,waitlistTestSend:{state:"idle"}}};
-const {idle:_idle,...base}=idle;
-const work={...base,discovery:null,payments:{scheduled:2,completed:2,reviews:0,failed:0},refunds:{processed:0,state:"idle"},audit:{processed:1,decision:"matched"}};
+const work={ok:true,notifications:idle.notifications,discovery:null,payments:{scheduled:2,completed:2,reviews:0,failed:0},refunds:{processed:0,state:"idle"},audit:{processed:1,decision:"matched"}};
 test("legacy supervised runner pins target, rejects redirects, and does not disclose payload",async()=>{
  let calls=0;const result=await runLegacyPreviewRequest({action:"probe",secret,send:async(url,init)=>{
   calls++;assert.equal(url,"https://yozgttytfcfornpsxcie.supabase.co/functions/v1/pothead-commerce-sandbox");
