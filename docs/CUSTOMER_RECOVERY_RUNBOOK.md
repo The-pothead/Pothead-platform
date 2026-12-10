@@ -1,5 +1,9 @@
 # PH-051 customer recovery — supervised preview runbook
 
+## PH-053K.6 fresh installation candidate (do not run on current preview)
+
+- `database/ops/preview_customer_scheduler_install.sql` is a psql wrapper for a fresh, explicitly authorized preview install only. Verify project identity independently; acknowledgement is not an identity check. Requires existing private schema with http 1.6, pg_cron 1.6.4 and Vault 0.3.2; do not move or drop any existing extension. Require recovery/refund gates off, no existing scheduler/health/function and operator postgres. Never execute this on the current healthy preview or production. It creates the exact corrected scheduler and inactive cron row atomically without reading/provisioning credentials or invoking the worker. CI candidate pending. Prepare extensions and Vault separately with approval; do not place tokens in SQL text. Activation/probe, backup and actual disaster drill require separate authorization. For rollback, leave scheduler inactive and preserve health/ledgers/credentials; do not drop shared extensions.
+
 ## PH-053K.1 urgent compatibility correction
 
 The original database scheduler rejected a successful tick reporting two payment completions. PH-053K.3 corrected the installed preview function after owner authorization and passing CI; exact source parity except the 0–2 completion bound and unchanged gates/cron/permissions verified. Keep bounded batch false/absent until a subsequent natural tick is verified and the owner separately reactivates it. Do not assume idle success establishes loaded scheduler compatibility. If the scheduler reports worker_review or probe_required, inspect queue/health and require supervised recovery; do not bypass it.
