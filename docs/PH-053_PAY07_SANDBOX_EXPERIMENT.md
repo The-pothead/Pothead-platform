@@ -23,3 +23,6 @@ The local state candidate accepts one plan, one manifest binding, and one observ
 
 ## Local journal candidate (M.8)
 Offline POSIX file journal retains a plan digest, session manifest digest and terminal state in create-only, hash-linked files. Require a trusted private persistent directory and independently retained expected head. Test only with disposable local fixtures. The journal does not compute or authenticate the caller's plan digest, retain complete evidence payloads, prevent privileged deletion/rewrite, or provide distributed locking. A failed write or inconsistent chain requires manual reconciliation; do not restore or retry automatically. No hosted path, account, credential or actual provider action is selected or authorized.
+
+## Manual rate evidence (M.9)
+Require the independently retained manual-rate ID and exact fictional percentage, test mode, exclusive and active status, and experiment identity. A normalized fictional assignment must include each positive line exactly once, with the expected rate only on taxable lines. The basic documented Checkout line-list response alone does not establish rate assignment; do not synthesize assignments from amounts or planned settings. Actual authoritative assignment evidence and verified account provenance are prerequisites to a provider experiment. This is a fixture contract, not a Stripe adapter.

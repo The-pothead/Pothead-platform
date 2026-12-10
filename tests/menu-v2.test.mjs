@@ -1209,3 +1209,23 @@ test("PAY-07 local journal rejects nonprivate directories and unsafe experiment 
   assert.throws(()=>appendOfflineTaxJournal(root,journalId,null,journalPlan),/PH_TAX_JOURNAL_INVALID/);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+import {verifyFictionalManualRateEvidence} from "../lib/menu-v2-tax-manual-rate-evidence.ts";
+function manualRateFixture(){
+ const {amounts,calculator,input}=stripeTaxShapeFixture(),digest=fictionalTaxManifestDigest(amounts,input),rateId="txr_FictionalFixture";
+ const rate={object:"tax_rate",id:rateId,active:true,livemode:false,inclusive:false,percentage:amounts.policy.rateBasisPoints/100,metadata:{environment:"fictional_tax_parity",experiment_id:input.experimentId}};
+ const assignments=amounts.lines.filter(l=>l.cents>0).map(l=>({reference:l.id,rateIds:l.taxable?[rateId]:[]}));
+ return {amounts,calculator,input,digest,rateId,rate,assignments};
+}
+test("PAY-07 fictional manual rate evidence binds exact rate and every positive charge assignment",()=>{
+ const {amounts,calculator,input,digest,rateId,rate,assignments}=manualRateFixture();
+ const result=verifyFictionalManualRateEvidence(amounts,calculator,input,digest,rateId,rate,[...assignments].reverse());
+ assert.equal(result.parity.matched,true);assert.equal(result.rateBasisPoints,amounts.policy.rateBasisPoints);
+ assert.equal(result.assignmentEvidence,"fictional_normalized_only");assert.equal(result.providerExecutionAuthorized,false);
+});
+test("PAY-07 equal tax amounts cannot excuse missing or substituted rate identity and assignments",()=>{
+ const {amounts,calculator,input,digest,rateId,rate,assignments}=manualRateFixture();
+ const check=(r,a)=>verifyFictionalManualRateEvidence(amounts,calculator,input,digest,rateId,r,a);
+ for(const bad of [{...rate,id:"txr_Other"},{...rate,active:false},{...rate,livemode:true},{...rate,inclusive:true},{...rate,percentage:rate.percentage+0.01},{...rate,rate_type:"percentage"},{...rate,flat_amount:{amount:1}},{...rate,metadata:{...rate.metadata,experiment_id:"other"}}])assert.throws(()=>check(bad,assignments),/PH_TAX_RATE_EVIDENCE_INVALID/);
+ for(const mutate of [a=>a.pop(),a=>{a[1].reference=a[0].reference;},a=>{a.find(l=>l.rateIds.length).rateIds=["txr_Other"];},a=>{a.find(l=>!l.rateIds.length).rateIds=[rateId];},a=>{a.find(l=>l.rateIds.length).rateIds=[];}]){const bad=structuredClone(assignments);mutate(bad);assert.throws(()=>check(rate,bad),/PH_TAX_RATE_EVIDENCE_INVALID/);}
+});
