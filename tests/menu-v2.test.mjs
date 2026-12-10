@@ -1296,3 +1296,13 @@ test("PAY-07 integrated evidence rejects missing rate facts, amounts and provena
  assert.throws(()=>integrateOfflineTaxEvidence(amounts,calculator,identity,"0".repeat(64),rateId,read),/PH_TAX_INTEGRATED_EVIDENCE_INVALID/);
  assert.throws(()=>integrateOfflineTaxEvidence(amounts,{...calculator,taxCents:0},identity,digest,rateId,read),/PH_TAX_INTEGRATED_EVIDENCE_INVALID/);
 });
+
+test("PAY-07 projected line tax values remain explicit and malformed values cannot pass integration",async()=>{
+ const {target,bodies}=taxReadFixture(),{amounts,calculator,input}=stripeTaxShapeFixture();
+ bodies[3].data[0].amount_tax={invalid:true};
+ let i=0;const read=await readTaxSandboxEvidence("rk_test_Fictional",target,async()=>Response.json(bodies[i++],{headers:{"stripe-version":"2026-11-18.endive","request-id":"req_Projection"+i}}));
+ assert.equal(Object.hasOwn(read.page.data[0],"amount_tax"),true);
+ assert.equal(read.page.data[0].amount_tax,undefined);
+ const identity={experimentId:input.experimentId,sessionId:input.sessionId,bindings:input.bindings};
+ assert.throws(()=>integrateOfflineTaxEvidence(amounts,calculator,identity,fictionalTaxManifestDigest(amounts,identity),target.rateId,read),/PH_TAX_INTEGRATED_EVIDENCE_INVALID/);
+});

@@ -10,7 +10,9 @@ const token=(v:unknown,p:string):v is string=>typeof v==="string"&&v.length<=200
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const MAX_BYTES=512*1024;
 const meta=(v:unknown)=>obj(v)?{environment:v.environment,experiment_id:v.experiment_id}:null;
-const fields=(v:Dict,keys:string[])=>Object.fromEntries(keys.map(k=>[k,typeof v[k]==="string"||typeof v[k]==="number"||typeof v[k]==="boolean"||v[k]===null?v[k]:undefined]));
+type Scalar=string|number|boolean|null|undefined;
+const scalar=(v:unknown):Scalar=>typeof v==="string"||typeof v==="number"||typeof v==="boolean"||v===null?v:undefined;
+const fields=<K extends string>(v:Dict,keys:readonly K[]):Record<K,Scalar>=>Object.fromEntries(keys.map(k=>[k,scalar(v[k])])) as Record<K,Scalar>;
 async function boundedJson(r:Response){
  if(!r.body)return invalid();
  const len=r.headers.get("content-length");

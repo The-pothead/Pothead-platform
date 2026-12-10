@@ -32,3 +32,7 @@ Read-only sandbox account, configured webhook destinations and deployed source g
 
 ## Integrated evidence candidate (M.14)
 The offline integration extracts rate identities from expanded tax objects instead of manufacturing assignments from amounts or local policy; checks per-line amounts, exact manifest, rate and calculator parity, and request trace labels; emits a sanitized ordered report and evidence digest. Only mock inputs have been tested. The caller must retain independently anchored expectations and complete evidence; this report is not a signature, cannot grant execution permission, and is not yet persisted or bound to the journal head. Before actual execution, verify the pinned version and shape, select a trusted host and approved credential, and obtain separate explicit authorization.
+
+### PH-053M.14a — projection type correction
+- 65121fd cloud verify 149003393272 failed TS2339 because the generic scalar projection erased literal keys when spread into typed line objects; schema passed, browser and Vercel build failed. Do not count M.14 as accepted.
+- Preserve literal projection keys with a generic Record<K,Scalar> and explicit scalar narrowing; no expansion of allowed values. Added regression for malformed amount_tax projection and fail-closed integrated rejection. New CI pending. No provider, runtime, DB, gate, credential, scheduler or production change. Hold M.15 until verified.
