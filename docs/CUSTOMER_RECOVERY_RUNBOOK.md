@@ -2,7 +2,7 @@
 
 ## PH-053K.1 urgent compatibility correction
 
-The installed database scheduler still rejects a successful tick reporting two payment completions. Keep the bounded batch flag false/absent until the reviewed compatibility patch is authorized, applied and verified. Do not assume idle success establishes loaded scheduler compatibility. If the scheduler reports worker_review or probe_required, inspect queue/health and require supervised recovery; do not bypass it.
+The original database scheduler rejected a successful tick reporting two payment completions. PH-053K.3 corrected the installed preview function after owner authorization and passing CI; exact source parity except the 0–2 completion bound and unchanged gates/cron/permissions verified. Keep bounded batch false/absent until a subsequent natural tick is verified and the owner separately reactivates it. Do not assume idle success establishes loaded scheduler compatibility. If the scheduler reports worker_review or probe_required, inspect queue/health and require supervised recovery; do not bypass it.
 
 ## PH-053J.10 current worker verification (supersedes historical capacity statements below)
 
