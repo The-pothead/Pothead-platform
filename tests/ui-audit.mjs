@@ -27,7 +27,7 @@ for(const width of [390,1280]){
 await writeFile("ui-audit-results/h3-performance.json",JSON.stringify(lab,null,2));
 for(const width of [320,390,768,1280]){
  const context=await browser.newContext({viewport:{width,height:850},serviceWorkers:"block"});
- const page=await context.newPage();page.setDefaultTimeout(12000);let reservation=false,price=1400;let v2Payment="reserved",v2Tracking="confirmed",v2Refund="none",v2Receipt=false,v2TrackingUnavailable=false,slowReceiptRead=false;let brandRecords=[];let recoveryHealthMode="healthy";const unexpected=[];let menuRevision=1;let labRecord=null;let dropSnapshot=null;let quoteCalls=0;let menuPayload={label:"The Classic",priceCents:999,enabled:true,description:"",allergens:"",slots:{butter:8,bacon:16}};
+ const page=await context.newPage();page.setDefaultTimeout(12000);let reservation=false,price=1400;let v2Payment="reserved",v2Tracking="confirmed",v2Refund="none",v2Receipt=false,v2TrackingUnavailable=false,slowReceiptRead=false;let brandRecords=[];let recoveryHealthMode="healthy";let paymentStatusReads=0;const unexpected=[];let menuRevision=1;let labRecord=null;let dropSnapshot=null;let quoteCalls=0;let menuPayload={label:"The Classic",priceCents:999,enabled:true,description:"",allergens:"",slots:{butter:8,bacon:16}};
  page.on("pageerror",e=>unexpected.push(String(e)));
  await context.route("**/*",async route=>{
   const req=route.request(),u=new URL(req.url());
@@ -44,7 +44,7 @@ for(const width of [320,390,768,1280]){
   if(u.pathname==="/api/owner/menu-v2/exceptions"&&body.action==="list")return reply({ok:true,result:{previewOnly:true,offset:body.offset,total:2,reviewCount:1,recoveryEnabled:false,items:[]}});
   if(u.pathname==="/api/owner/brand"){if(body.action==="read")return reply({ok:true,result:{previewOnly:true,records:brandRecords}});assert.equal(body.action,"save");assert.ok(["profile","promotion"].includes(body.kind));const previous=brandRecords.find(r=>r.kind===body.kind&&r.key===body.key);assert.equal(body.expected,previous?.revision??0);if(body.kind==="profile")assert.equal(body.key,"bud");else if(body.key==="bud-welcome"){assert.equal(body.payload.character,"bud");assert.equal(body.payload.placement,"homepage");}else{assert.match(body.key,/^classified-something-is-brewing-[a-f0-9]{8}$/);assert.equal(body.payload.character,"spudnik");assert.equal(body.payload.placement,"secret_stash");}const row={kind:body.kind,key:body.key,revision:body.expected+1,status:body.status,payload:body.payload,starts_at:body.starts,ends_at:body.ends,drop_id:body.drop,display_order:body.order};brandRecords=[...brandRecords.filter(r=>r.kind!==row.kind||r.key!==row.key),row];return reply({ok:true,result:row});}
   if(u.pathname==="/api/customer/v2/checkout"&&body.action==="current")return reply({ok:true,previewOnly:true,result:{id:order,dropId:drop,slotId:slot,state:"held",subtotalCents:999,revision:1}});
-  if(u.pathname==="/api/customer/v2/payment"&&body.action==="status")return reply({ok:true,previewOnly:true,result:{id:order,state:v2Payment,subtotalCents:999,expiresAt:null}});
+  if(u.pathname==="/api/customer/v2/payment"&&body.action==="status"){paymentStatusReads++;assert.equal(body.id,order);return reply({ok:true,previewOnly:true,result:{id:order,state:v2Payment,subtotalCents:999,expiresAt:null}});}
   if(u.pathname==="/api/customer/v2/pickup"&&body.action==="read")return reply({ok:true,previewOnly:true,result:{name:"Fictional Customer",phone:"9035550100",color:"White",make:"Ford",model:"F-150"}});
   const v2Record=()=>({id:order,dropId:drop,state:v2Tracking,refundState:v2Refund,pickupAt:starts,pickupEndsAt:ends,confirmedAt:starts,updatedAt:starts,subtotalCents:999,taxCents:0,totalCents:999,lines:[{id:"line1",label:"The Classic",cents:999}],previewOnly:true});
   if(u.pathname==="/api/customer/v2/tracking"){assert.equal(body.id,order);if(v2TrackingUnavailable)return route.fulfill({status:503,contentType:"application/json",body:JSON.stringify({ok:false,code:"PH_CUSTOMER_CHECKOUT_UNAVAILABLE"})});return reply({ok:true,previewOnly:true,result:v2Record()});}
@@ -348,6 +348,42 @@ for(const width of [320,390,768,1280]){
   v2Payment="attached";await page.goto(origin+"/ui-audit-local?view=customer-checkout");
   await visible(page.getByRole("heading",{name:"Waiting for payment confirmation",exact:true}));
   assert.equal(await page.locator(".ph-order-status-card").count(),0);await checkWidth("V2 payment pending");await page.screenshot({path:"ui-audit-results/v2-payment-pending-"+width+".png",fullPage:true});
+  // PAY-05: exercise the real component with a controllable clock in a separate local-only page.
+  if(width===390){
+   const pollPage=await context.newPage();
+   try{
+    await pollPage.addInitScript(()=>{let hidden=false;Object.defineProperty(document,"visibilityState",{configurable:true,get:()=>hidden?"hidden":"visible"});window.__phSetHidden=value=>{hidden=value;document.dispatchEvent(new Event("visibilitychange"));};});
+    await pollPage.clock.install();
+    await pollPage.goto(origin+"/ui-audit-local?view=customer-checkout");
+    const pendingHeading=pollPage.getByRole("heading",{name:"Waiting for payment confirmation",exact:true});
+    await visible(pendingHeading);
+    // Park the first page to prevent its timer from contributing to the shared fixture count.
+    await page.goto(origin+"/ui-audit-local?view=customer-receipt");
+    await visible(pollPage.getByRole("button",{name:"Check order status",exact:true}));
+    await pollPage.evaluate(()=>window.__phSetHidden(true));
+    let base=paymentStatusReads;
+    await pollPage.clock.fastForward(60000);
+    assert.equal(paymentStatusReads,base,"hidden checkout must not poll");
+    await pollPage.evaluate(()=>window.__phSetHidden(false));
+    for(let i=0;i<20;i++){
+     const response=pollPage.waitForResponse(r=>r.url().endsWith("/api/customer/v2/payment")&&r.request().postDataJSON()?.action==="status");
+     await pollPage.clock.fastForward(16000);
+     await response;
+     await pollPage.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>resolve())));
+    }
+    assert.equal(paymentStatusReads,base+20,"automatic budget must stop at twenty");
+    await pollPage.clock.fastForward(60000);
+    assert.equal(paymentStatusReads,base+20,"exhausted budget must not poll");
+    const manual=pollPage.waitForResponse(r=>r.url().endsWith("/api/customer/v2/payment")&&r.request().postDataJSON()?.action==="status");
+    await pollPage.getByRole("button",{name:"Check order status",exact:true}).click();await manual;
+    await pollPage.getByRole("button",{name:"Check order status",exact:true}).waitFor({state:"visible"});
+    await pollPage.clock.fastForward(60000);
+    assert.equal(paymentStatusReads,base+21,"manual refresh must not reset automatic budget");
+    console.log("PAY-05 PASS: hidden pause, twenty-check ceiling, manual fallback without reset");
+   }finally{await pollPage.close();}
+   await page.goto(origin+"/ui-audit-local?view=customer-checkout");
+   await visible(page.getByRole("heading",{name:"Waiting for payment confirmation",exact:true}));
+  }
   v2Payment="paid";v2Tracking="confirmed";await page.getByRole("button",{name:"Check order status",exact:true}).click();
   await visible(page.getByRole("heading",{name:"Order confirmed",exact:true}));await visible(page.getByRole("link",{name:/Open saved receipt/}));await checkWidth("V2 confirmed");await page.screenshot({path:"ui-audit-results/v2-confirmed-"+width+".png",fullPage:true});
   v2Tracking="preparing";await page.getByRole("button",{name:"Refresh order status",exact:true}).click();await visible(page.getByRole("heading",{name:"Getting loaded",exact:true}));

@@ -24,6 +24,7 @@ function readDetails(v:unknown):PickupDetails|null{
 export default function CustomerCheckoutFlow({request,hints,localSubtotal,onBack,onReservationAttempt}:{request?:MenuV2QuoteRequest;hints?:CustomerMenuHints;localSubtotal?:number;onBack?:()=>void;onReservationAttempt?:()=>void}){
  const [slot,setSlot]=useState(""),[reservation,setReservation]=useState<OwnedReservation|null>(null),[payment,setPayment]=useState<CustomerPaymentStatus|null>(null),[details,setDetails]=useState<PickupDetails>(empty),[hasDetails,setHasDetails]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[attempted,setAttempted]=useState(false),[loaded,setLoaded]=useState(false);
  const lock=useRef(false),requestId=useRef<string|null>(null),heading=useRef<HTMLHeadingElement>(null);
+ const pollBudget=useRef({id:"",checks:0,lastStarted:0});
  const [savedDetails,setSavedDetails]=useState<PickupDetails>(empty);
  const unsavedDetails=payment?.state==="reserved"&&(Object.keys(details) as (keyof PickupDetails)[]).some(key=>details[key]!==savedDetails[key]);
  useEffect(()=>{const protect=(event:Event)=>{if(unsavedDetails)event.preventDefault();};window.addEventListener(NAVIGATION_CHECK,protect);return ()=>window.removeEventListener(NAVIGATION_CHECK,protect);},[unsavedDetails]);
@@ -118,27 +119,29 @@ export default function CustomerCheckoutFlow({request,hints,localSubtotal,onBack
  },[recoverOnly]);
  useEffect(()=>{
   if(!activeId||!pending||busy)return;
-  const controller=new AbortController();let stopped=false,inFlight=false,settled=false,timer:ReturnType<typeof setTimeout>|undefined,checks=0,lastStarted=0;
+  if(pollBudget.current.id!==activeId)pollBudget.current={id:activeId,checks:0,lastStarted:0};
+  const budget=pollBudget.current;
+  const controller=new AbortController();let stopped=false,inFlight=false,settled=false,timer:ReturnType<typeof setTimeout>|undefined;
   function clear(){if(timer!==undefined){clearTimeout(timer);timer=undefined;}}
-  function eligible(){return !stopped&&!settled&&!inFlight&&checks<PAYMENT_STATUS_MAX_CHECKS&&document.visibilityState==="visible";}
+  function eligible(){return !stopped&&!settled&&!inFlight&&budget.checks<PAYMENT_STATUS_MAX_CHECKS&&document.visibilityState==="visible";}
   function schedule(delay:number){clear();if(eligible())timer=setTimeout(()=>{timer=undefined;void poll();},delay);}
   async function poll(){
    if(!eligible())return;
-   inFlight=true;lastStarted=Date.now();checks++;
+   inFlight=true;budget.lastStarted=Date.now();budget.checks++;
    try{
     const next=readCustomerPayment(await customerPost("payment",{action:"status",id:activeId},controller.signal),activeId!);
     if(stopped)return;
     setPayment(next);settled=!isPending(next);
    }catch{/* Preserve the last verified state; manual status refresh remains available. */}
-   finally{inFlight=false;if(!stopped&&!settled)schedule(paymentStatusDelay(checks));}
+   finally{inFlight=false;if(!stopped&&!settled)schedule(paymentStatusDelay(budget.checks));}
   }
   function wake(){
    if(document.visibilityState!=="visible"){clear();return;}
    if(!eligible())return;
-   const wait=Math.max(0,5000-(Date.now()-lastStarted));
+   const wait=Math.max(0,paymentStatusDelay(budget.checks)-(Date.now()-budget.lastStarted));
    schedule(wait);
   }
-  schedule(paymentStatusDelay(0));document.addEventListener("visibilitychange",wake);window.addEventListener("focus",wake);
+  schedule(paymentStatusDelay(budget.checks));document.addEventListener("visibilitychange",wake);window.addEventListener("focus",wake);
   return()=>{stopped=true;controller.abort();clear();document.removeEventListener("visibilitychange",wake);window.removeEventListener("focus",wake);};
  },[activeId,pending,busy]);
  return <section className="ph-customer-checkout" aria-labelledby="customer-checkout-title">
@@ -157,7 +160,7 @@ export default function CustomerCheckoutFlow({request,hints,localSubtotal,onBack
   {!reservation&&recoverOnly&&<section className="ph-custom-section"><h2>Find your checkout</h2><p role="status">{loaded?"Check this browser for your most recent order.":"Finding your checkout…"}</p><button className="cta" disabled={busy||!loaded} onClick={resume}>Check my order</button>{loaded&&<div className="ph-actions ph-recovery-next"><Link className="ph-secondary" href="/checkout/receipt">Recover a saved receipt</Link><Link className="ph-secondary" href="/drops">Browse pickup drops</Link></div>}</section>}
   {reservation&&<div className={payment?.state==="paid"?"ph-paid-order-layout":"ph-menu-custom-grid"}><div>
    {payment?.state==="paid"?<CustomerTrackingPanel key={reservation.id} id={reservation.id} dropId={reservation.dropId}/>:terminal?<section className="ph-custom-section"><h2>Reservation released</h2><p>No further payment is needed for this checkout.</p>{request&&<Link className="cta" href={"/menu?customer=1&drop="+request.dropId}>Return to menu</Link>}</section>:!payment?<section className="ph-custom-section"><h2>Checking reservation</h2><button className="cta" disabled={busy} onClick={()=>void operation(()=>inspect(reservation))}>Recover checkout</button></section>:<>
-   {pending?<section className="ph-custom-section ph-payment-pending"><p className="eyebrow">PAYMENT VERIFICATION</p><h2>Waiting for payment confirmation</h2><p role="status">Confirmation may take several minutes. We check the original checkout automatically while this page is visible. If confirmation is delayed, check order status again; do not pay again or create a replacement order.</p><button className="cta" disabled={busy} onClick={refresh}>Check order status</button><button className="ph-back" disabled={busy} onClick={pay}>Resume original test checkout</button></section>:<form className="ph-custom-section ph-pickup-form" onSubmit={e=>{e.preventDefault();void pay();}}>
+   {pending?<section className="ph-custom-section ph-payment-pending"><p className="eyebrow">PAYMENT VERIFICATION</p><h2>Waiting for payment confirmation</h2><p role="status">Confirmation may take several minutes. We check the original checkout automatically for a limited time while this page is visible. If confirmation is delayed, check order status again; do not pay again or create a replacement order.</p><button className="cta" disabled={busy} onClick={refresh}>Check order status</button><button className="ph-back" disabled={busy} onClick={pay}>Resume original test checkout</button></section>:<form className="ph-custom-section ph-pickup-form" onSubmit={e=>{e.preventDefault();void pay();}}>
     <div className="ph-checkout-stage-head"><div><p className="eyebrow">STEP 02 · PICKUP DETAILS</p><h2>Pickup contact</h2><p>Tell us who will collect the order.</p></div></div>{reservedSlot&&<p className="ph-pickup-selected"><strong>Pickup:</strong> {pickupTime(reservedSlot.startsAt)}</p>}<fieldset disabled={busy||payment.state!=="reserved"}>
     <label>Pickup name<input required autoComplete="name" maxLength={80} value={details.name} onChange={e=>update("name",e.target.value)}/></label>
     <label>Phone number<input required type="tel" autoComplete="tel" maxLength={32} value={details.phone} onChange={e=>update("phone",e.target.value)}/></label>
