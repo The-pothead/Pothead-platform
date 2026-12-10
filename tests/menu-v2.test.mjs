@@ -922,3 +922,48 @@ test("PH-053J.9 fifty distinct payment events drain in twenty-five bounded virtu
  assert.equal(pending.length,0);assert.equal(claimed,50);assert.equal(retrieved,50);assert.equal(refunds,25);
  const idle=await tick();assert.equal(idle.status,200);assert.equal((await idle.json()).payment.completed,0);assert.equal(completed.size,50);
 });
+
+import {categoryTaxParityCandidate,compareTaxParity} from "../lib/menu-v2-tax-parity.ts";
+const parityCategory={id:"fictional_category_fixture",revision:1,mode:"configured",rateBasisPoints:825,rounding:"line_half_up",taxable:{potato:true,topping:true,container:true,combo:true,side:true,drink:false}};
+function parityFixture(){
+ const {q,k}=amountFixture(),candidate=categoryTaxParityCandidate(q,k,parityCategory),amounts=candidate.amounts;
+ // Independently recompute the calculator-shaped fixture with integer arithmetic.
+ const lines=candidate.calculatorLines, taxable=lines.filter(l=>parityCategory.taxable[l.kind]);
+ const subtotalCents=lines.reduce((n,l)=>n+l.cents,0),taxableCents=taxable.reduce((n,l)=>n+l.cents,0);
+ const taxCents=taxable.reduce((n,l)=>n+Number((BigInt(l.cents)*825n+5000n)/10000n),0);
+ const calculator={subtotalCents,taxableCents,taxCents,totalCents:subtotalCents+taxCents,previewOnly:true};
+ const observation={environment:"fictional_tax_parity",currency:"usd",livemode:false,complete:true,subtotalCents,taxCents,totalCents:subtotalCents+taxCents,discountCents:0,shippingCents:0,lines:lines.filter(l=>l.cents>0).map(l=>{const tax=parityCategory.taxable[l.kind]?Number((BigInt(l.cents)*825n+5000n)/10000n):0;return {reference:l.id,subtotalCents:l.cents,taxCents:tax,totalCents:l.cents+tax};})};
+ return {q,k,candidate,amounts,calculator,observation};
+}
+test("PAY-07 fictional category mapping covers potato, topping, container, combo, side and drink without enabling checkout",()=>{
+ const {q,k,candidate,amounts,calculator,observation}=parityFixture();
+ assert.deepEqual(new Set(candidate.calculatorLines.map(l=>l.kind)),new Set(["potato","topping","container","combo","side","drink"]));
+ assert.equal(amounts.lines.filter(l=>l.kind==="drink").every(l=>l.taxable===false),true);
+ assert.equal(amounts.subtotalCents,2794);
+ assert.equal(calculator.taxableCents,2495);
+ assert.ok(amounts.taxCents>0);
+ assert.deepEqual(compareTaxParity(amounts,calculator,observation),{matched:true,reason:"fictional_calculation_match"});
+ assert.throws(()=>categoryTaxParityCandidate(q,k,{...parityCategory,taxable:{potato:true}}),/PH_TAX_PARITY_CANDIDATE_INVALID/);
+ assert.throws(()=>categoryTaxParityCandidate(q,k,{...parityCategory,rateBasisPoints:0}),/PH_TAX_PARITY_CANDIDATE_INVALID/);
+ assert.throws(()=>customerTestSessionParameters({reservation_id:"55555555-5555-4555-8555-555555555555",amounts,created_epoch:1800000000,expires_epoch:1800002100,return_origin:CUSTOMER_TEST_ORIGIN,phase:"creating",session_id:null}),/PH_INVALID_V2_PAYMENT_QUOTE/);
+});
+test("PAY-07 mismatched independent calculation, provider totals, currency and incomplete observations fail closed",()=>{
+ const {amounts,calculator,observation}=parityFixture();
+ assert.equal(compareTaxParity(amounts,{...calculator,taxableCents:calculator.taxableCents+1},observation).reason,"calculator_mismatch");
+ for(const bad of [{...observation,taxCents:0},{...observation,livemode:true},{...observation,complete:false},{...observation,currency:"eur"},{...observation,discountCents:1},{...observation,environment:"pothead-v2-customer-test"}])assert.equal(compareTaxParity(amounts,calculator,bad).reason,"provider_totals_mismatch");
+ assert.throws(()=>compareTaxParity({...amounts,taxCents:amounts.taxCents+1,totalCents:amounts.totalCents+1},calculator,observation),/PH_INVALID_V2_PAYMENT_QUOTE/);
+});
+test("PAY-07 aggregate equality cannot hide swapped tax allocation or duplicate charge references",()=>{
+ const {amounts,calculator,observation}=parityFixture();
+ const bad=structuredClone(observation);const taxed=bad.lines.find(l=>l.taxCents>0),untaxed=bad.lines.find(l=>l.taxCents===0);
+ taxed.taxCents--;taxed.totalCents--;untaxed.taxCents++;untaxed.totalCents++;
+ assert.equal(compareTaxParity(amounts,calculator,bad).reason,"provider_lines_mismatch");
+ const duplicate=structuredClone(observation);duplicate.lines[1].reference=duplicate.lines[0].reference;
+ assert.equal(compareTaxParity(amounts,calculator,duplicate).reason,"provider_lines_mismatch");
+ assert.equal(compareTaxParity(amounts,calculator,{...observation,lines:[...observation.lines].reverse()}).matched,true);
+});
+test("PAY-07 order-level rounding with an unallocated cent does not claim line parity",()=>{
+ const amounts={currency:"usd",version:2,policy:{id:"rounding_fixture",revision:1,mode:"configured",rateBasisPoints:825,rounding:"order_half_up"},lines:[{id:"a",kind:"potato",key:"classic",label:"Fixture A",cents:6,taxable:true},{id:"b",kind:"topping",key:"bacon",label:"Fixture B",cents:6,taxable:true},{id:"c",kind:"drink",key:"water",label:"Fixture C",cents:100,taxable:false}],subtotalCents:112,taxableCents:12,taxCents:1,totalCents:113};
+ const calculator={subtotalCents:112,taxableCents:12,taxCents:1,totalCents:113,previewOnly:true};
+ assert.equal(compareTaxParity(amounts,calculator,{}).reason,"rounding_allocation_unverified");
+});
