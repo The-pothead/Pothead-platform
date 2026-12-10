@@ -1,5 +1,12 @@
 # PH-051 customer recovery — supervised preview runbook
 
+## PH-053J.10 current worker verification (supersedes historical capacity statements below)
+
+- Preview V11 uses the approved V10 source; owner reported exact bounded batch flag enabled. Up to two sequential payment jobs per scheduled tick if time permits, default/off one. Refund remains at most one. 55s scheduler HTTP timeout; opt-in payment path 45s budget, 5s per-request cap and 30s remaining admission reserve. No live capacity claim.
+- Run the read-only `database/ops/preview_customer_recovery_snapshot.sql` ONLY against verified Pothead-preview, using a privileged operator session. No rows/error means unknown, not healthy. Inspect exact command and owner booleans, scheduler HTTP status and success age, cooldown, heartbeat, queue and lease counts. A healthy idle tick does not establish loaded throughput or independent alert delivery.
+- At 03:56 UTC on Dec 10 (21:56 CT Dec 9), scheduler and heartbeat were healthy, 1201 starts/completions, zero outstanding/held. If unexpected failure follows bounded activation, owner can remove/set only `POTHEAD_MENU_V2_CUSTOMER_BOUNDED_BATCH_ENABLED=false`; verify subsequent natural ticks. Never bypass cooldown, change existing payment gates, or manually edit ledgers. Exact source rollback is documented in PH-053J.6; separately authorize before deploying.
+- Independent alerting remains on hold. These manual diagnostics do not replace independent monitoring.
+
 ## PH-052E preview scheduler — current operational configuration
 
 Installed in Pothead-preview (`yozgttytfcfornpsxcie`) only on December 8, 2026 after explicit authorization. The separate legacy five-minute commerce scheduler is unchanged. No production changes or refund submission authorized.
