@@ -898,3 +898,27 @@ test("PH-053J.7 bounded Edge paid-session recovery performs only verified retrie
  assert.deepEqual(await run("slow"),{...success,claims:1,reads:1,retrievals:1,finished:[0]});
  for(const mode of ["provider-failure","wrong-amount"])assert.deepEqual(await run(mode),{...success,status:503,claims:1,reads:1,retrievals:1,finished:[],failed:[{job:"evt_fixture_0",lease:"lease_0"}],heartbeat:[{p_ticket:"1",p_ok:false}]});
 });
+
+test("PH-053J.9 fifty distinct payment events drain in twenty-five bounded virtual ticks",async()=>{
+ const {row,facts}=customerTestFixture(),origin="https://yozgttytfcfornpsxcie.supabase.co",url=origin+"/functions/v1/pothead-customer-sandbox";
+ const env={SUPABASE_URL:origin,SUPABASE_SECRET_KEYS:JSON.stringify({default:"sb_secret_fixture_0123456789"}),POTHEAD_STRIPE_SECRET_KEY:"sk_test_fixture",POTHEAD_MENU_V2_CUSTOMER_WEBHOOK_SECRET:"whsec_fixture",POTHEAD_MENU_V2_CUSTOMER_WORKER_SECRET:"a".repeat(64),POTHEAD_MENU_V2_CUSTOMER_EDGE_ENABLED:"true",POTHEAD_MENU_V2_CUSTOMER_BOUNDED_BATCH_ENABLED:"true"};
+ const jobs=Array.from({length:50},(_,i)=>({id:"evt_burst_"+i,reservationId:"77777777-7777-4777-8777-"+String(i+1).padStart(12,"0"),sessionId:"cs_test_Burst"+i,kind:"poll",lease:"lease_"+i,attempt:1}));
+ const pending=[...jobs],completed=new Set();let claimed=0,retrieved=0,refunds=0;
+ const send=async(u,init)=>{
+  const name=u.split("/").at(-1),body=init.body?JSON.parse(init.body):null;
+  if(name==="account")return Response.json({object:"account",id:"acct_1UjDXh6fw1yRX0kQ"});
+  if(name==="pothead_menu_v2_customer_refund_worker"&&body.p_action==="claim"){refunds++;return Response.json(null);}
+  if(name==="pothead_menu_v2_customer_settlement_worker"){const j=jobs.find(j=>j.reservationId===body.p_id);assert.equal(body.p_action,"read");assert.ok(j);return Response.json({id:j.reservationId,state:"attached",stored:{...row,reservation_id:j.reservationId,phase:"attached",session_id:j.sessionId}});}
+  if(u.startsWith("https://api.stripe.com/v1/checkout/sessions/")){const j=jobs.find(j=>j.sessionId===name);assert.ok(j);assert.equal(init.method,"GET");retrieved++;return Response.json({...facts,id:j.sessionId,client_reference_id:j.reservationId,metadata:{...facts.metadata,reservation_id:j.reservationId},status:"complete",payment_status:"paid",payment_intent:"pi_Burst"+jobs.indexOf(j)});}
+  if(name==="pothead_menu_v2_customer_recovery_worker"){
+   if(body.p_action==="schedule")return Response.json(0);
+   if(body.p_action==="claim"){const j=pending.shift()??null;if(j)claimed++;return Response.json(j);}
+   if(body.p_action==="finish"){const j=jobs.find(j=>j.id===body.p_payload.job);assert.ok(j);assert.equal(body.p_payload.lease,j.lease);assert.equal(body.p_payload.facts.id,j.sessionId);assert.equal(body.p_payload.facts.client_reference_id,j.reservationId);assert.equal(completed.has(j.id),false);completed.add(j.id);return Response.json({state:"done",code:"confirm_once"});}
+  }
+  throw Error("unexpected fixture call");
+ };
+ const tick=()=>customerEdge(new Request(url,{method:"POST",headers:{Authorization:"Bearer "+"a".repeat(64)},body:JSON.stringify({action:"tick"})}),env,send,()=>1800000000,()=>0);
+ for(let i=1;i<=25;i++){const res=await tick();assert.equal(res.status,200);assert.equal((await res.json()).payment.completed,2);assert.equal(completed.size,i*2);}
+ assert.equal(pending.length,0);assert.equal(claimed,50);assert.equal(retrieved,50);assert.equal(refunds,25);
+ const idle=await tick();assert.equal(idle.status,200);assert.equal((await idle.json()).payment.completed,0);assert.equal(completed.size,50);
+});
