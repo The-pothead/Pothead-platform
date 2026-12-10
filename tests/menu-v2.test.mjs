@@ -855,3 +855,46 @@ test("PH-053J bounded batch Edge entrypoint forwards exact opt-in and no alterna
  for(const value of [undefined,"false","1","TRUE"," true"])assert.equal(customerEdgeConfig({...env,POTHEAD_MENU_V2_CUSTOMER_BOUNDED_BATCH_ENABLED:value}).boundedBatch,false);
  assert.equal(customerEdgeConfig({...env,POTHEAD_MENU_V2_CUSTOMER_BOUNDED_BATCH_ENABLED:"true"}).boundedBatch,true);
 });
+
+
+test("PH-053J.7 bounded Edge paid-session recovery performs only verified retrieval and fenced completion",async()=>{
+ const origin="https://yozgttytfcfornpsxcie.supabase.co",url=origin+"/functions/v1/pothead-customer-sandbox",env={SUPABASE_URL:origin,SUPABASE_SECRET_KEYS:JSON.stringify({default:"sb_secret_fixture_0123456789"}),POTHEAD_STRIPE_SECRET_KEY:"sk_test_fixture",POTHEAD_MENU_V2_CUSTOMER_WEBHOOK_SECRET:"whsec_fixture",POTHEAD_MENU_V2_CUSTOMER_WORKER_SECRET:"a".repeat(64),POTHEAD_MENU_V2_CUSTOMER_EDGE_ENABLED:"true",POTHEAD_MENU_V2_CUSTOMER_HEARTBEAT_ENABLED:"true",POTHEAD_MENU_V2_CUSTOMER_BOUNDED_BATCH_ENABLED:"true"};
+ const {id,row,facts}=customerTestFixture();
+ const ids=[id,"66666666-6666-4666-8666-666666666666"];
+ const sids=[facts.id,"cs_test_CustomerFixtureTwo"];
+ async function run(mode){
+  let clock=0,claims=0,reads=0,retrievals=0,refunds=0;const finished=[],failed=[],heartbeat=[];
+  const send=async(u,init)=>{
+   const name=u.split("/").at(-1),body=init.body?JSON.parse(init.body):null;
+   assert.ok(init.signal instanceof AbortSignal);
+   if(name==="account")return Response.json({object:"account",id:"acct_1UjDXh6fw1yRX0kQ"});
+   if(name==="pothead_menu_v2_customer_heartbeat_start")return Response.json("1");
+   if(name==="pothead_menu_v2_customer_heartbeat_finish"){heartbeat.push(body);return Response.json(true);}
+   if(name==="pothead_menu_v2_customer_refund_worker"&&body.p_action==="claim"){refunds++;return Response.json(null);}
+   if(name==="pothead_menu_v2_customer_settlement_worker"){
+    assert.equal(body.p_action,"read");const i=reads++;assert.equal(body.p_id,ids[i]);
+    return Response.json({id:ids[i],state:"attached",stored:{...row,reservation_id:ids[i],phase:"attached",session_id:sids[i]}});
+   }
+   if(u.startsWith("https://api.stripe.com/v1/checkout/sessions/")){
+    const i=retrievals++;assert.equal(init.method,"GET");assert.equal(name,sids[i]);assert.equal(init.body,undefined);
+    if(mode==="provider-failure")return Response.json({}, {status:503});
+    if(mode==="slow")clock=16000;
+    const paid={...facts,id:sids[i],client_reference_id:ids[i],metadata:{...facts.metadata,reservation_id:ids[i]},status:"complete",payment_status:"paid",payment_intent:"pi_Fixture"+i};
+    return Response.json(mode==="wrong-amount"?{...paid,amount_total:1}:paid);
+   }
+   if(name==="pothead_menu_v2_customer_recovery_worker"){
+    if(body.p_action==="schedule")return Response.json(2);
+    if(body.p_action==="claim"){const i=claims++;assert.ok(i<2);return Response.json({id:"evt_fixture_"+i,reservationId:ids[i],sessionId:sids[i],kind:"webhook",lease:"lease_"+i,attempt:1});}
+    if(body.p_action==="finish"){const i=finished.length;assert.equal(body.p_payload.job,"evt_fixture_"+i);assert.equal(body.p_payload.lease,"lease_"+i);assert.equal(body.p_payload.facts.id,sids[i]);assert.equal(body.p_payload.facts.payment_intent,"pi_Fixture"+i);finished.push(i);return Response.json({state:"done",code:"confirm_once"});}
+    if(body.p_action==="fail"){failed.push(body.p_payload);return Response.json("queued");}
+   }
+   throw Error("unexpected fixture call");
+  };
+  const res=await customerEdge(new Request(url,{method:"POST",headers:{Authorization:"Bearer "+"a".repeat(64)},body:JSON.stringify({action:"tick"})}),env,send,()=>1800000000,()=>clock);
+  return {status:res.status,claims,reads,retrievals,refunds,finished,failed,heartbeat};
+ }
+ const success={status:200,claims:2,reads:2,retrievals:2,refunds:1,finished:[0,1],failed:[],heartbeat:[{p_ticket:"1",p_ok:true}]};
+ assert.deepEqual(await run("fast"),success);
+ assert.deepEqual(await run("slow"),{...success,claims:1,reads:1,retrievals:1,finished:[0]});
+ for(const mode of ["provider-failure","wrong-amount"])assert.deepEqual(await run(mode),{...success,status:503,claims:1,reads:1,retrievals:1,finished:[],failed:[{job:"evt_fixture_0",lease:"lease_0"}],heartbeat:[{p_ticket:"1",p_ok:false}]});
+});
