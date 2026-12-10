@@ -14,7 +14,7 @@ export function webhookConfig(env:Record<string,string|undefined>=process.env):W
  const stripe=stripeTestConfig(env),signingSecret=env.POTHEAD_STRIPE_WEBHOOK_SECRET;
  return stripe&&env.POTHEAD_STRIPE_WEBHOOK_ENABLED==="true"&&signingSecret&&/^whsec_[A-Za-z0-9]+$/.test(signingSecret)?{stripe,signingSecret}:null;
 }
-export function verifyWebhook(raw:Uint8Array,header:string|null,secret:string,now:number):WebhookEvent|null{
+export function verifyWebhook(raw:Uint8Array,header:string|null,secret:string,now:number,environment:"pothead-test"|"pothead-v2-customer-test"="pothead-test"):WebhookEvent|null{
  if(raw.byteLength===0||raw.byteLength>maxBody||!header||header.length>8192||!/^whsec_[A-Za-z0-9]+$/.test(secret)||!Number.isSafeInteger(now))throw Error("PH_WEBHOOK_INVALID");
  const fields=header.split(",").map(s=>s.trim());
  const times=fields.filter(s=>s.startsWith("t="));
@@ -31,7 +31,7 @@ export function verifyWebhook(raw:Uint8Array,header:string|null,secret:string,no
  const s=event.data?.object;
  if(!s||s.object!=="checkout.session"||s.livemode!==false||typeof s.id!=="string"||!sessionPattern.test(s.id))throw Error("PH_WEBHOOK_INVALID");
  // Unrelated sandbox sessions are not Pothead events.
- if(s.metadata?.environment!=="pothead-test")return null;
+ if(s.metadata?.environment!==environment)return null;
  if(typeof s.metadata.reservation_id!=="string"||!uuid.test(s.metadata.reservation_id)||s.client_reference_id!==s.metadata.reservation_id)throw Error("PH_WEBHOOK_INVALID");
  return {id:event.id,holdId:s.metadata.reservation_id,sessionId:s.id};
 }

@@ -1,6 +1,7 @@
 import {cookies,headers as requestHeaders} from "next/headers";
 import {COOKIE,sameOrigin} from "../../../../lib/owner-auth";
 import {ownerRpc,ownerWorkspaceConfig} from "../../../../lib/preview-api";
+import {customerCheckoutConfig} from "../../../../lib/customer-checkout-transport";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"no-store"};
 const respond=(body:unknown,status=200)=>Response.json(body,{status,headers});
@@ -32,6 +33,29 @@ export async function POST(req:Request){
   if(b.action==="drop_status"&&Object.keys(b).length===3&&uuid(b.drop)&&["published","closed"].includes(b.target)){
    const r=await ownerRpc(cfg,token,"drop_status",{p_drop:b.drop,p_target:b.target});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);
   }
+  if(["menu_v2_customer_kitchen","menu_v2_customer_finance","menu_v2_customer_receipt"].includes(b.action)){
+   const customer=customerCheckoutConfig();
+   if(!customer||customer.origin!==cfg.origin)return respond({ok:false},503);
+   const validOffset=Number.isSafeInteger(b.offset)&&b.offset>=0&&b.offset<=10000&&b.offset%20===0;
+   if(b.action==="menu_v2_customer_kitchen"&&Object.keys(b).length===4&&uuid(b.drop)&&(b.slot===null||uuid(b.slot))&&validOffset){const r=await ownerRpc(cfg,token,b.action,{p_drop:b.drop,p_slot:b.slot,p_offset:b.offset});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+   if(b.action==="menu_v2_customer_finance"&&Object.keys(b).length===3&&uuid(b.drop)&&validOffset){const r=await ownerRpc(cfg,token,b.action,{p_drop:b.drop,p_offset:b.offset});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+   if(b.action==="menu_v2_customer_receipt"&&Object.keys(b).length===3&&uuid(b.drop)&&uuid(b.id)){const r=await ownerRpc(cfg,token,b.action,{p_drop:b.drop,p_id:b.id});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+   return respond({ok:false},400);
+  }
+  if(b.action==="menu_v2_customer_fulfill"&&Object.keys(b).length===7&&uuid(b.drop)&&uuid(b.id)&&uuid(b.request)&&["confirmed","preparing","ready"].includes(b.expected)&&["preparing","ready","collected"].includes(b.next)&&typeof b.verified==="boolean"){
+   const customer=customerCheckoutConfig();if(!customer||customer.origin!==cfg.origin)return respond({ok:false},503);
+   const r=await ownerRpc(cfg,token,"menu_v2_customer_fulfill",{p_drop:b.drop,p_id:b.id,p_request:b.request,p_expected:b.expected,p_next:b.next,p_verified:b.verified});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);
+  }
+  if(b.action==="menu_v2_fulfill"&&Object.keys(b).length===8&&uuid(b.drop)&&uuid(b.id)&&uuid(b.request)&&["confirmed","preparing","ready"].includes(b.expected)&&["preparing","ready","collected"].includes(b.next)&&["white_pickup","blue_sedan","black_suv"].includes(b.vehicle)&&typeof b.verified==="boolean"){const r=await ownerRpc(cfg,token,"menu_v2_fulfill",{p_drop:b.drop,p_id:b.id,p_request:b.request,p_expected:b.expected,p_next:b.next,p_vehicle:b.vehicle,p_verified:b.verified});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+  if(b.action==="menu_v2_receipt"&&Object.keys(b).length===3&&uuid(b.drop)&&uuid(b.id)){const r=await ownerRpc(cfg,token,"menu_v2_receipt",{p_drop:b.drop,p_id:b.id});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+  if(b.action==="menu_v2_finance"&&Object.keys(b).length===3&&uuid(b.drop)&&Number.isSafeInteger(b.offset)&&b.offset>=0&&b.offset<=10000&&b.offset%20===0){const r=await ownerRpc(cfg,token,"menu_v2_finance",{p_drop:b.drop,p_offset:b.offset});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+  if(b.action==="menu_v2_kitchen"&&Object.keys(b).length===4&&uuid(b.drop)&&(b.slot===null||uuid(b.slot))&&Number.isSafeInteger(b.offset)&&b.offset>=0&&b.offset<=10000&&b.offset%20===0){const r=await ownerRpc(cfg,token,"menu_v2_kitchen",{p_drop:b.drop,p_slot:b.slot,p_offset:b.offset});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+  if(b.action==="menu_v2_stock"&&Object.keys(b).length===3&&uuid(b.drop)&&Number.isSafeInteger(b.revision)&&b.revision>0){const r=await ownerRpc(cfg,token,"menu_v2_stock",{p_drop:b.drop,p_revision:b.revision});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+  if(b.action==="save_menu_v2_stock"&&Object.keys(b).length===4&&uuid(b.drop)&&Number.isSafeInteger(b.revision)&&b.revision>0&&b.budget&&typeof b.budget==="object"&&!Array.isArray(b.budget)&&Object.values(b.budget).every(v=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0&&v<=100000000)){const r=await ownerRpc(cfg,token,"save_menu_v2_stock",{p_drop:b.drop,p_revision:b.revision,p_budget:b.budget});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+  if(b.action==="menu_v2_drop"&&Object.keys(b).length===2&&uuid(b.drop)){const r=await ownerRpc(cfg,token,"menu_v2_drop",{p_drop:b.drop});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+  if(b.action==="save_menu_v2_drop"&&Object.keys(b).length===6&&uuid(b.id)&&uuid(b.drop)&&Number.isSafeInteger(b.expected)&&b.expected>=0&&b.versions&&typeof b.versions==="object"&&!Array.isArray(b.versions)&&b.selection&&typeof b.selection==="object"&&!Array.isArray(b.selection)){const r=await ownerRpc(cfg,token,"save_menu_v2_drop",{p_id:b.id,p_drop:b.drop,p_expected:b.expected,p_versions:b.versions,p_selection:b.selection});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+  if(b.action==="menu_v2"&&Object.keys(b).length===1){const r=await ownerRpc(cfg,token,"menu_v2");return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
+  if(b.action==="save_menu_v2"&&Object.keys(b).length===6&&uuid(b.id)&&["recipe","topping","side","drink","policy","drop"].includes(b.kind)&&typeof b.key==="string"&&Number.isSafeInteger(b.expected)&&b.expected>=0&&b.payload&&typeof b.payload==="object"&&!Array.isArray(b.payload)){const r=await ownerRpc(cfg,token,"save_menu_v2",{p_id:b.id,p_kind:b.kind,p_key:b.key,p_expected:b.expected,p_payload:b.payload});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
   if(b.action==="menu"&&Object.keys(b).length===1){const r=await ownerRpc(cfg,token,"menu");return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
   if(b.action==="inventory_definition"&&Object.keys(b).length===6&&uuid(b.id)&&[b.sku,b.name,b.kind,b.unit].every(v=>typeof v==="string")){const r=await ownerRpc(cfg,token,"inventory_definition",{p_id:b.id,p_sku:b.sku,p_name:b.name,p_kind:b.kind,p_unit:b.unit});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}
   if(b.action==="save_recipe"&&Object.keys(b).length===7&&uuid(b.id)&&typeof b.menu==="string"&&Number.isInteger(b.price)&&typeof b.description==="string"&&typeof b.allergens==="string"&&Array.isArray(b.components)){const r=await ownerRpc(cfg,token,"save_recipe",{p_id:b.id,p_menu:b.menu,p_price:b.price,p_description:b.description,p_allergens:b.allergens,p_components:b.components});return respond(r.ok?{ok:true,result:r.data}:{ok:false,...r.data},r.status);}

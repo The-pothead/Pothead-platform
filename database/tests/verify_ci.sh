@@ -177,6 +177,126 @@ psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/receipt_recovery.te
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/049_permanent_checkout_origin.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/permanent_checkout_origin.test.sql
 
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/050_menu_v2_drafts.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_drafts.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/051_menu_v2_drop_snapshots.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_drop_snapshots.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/052_menu_v2_stock_rehearsal.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_stock_rehearsal.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/053_menu_v2_owner_stock.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_owner_stock.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/054_menu_v2_reservation_rehearsal.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_reservation_rehearsal.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/055_menu_v2_rehearsal_transport.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_rehearsal_transport.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/056_menu_v2_payment_quotes.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_payment_quotes.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/057_menu_v2_payment_outcomes.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_payment_outcomes.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/058_menu_v2_payment_worker.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_payment_worker.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/059_menu_v2_payment_recovery_view.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_payment_recovery_view.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/060_menu_v2_kitchen_queue.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_kitchen_queue.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/061_menu_v2_receipt_finance.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_receipt_finance.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/062_menu_v2_fulfillment.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/063_menu_v2_fulfillment_queue.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_fulfillment.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/064_menu_v2_customer_sessions.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_sessions.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/065_menu_v2_customer_publication.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_publication.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/066_menu_v2_customer_reservations.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_reservations.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/067_menu_v2_customer_payment.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_payment.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/068_menu_v2_customer_payment_worker.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_payment_worker.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/069_menu_v2_customer_payment_recovery.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_payment_recovery.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/070_menu_v2_customer_checkout_worker.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_checkout_worker.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/071_menu_v2_customer_pickup_details.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_pickup_details.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/072_menu_v2_customer_publication_owner.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_publication_owner.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/073_menu_v2_customer_owner_reports.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_owner_reports.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/074_menu_v2_customer_fulfillment.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_fulfillment.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/075_menu_v2_customer_refund_approval.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_refund_approval.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/076_menu_v2_customer_refund_execution.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_refund_execution.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/077_menu_v2_customer_receipt_access.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_receipt_access.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/078_menu_v2_customer_tax_policy.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_tax_policy.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/079_menu_v2_customer_exceptions.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_exceptions.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/080_brand_content.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/brand_content.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/081_menu_v2_experiments.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_experiments.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/082_menu_v2_discovery.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_discovery.test.sql
+
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/083_menu_v2_experiment_archive.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/084_menu_v2_recovery_priority.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_recovery_priority.test.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_outage.test.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/085_menu_v2_recovery_health.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_recovery_health.test.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_backlog.test.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_distinct_recovery.test.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/086_menu_v2_recovery_heartbeat.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_recovery_heartbeat.test.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/087_menu_v2_monitor_snapshot.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_monitor_snapshot.test.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/088_menu_v2_checkout_abuse.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_checkout_abuse.test.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_scheduler_batch_compat.test.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_scheduler_install.test.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/legacy_scheduler_candidate.test.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_experiment_archive.test.sql
+
 # Persistent final race fixtures must run after every rollback-only suite.
 bash database/tests/commerce_race_ci.sh
+bash database/tests/menu_v2_stock_race_ci.sh
+bash database/tests/menu_v2_customer_race_ci.sh
 
+bash database/tests/menu_v2_checkout_abuse_race_ci.sh

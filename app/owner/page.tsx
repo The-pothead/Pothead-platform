@@ -25,8 +25,8 @@ export default async function Owner({searchParams}:{searchParams:Promise<{state?
     const initialData=report?.ok?report.data as Snapshot:null;
     return <main className="owner-app"><DemoOperations initialSection={initialSection} initialPaymentDrop={initialDrop} initialPaymentData={initialData} initialPaymentOrder={isOwnerRouteId(params.order)?params.order:""}/></main>;
   }
-  return <div className="storefront-shell"><main className="wrap"><SiteNav ownerPage/>
-    <section className="ph-compact-intro"><p className="eyebrow">PRIVATE OWNER WORKSPACE</p><h1>Sign in.</h1>
+  return <div className="storefront-shell"><main className="wrap"><a className="ph-skip" href="#owner-sign-in">Skip to sign in</a><SiteNav ownerPage/>
+    <section className="ph-compact-intro"><p className="eyebrow">PRIVATE OWNER WORKSPACE</p><h1 id="owner-sign-in" tabIndex={-1}>Sign in.</h1>
     {!config?<div className="notice">Owner authentication is not enabled yet. No operational or customer data is available here.</div>:!canonical?<div className="notice">Open the protected owner portal using its configured address. <a href={config.origin+"/owner"+paymentQuery} style={{textDecoration:"underline"}}>Continue to owner sign in</a></div>:
     <div className="checkout"><h2>Welcome back</h2>
       {state==="denied"&&<p role="alert" className="notice">Unable to sign in. Check your email and password and try again.</p>}

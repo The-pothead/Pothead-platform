@@ -7,6 +7,7 @@ export const OWNER_SECTIONS=[
  {id:"kitchen",label:"Kitchen & pickup",description:"Preparation requirements and pickup queues",icon:"kitchen"},
  {id:"finances",label:"Finances",description:"Estimate costs, margins and drop contribution",icon:"finance"},
  {id:"payments",label:"Payments",description:"Monitor test reservations, refunds and payment exceptions",icon:"payments"},
+ {id:"brand",label:"Brand & promotions",description:"Manage character profiles and storefront campaigns",icon:"brand"},
  {id:"settings",label:"Settings",description:"Access, preferences and diagnostics",icon:"settings"}
 ] as const;
 export type Section=typeof OWNER_SECTIONS[number]["id"];
@@ -21,7 +22,7 @@ export function filterOrders<T extends OrderSummary>(orders:T[],status:string,qu
  return orders.filter(o=>(status==="all"||(status==="active"&&isActiveOrder(o.status))||o.status===status)&&(!q||[o.id,o.drop,...o.items.map(i=>i.name)].some(s=>s.toLowerCase().includes(q)))).sort((a,b)=>a.pickup.localeCompare(b.pickup)||a.id.localeCompare(b.id));
 }
 
-export const OWNER_NAV_GROUPS=[{label:"Daily operations",ids:["overview","orders","drops","kitchen"]},{label:"Business",ids:["menu","inventory","finances","payments"]},{label:"Administration",ids:["settings"]}] as const;
+export const OWNER_NAV_GROUPS=[{label:"Daily operations",ids:["overview","orders","drops","kitchen"]},{label:"Business",ids:["menu","inventory","finances","payments"]},{label:"Marketing",ids:["brand"]},{label:"Administration",ids:["settings"]}] as const;
 export function isOwnerSection(value:unknown):value is Section{return typeof value==="string"&&OWNER_SECTIONS.some(s=>s.id===value);}
 
 export const ACTIVE_ORDER_STATUSES=["confirmed","preparing","ready"] as const;
@@ -45,4 +46,17 @@ export function validQueueOffset(offset:number,total:number,pageSize:number){
  if(!Number.isSafeInteger(pageSize)||pageSize<1||!Number.isSafeInteger(total)||total<1)return 0;
  const requested=Number.isSafeInteger(offset)&&offset>=0?Math.floor(offset/pageSize)*pageSize:0;
  return Math.min(requested,Math.floor((total-1)/pageSize)*pageSize);
+}
+
+export type OrderSort="pickup_asc"|"pickup_desc"|"value_desc"|"quantity_desc";
+export function sortOrderQueue<T extends OrderSummary>(orders:readonly T[],sort:OrderSort):T[]{
+ const pickup=(a:T,b:T)=>(Date.parse(a.pickup)-Date.parse(b.pickup)||a.pickup.localeCompare(b.pickup)||a.id.localeCompare(b.id));
+ return [...orders].sort((a,b)=>sort==="pickup_desc"?pickup(b,a):sort==="value_desc"?b.subtotal_cents-a.subtotal_cents||pickup(a,b):sort==="quantity_desc"?b.quantity-a.quantity||pickup(a,b):pickup(a,b));
+}
+// Group only active orders with valid pickup times. This is scheduled workload,
+// not a sales forecast, capacity forecast or transaction time series.
+export function pickupWorkload(orders:readonly OrderSummary[]){
+ const groups=new Map<number,{pickup:string;orders:number;potatoes:number}>();
+ for(const o of orders){if(!isActiveOrder(o.status))continue;const at=Date.parse(o.pickup);if(!Number.isFinite(at))continue;const g=groups.get(at)??{pickup:new Date(at).toISOString(),orders:0,potatoes:0};g.orders++;g.potatoes+=o.quantity;groups.set(at,g);}
+ return [...groups.entries()].sort(([a],[b])=>a-b).map(([,v])=>v);
 }

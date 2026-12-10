@@ -1,0 +1,41 @@
+\set ON_ERROR_STOP on
+begin;
+\i database/tests/menu_v2_stock_fixture.sql
+do $$
+declare d uuid:='52000000-0000-4000-8000-000000000001';s uuid;h uuid;paid uuid;req jsonb;q jsonb;k jsonb;dem jsonb;a jsonb;p jsonb;facts jsonb;sid text;i integer;
+begin
+ if has_function_privilege('anon','pothead_private.menu_v2_reconcile_payment(uuid,uuid,jsonb)','EXECUTE') or has_function_privilege('authenticated','pothead_private.menu_v2_reconcile_payment(uuid,uuid,jsonb)','EXECUTE') or has_function_privilege('service_role','pothead_private.menu_v2_reconcile_payment(uuid,uuid,jsonb)','EXECUTE') or has_table_privilege('service_role','pothead_private.menu_v2_paid_rehearsals','SELECT') then raise exception 'payment outcome grant leak';end if;
+ select id into strict s from pothead_private.pickup_slots where drop_id=d order by starts_at limit 1;
+ req:=jsonb_build_object('dropId',d,'version',d::text||':1','potatoes','[{"recipeKey":"build_your_own","notes":"fixture"}]'::jsonb,'extras','{}'::jsonb);
+ q:='{"jumboPotatoes":1,"subtotalCents":1348,"containers":1,"dessertServings":0,"lines":[{"recipeKey":"build_your_own"}],"demand":{"butter":8,"mac_and_cheese":88},"beverages":{"bottled_water":1},"sideServings":{"side_mac_and_cheese":1,"side_chips":1}}';
+ k:=jsonb_build_object('version',d::text||':1','previewOnly',true,'jumboPotatoes',1,'subtotalCents',1348,'separateContainers',1,'tickets','[{"recipeKey":"build_your_own","notes":"fixture"}]'::jsonb);
+ dem:='{"potato":1,"recipe:build_your_own":1,"ingredient:butter":16,"ingredient:mac_and_cheese":176,"container":1,"side:side_chips":1,"drink:bottled_water":1}'::jsonb||jsonb_build_object('slot:'||s::text,1);
+ a:=jsonb_build_object('currency','usd','version',d::text||':1','policy','{"id":"fixture_only","revision":1,"mode":"fictional_no_tax","rateBasisPoints":0,"rounding":"order_half_up"}'::jsonb,'lines','[{"id":"fixture","kind":"potato","key":"build_your_own","label":"Fixture charge","cents":1348,"taxable":false}]'::jsonb,'taxableCents',0,'subtotalCents',1348,'taxCents',0,'totalCents',1348);
+ for i in 1..2 loop
+  h:=gen_random_uuid();sid:='cs_test_fixture'||i;
+  perform pothead_private.menu_v2_reserve_rehearsal(h,d,1,s,req,q,k,dem);
+  p:=pothead_private.menu_v2_stage_payment(h,d,a,'https://fixture.vercel.app');
+  perform pothead_private.menu_v2_begin_payment(h,d);
+  if pothead_private.menu_v2_rehearsal_worker('status',d,h,null)->>'paymentState'<>'payment_pending' or not exists(select 1 from jsonb_array_elements(pothead_private.menu_v2_rehearsal_worker('list',d,null,null)->'active') x where x->>'id'=h::text and x->>'paymentState'='payment_pending') then raise exception 'pending payment recovery state missing';end if;
+  facts:=jsonb_build_object('id',sid,'livemode',false,'mode','payment','currency','usd','client_reference_id',h,'metadata',jsonb_build_object('reservation_id',h,'environment','pothead-v2-test'),'amount_subtotal',1348,'amount_total',1348,'expires_at',p->'expires_epoch','total_details','{"amount_tax":0,"amount_discount":0,"amount_shipping":0}'::jsonb,'status','open','payment_status','unpaid','payment_intent',null);
+  if pothead_private.menu_v2_reconcile_payment(h,d,facts||'{"amount_total":1}')->>'decision'<>'manual_review' or exists(select 1 from pothead_private.menu_v2_payment_outcomes where reservation_id=h) then raise exception 'bad amount changed payment outcome';end if;
+  if i=1 then
+   if pothead_private.menu_v2_reconcile_payment(h,d,facts)->>'decision'<>'wait' then raise exception 'open session not waiting';end if;
+   if pothead_private.menu_v2_reconcile_payment(h,d,facts||'{"status":"expired","payment_intent":"pi_uncertain"}')->>'decision'<>'manual_review' then raise exception 'unverified expiry released';end if;
+   facts:=facts||'{"status":"expired"}';
+   if pothead_private.menu_v2_reconcile_payment(h,d,facts)->>'decision'<>'release_once' or pothead_private.menu_v2_reconcile_payment(h,d,facts)->>'decision'<>'already_released' then raise exception 'expired payment replay failed';end if;
+   if not exists(select 1 from pothead_private.menu_v2_stock_holds where id=h and state='released') or exists(select 1 from pothead_private.menu_v2_paid_rehearsals where reservation_id=h) then raise exception 'expiry not atomic';end if;
+   if pothead_private.menu_v2_reconcile_payment(h,d,facts||'{"status":"complete","payment_status":"paid","payment_intent":"pi_late"}')->>'decision'<>'manual_review' then raise exception 'late paid contradiction accepted';end if;
+  else
+   paid:=h;facts:=facts||'{"status":"complete","payment_status":"paid","payment_intent":"pi_fixture"}';
+   if pothead_private.menu_v2_reconcile_payment(h,d,facts)->>'decision'<>'confirm_once' or pothead_private.menu_v2_reconcile_payment(h,d,facts)->>'decision'<>'already_confirmed' then raise exception 'paid replay failed';end if;
+   if not exists(select 1 from pothead_private.menu_v2_paid_rehearsals where reservation_id=h and amounts=a and kitchen=k) or not exists(select 1 from pothead_private.menu_v2_stock_holds where id=h and state='held') then raise exception 'paid kitchen or stock snapshot missing';end if;
+   begin perform pothead_private.menu_v2_release_stock(h,d);raise exception 'paid stock released';exception when raise_exception then if sqlerrm<>'PH_PAYMENT_REVIEW' then raise;end if;end;
+   if pothead_private.menu_v2_reconcile_payment(h,d,facts||'{"status":"expired","payment_status":"unpaid","payment_intent":null}')->>'decision'<>'manual_review' then raise exception 'contradictory expiry accepted';end if;
+  end if;
+ end loop;
+ if pothead_private.menu_v2_rehearsal_worker('status',d,paid,null)->>'paymentState'<>'paid' or exists(select 1 from jsonb_array_elements(pothead_private.menu_v2_rehearsal_worker('list',d,null,null)->'active') x where x->>'id'=paid::text) then raise exception 'paid consumed allocation incorrectly listed as active';end if;
+ if (select count(*) from pothead_private.menu_v2_paid_rehearsals where reservation_id=paid)<>1 then raise exception 'duplicate paid rehearsal';end if;
+ begin perform pothead_private.menu_v2_reserve_rehearsal(gen_random_uuid(),d,1,s,req,q,k,dem);raise exception 'paid stock incorrectly freed';exception when raise_exception then if sqlerrm<>'PH_STOCK_SHORTAGE' then raise;end if;end;
+end $$;
+rollback;

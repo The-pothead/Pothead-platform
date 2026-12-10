@@ -108,3 +108,22 @@
 }
 @media(prefers-reduced-motion:reduce){.owner-app *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 @media print{.owner-skip{display:none!important}}
+
+/* PH-051I customer checkout: mobile-first, same comic-storefront design language. */
+.ph-customer-checkout{max-width:1120px;margin:24px auto 48px;min-width:0}
+.ph-customer-checkout fieldset{border:0;margin:12px 0;padding:0;min-width:0}
+.ph-customer-checkout .ph-custom-section{min-width:0;overflow-wrap:anywhere}
+.ph-customer-checkout .ph-custom-section>.cta,.ph-pickup-form>.cta{display:flex;width:100%;justify-content:center;margin-top:18px;min-height:48px;text-align:center;white-space:normal}
+.ph-customer-checkout .ph-back{display:inline-flex;align-items:center;min-height:44px;max-width:100%;margin:8px 0}
+.ph-checkout-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.ph-checkout-slot{display:flex!important;flex-direction:row!important;align-items:center;gap:12px;min-height:56px;padding:12px;border:2px solid currentColor;border-radius:10px;cursor:pointer;margin:0!important}
+.ph-checkout-slot[data-selected=true]{box-shadow:0 0 0 2px currentColor}
+.ph-checkout-slot input[type=radio]{width:20px;height:20px;min-width:20px;min-height:20px;margin:0;flex:none;accent-color:#e6ac43}
+.ph-pickup-form fieldset label{display:grid;gap:7px;margin:12px 0;font-size:14px;font-weight:700}
+.ph-pickup-form input{width:100%;min-width:0;min-height:48px;font-size:16px}
+.ph-pickup-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ph-customer-checkout :is(button,a,input):focus-visible{outline:3px solid #e6ac43;outline-offset:3px}
+@media(max-width:480px){.ph-customer-checkout{margin:14px auto 32px}.ph-pickup-grid{grid-template-columns:1fr;gap:0}.ph-customer-checkout .ph-builder-summary{position:static}.ph-checkout-slots{grid-template-columns:1fr}}
+
+/* Customer order tracking */
+.ph-tracking-steps{list-style:none;padding:0;margin:18px 0;display:grid;gap:10px}.ph-tracking-steps li{display:flex;align-items:center;gap:12px;min-height:42px;font-weight:700}.ph-tracking-steps li span{display:grid;place-items:center;flex:0 0 32px;height:32px;border:2px solid currentColor;border-radius:50%}.ph-tracking-steps li[data-complete=true] span{background:#e6ac43;color:#18160e;border-color:#18160e}.ph-tracking-steps li[aria-current=step]{text-decoration:underline;text-underline-offset:4px}.ph-receipt-line{display:flex;justify-content:space-between;gap:12px;padding:8px 0}.ph-receipt-line dd{margin:0;white-space:nowrap}.ph-tracking summary{min-height:44px;cursor:pointer;font-weight:700;padding:10px 0}
