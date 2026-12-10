@@ -5,12 +5,12 @@ import {createHash} from "node:crypto";
 import {constants,closeSync,fstatSync,fsyncSync,lstatSync,openSync,readFileSync,readdirSync,writeFileSync} from "node:fs";
 import {isAbsolute,join} from "node:path";
 type Stage="planned"|"bound"|"matched"|"stopped";
-type Event={stage:Stage;planDigest:string;manifestDigest:string|null};
-type Entry=Event&{version:1;experimentId:string;sequence:number;previousDigest:string|null;digest:string};
+type Event={stage:Stage;planDigest:string;manifestDigest:string|null;evidenceDigest?:string|null};
+type Entry=Event&{evidenceDigest:string|null;version:2;experimentId:string;sequence:number;previousDigest:string|null;digest:string};
 const invalid=():never=>{throw Error("PH_TAX_JOURNAL_INVALID");};
 const hex=(v:unknown):v is string=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
 const uuid=(v:string)=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
-const hash=(e:Omit<Entry,"digest">)=>createHash("sha256").update(JSON.stringify(["pothead-offline-tax-journal-v1",e.experimentId,e.sequence,e.previousDigest,e.stage,e.planDigest,e.manifestDigest])).digest("hex");
+const hash=(e:Omit<Entry,"digest">)=>createHash("sha256").update(JSON.stringify(["pothead-offline-tax-journal-v2",e.experimentId,e.sequence,e.previousDigest,e.stage,e.planDigest,e.manifestDigest,e.evidenceDigest])).digest("hex");
 function checkRoot(root:string,id:string){
  if(process.platform==="win32"||typeof process.getuid!=="function"||!isAbsolute(root)||!uuid(id))return invalid();
  const s=lstatSync(root);
@@ -18,6 +18,7 @@ function checkRoot(root:string,id:string){
 }
 function checkEvent(e:Event,prev:Entry|undefined){
  if(!e||!hex(e.planDigest)||(e.manifestDigest!==null&&!hex(e.manifestDigest)))return invalid();
+ if(e.stage==="matched"? !hex(e.evidenceDigest): e.evidenceDigest!==undefined&&e.evidenceDigest!==null)return invalid();
  if(!prev){if(e.stage!=="planned"||e.manifestDigest!==null)return invalid();return;}
  if(e.planDigest!==prev.planDigest)return invalid();
  if(prev.stage==="planned"){
@@ -41,7 +42,7 @@ function read(root:string,id:string){
    e=JSON.parse(readFileSync(fd,"utf8")) as Entry;
   }finally{closeSync(fd);}
   const prev=entries.at(-1);
-  if(!e||Object.keys(e).sort().join(",")!=="digest,experimentId,manifestDigest,planDigest,previousDigest,sequence,stage,version"||e.version!==1||e.experimentId!==id||e.sequence!==i+1||e.previousDigest!==(prev?.digest??null)||!hex(e.digest)||e.digest!==hash(e))return invalid();
+  if(!e||Object.keys(e).sort().join(",")!=="digest,evidenceDigest,experimentId,manifestDigest,planDigest,previousDigest,sequence,stage,version"||e.version!==2||e.experimentId!==id||e.sequence!==i+1||e.previousDigest!==(prev?.digest??null)||!hex(e.digest)||e.digest!==hash(e))return invalid();
   checkEvent(e,prev);entries.push(e);
  }
  return entries;
@@ -59,7 +60,7 @@ export function readOfflineTaxJournal(root:string,id:string,expectedHead:string|
 export function appendOfflineTaxJournal(root:string,id:string,expectedHead:string|null,event:Event){
  const entries=readOfflineTaxJournal(root,id,expectedHead),prev=entries.at(-1);
  checkEvent(event,prev);
- const base={version:1 as const,experimentId:id,sequence:entries.length+1,previousDigest:expectedHead,stage:event.stage,planDigest:event.planDigest,manifestDigest:event.manifestDigest};
+ const base={version:2 as const,experimentId:id,sequence:entries.length+1,previousDigest:expectedHead,stage:event.stage,planDigest:event.planDigest,manifestDigest:event.manifestDigest,evidenceDigest:event.evidenceDigest??null};
  const entry={...base,digest:hash(base)};
  const dir=openSync(root,constants.O_RDONLY|constants.O_DIRECTORY|constants.O_NOFOLLOW);
  try{

@@ -1181,7 +1181,8 @@ test("PAY-07 local journal retains anchored lifecycle across independent reads a
   const planned=appendOfflineTaxJournal(root,journalId,null,journalPlan);
   const bound=appendOfflineTaxJournal(root,journalId,planned.digest,journalBound);
   assert.throws(()=>appendOfflineTaxJournal(root,journalId,planned.digest,journalBound),/PH_TAX_JOURNAL_INVALID/);
-  const matched=appendOfflineTaxJournal(root,journalId,bound.digest,{...journalBound,stage:"matched"});
+  assert.throws(()=>appendOfflineTaxJournal(root,journalId,bound.digest,{...journalBound,stage:"matched"}),/PH_TAX_JOURNAL_INVALID/);
+  const matched=appendOfflineTaxJournal(root,journalId,bound.digest,{...journalBound,stage:"matched",evidenceDigest:"d".repeat(64)});
   assert.deepEqual(readOfflineTaxJournal(root,journalId,matched.digest).map(e=>e.stage),["planned","bound","matched"]);
   assert.throws(()=>appendOfflineTaxJournal(root,journalId,matched.digest,{...journalBound,stage:"stopped"}),/PH_TAX_JOURNAL_INVALID/);
   unlinkSync(journalJoin(root,journalId+".3.json"));
@@ -1305,4 +1306,45 @@ test("PAY-07 projected line tax values remain explicit and malformed values cann
  assert.equal(read.page.data[0].amount_tax,undefined);
  const identity={experimentId:input.experimentId,sessionId:input.sessionId,bindings:input.bindings};
  assert.throws(()=>integrateOfflineTaxEvidence(amounts,calculator,identity,fictionalTaxManifestDigest(amounts,identity),target.rateId,read),/PH_TAX_INTEGRATED_EVIDENCE_INVALID/);
+});
+
+import {retainOfflineTaxEvidence,readRetainedOfflineTaxEvidence} from "../lib/menu-v2-tax-evidence-retention.ts";
+function bindRetentionFixture(root,fixture){
+ const id=fixture.identity.experimentId;
+ const planned=appendOfflineTaxJournal(root,id,null,journalPlan);
+ return appendOfflineTaxJournal(root,id,planned.digest,{stage:"bound",planDigest:planHash,manifestDigest:fixture.digest});
+}
+test("PAY-07 retained evidence payload is bound to the journal head and independently readable",{skip:process.platform==="win32"},async()=>{
+ const fixture=await integratedTaxFixture(),{amounts,calculator,identity,digest,rateId,read}=fixture;
+ const root=mkdtempSync(journalJoin(tmpdir(),"ph-tax-retain-"));
+ try{
+  const bound=bindRetentionFixture(root,fixture);
+  const result=retainOfflineTaxEvidence(root,bound.digest,amounts,calculator,identity,digest,rateId,read);
+  const recovered=readRetainedOfflineTaxEvidence(root,identity.experimentId,result.journalHead);
+  assert.equal(recovered.evidenceDigest,result.evidenceDigest);
+  assert.deepEqual(recovered.report,integrateOfflineTaxEvidence(amounts,calculator,identity,digest,rateId,read).report);
+  assert.equal(readOfflineTaxJournal(root,identity.experimentId,result.journalHead).at(-1).evidenceDigest,result.evidenceDigest);
+  assert.throws(()=>retainOfflineTaxEvidence(root,bound.digest,amounts,calculator,identity,digest,rateId,read));
+  const path=journalJoin(root,"evidence-"+identity.experimentId+".json"),original=readFixtureSource(path);
+  writeFileSync(path,Buffer.concat([original,Buffer.from(" ")]));
+  assert.throws(()=>readRetainedOfflineTaxEvidence(root,identity.experimentId,result.journalHead),/PH_TAX_EVIDENCE_RETENTION_INVALID/);
+  unlinkSync(path);
+  assert.throws(()=>readRetainedOfflineTaxEvidence(root,identity.experimentId,result.journalHead));
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+test("PAY-07 retained evidence fails closed on unverified data or orphan payload and never overwrites",{skip:process.platform==="win32"},async()=>{
+ const fixture=await integratedTaxFixture(),{amounts,calculator,identity,digest,rateId,read}=fixture;
+ const root=mkdtempSync(journalJoin(tmpdir(),"ph-tax-retain-"));
+ try{
+  const bound=bindRetentionFixture(root,fixture);
+  const path=journalJoin(root,"evidence-"+identity.experimentId+".json");
+  assert.throws(()=>retainOfflineTaxEvidence(root,bound.digest,amounts,calculator,identity,"0".repeat(64),rateId,read));
+  assert.throws(()=>retainOfflineTaxEvidence(root,bound.digest,amounts,{...calculator,taxCents:0},identity,digest,rateId,read));
+  assert.equal(brandAssetExists(path),false);
+  writeFileSync(path,"partial",{mode:0o600});
+  assert.throws(()=>retainOfflineTaxEvidence(root,bound.digest,amounts,calculator,identity,digest,rateId,read));
+  assert.equal(readFixtureSource(path,"utf8"),"partial");
+  assert.equal(readOfflineTaxJournal(root,identity.experimentId,bound.digest).at(-1).stage,"bound");
+  assert.throws(()=>readRetainedOfflineTaxEvidence(root,identity.experimentId,bound.digest),/PH_TAX_EVIDENCE_RETENTION_INVALID/);
+ }finally{rmSync(root,{recursive:true,force:true});}
 });
