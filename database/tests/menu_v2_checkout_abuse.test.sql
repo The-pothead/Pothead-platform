@@ -23,10 +23,10 @@ insert into pothead_private.menu_v2_checkout_rate_budget(window_id,network_diges
 select floor(extract(epoch from clock_timestamp())/600)::bigint,lpad(i::text,64,'0'),'issue',1
 from generate_series(1,4093) i;
 set local role service_role;
-do $ begin
+do $cap_test$ begin
  if public.pothead_preview_menu_v2_checkout_rate_take(repeat('d',64),'issue') then raise exception 'row ceiling bypass';end if;
  if not public.pothead_preview_menu_v2_checkout_rate_take(repeat('b',64),'issue') then raise exception 'existing bucket wrongly denied at ceiling';end if;
-end $;
+end $cap_test$;
 reset role;
-do $ begin if (select count(*) from pothead_private.menu_v2_checkout_rate_budget)<>4096 then raise exception 'row ceiling mismatch';end if;end $;
+do $cap_test$ begin if (select count(*) from pothead_private.menu_v2_checkout_rate_budget)<>4096 then raise exception 'row ceiling mismatch';end if;end $cap_test$;
 rollback;
