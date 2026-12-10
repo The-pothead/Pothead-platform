@@ -278,6 +278,7 @@ psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_discovery.t
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/083_menu_v2_experiment_archive.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/084_menu_v2_recovery_priority.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_recovery_priority.test.sql
+psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_customer_outage.test.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/085_menu_v2_recovery_health.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/tests/menu_v2_recovery_health.test.sql
 psql -X -d ph014_orders -v ON_ERROR_STOP=1 -f database/migrations/086_menu_v2_recovery_heartbeat.sql
