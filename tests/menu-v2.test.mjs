@@ -1229,3 +1229,42 @@ test("PAY-07 equal tax amounts cannot excuse missing or substituted rate identit
  for(const bad of [{...rate,id:"txr_Other"},{...rate,active:false},{...rate,livemode:true},{...rate,inclusive:true},{...rate,percentage:rate.percentage+0.01},{...rate,rate_type:"percentage"},{...rate,flat_amount:{amount:1}},{...rate,metadata:{...rate.metadata,experiment_id:"other"}}])assert.throws(()=>check(bad,assignments),/PH_TAX_RATE_EVIDENCE_INVALID/);
  for(const mutate of [a=>a.pop(),a=>{a[1].reference=a[0].reference;},a=>{a.find(l=>l.rateIds.length).rateIds=["txr_Other"];},a=>{a.find(l=>!l.rateIds.length).rateIds=[rateId];},a=>{a.find(l=>l.rateIds.length).rateIds=[];}]){const bad=structuredClone(assignments);mutate(bad);assert.throws(()=>check(rate,bad),/PH_TAX_RATE_EVIDENCE_INVALID/);}
 });
+
+import {readTaxSandboxEvidence} from "../lib/menu-v2-tax-sandbox-read.ts";
+function taxReadFixture(){
+ const {input,amounts}=stripeTaxShapeFixture(),rateId="txr_FictionalFixture",target={experimentId:input.experimentId,sessionId:input.sessionId,rateId};
+ const account={object:"account",id:"acct_1UjDXh6fw1yRX0kQ",email:"private@example.invalid"};
+ const session={...input.session,url:"https://checkout.stripe.com/private",client_secret:"private",customer_email:"private@example.invalid"};
+ const rate={object:"tax_rate",id:rateId,active:true,livemode:false,inclusive:false,percentage:amounts.policy.rateBasisPoints/100,metadata:{environment:"fictional_tax_parity",experiment_id:target.experimentId}};
+ const page={...input.page,data:input.page.data.map((row,i)=>({...row,description:"private",taxes:row.amount_tax?[{amount:row.amount_tax,rate:{object:"tax_rate",id:rateId,livemode:false}}]:[],price:{...row.price,metadata:{private:"hidden"}},metadata:{private:String(i)}}))};
+ return {target,bodies:[account,session,rate,page]};
+}
+test("PAY-07 dedicated sandbox reader makes exactly four pinned GETs and strips private fields",async()=>{
+ const {target,bodies}=taxReadFixture(),calls=[];
+ const result=await readTaxSandboxEvidence("rk_test_Fictional",target,async(url,init)=>{
+  calls.push(url);assert.equal(init.method,"GET");assert.equal(init.redirect,"error");assert.equal(init.headers["Stripe-Version"],"2026-11-18.endive");
+  assert.equal(init.body,undefined);assert.ok(init.signal);assert.ok(url.startsWith("https://api.stripe.com/v1/"));
+  return Response.json(bodies[calls.length-1],{headers:{"stripe-version":"2026-11-18.endive","request-id":"req_Fixture"+calls.length}});
+ });
+ assert.deepEqual(calls,["https://api.stripe.com/v1/account","https://api.stripe.com/v1/checkout/sessions/"+target.sessionId+"?expand%5B%5D=total_details.breakdown","https://api.stripe.com/v1/tax_rates/"+target.rateId,"https://api.stripe.com/v1/checkout/sessions/"+target.sessionId+"/line_items?limit=100&expand%5B%5D=data.taxes.rate"]);
+ assert.equal(result.requests.length,4);assert.equal(result.providerExecutionAuthorized,false);assert.equal(result.page.has_more,false);
+ assert.equal(JSON.stringify(result).includes("private"),false);
+});
+test("PAY-07 dedicated reader stops before further requests on unsafe account, version or session scope",async()=>{
+ const {target,bodies}=taxReadFixture();
+ for(const [mutate,version,count] of [[b=>{b[0].id="acct_Other";},"2026-11-18.endive",1],[()=>{},"wrong",1],[b=>{b[1].status="complete";},"2026-11-18.endive",2],[b=>{b[1].metadata.reservation_id="other";},"2026-11-18.endive",2],[b=>{b[2].livemode=true;},"2026-11-18.endive",3]]){
+  const bad=structuredClone(bodies);mutate(bad);let calls=0;
+  await assert.rejects(()=>readTaxSandboxEvidence("sk_test_Fictional",target,async()=>Response.json(bad[calls++],{headers:{"stripe-version":version,"request-id":"req_Fixture"}})),/PH_TAX_SANDBOX_READ_INVALID/);
+  assert.equal(calls,count);
+ }
+ let calls=0;await assert.rejects(()=>readTaxSandboxEvidence("sk_live_Fictional",target,async()=>{calls++;throw Error("unexpected");}),/PH_TAX_SANDBOX_READ_INVALID/);assert.equal(calls,0);
+});
+test("PAY-07 dedicated reader rejects missing expanded rates, partial lists and oversized responses",async()=>{
+ const {target,bodies}=taxReadFixture();
+ for(const mutate of [b=>{delete b[3].data[0].taxes;},b=>{b[3].has_more=true;},b=>{b[3].data.find(l=>l.taxes.length).taxes[0].rate.id="txr_Other";}]){
+  const bad=structuredClone(bodies);mutate(bad);let i=0;
+  await assert.rejects(()=>readTaxSandboxEvidence("sk_test_Fictional",target,async()=>Response.json(bad[i++],{headers:{"stripe-version":"2026-11-18.endive","request-id":"req_Fixture"}})),/PH_TAX_SANDBOX_READ_INVALID/);
+  assert.equal(i,4);
+ }
+ let i=0;await assert.rejects(()=>readTaxSandboxEvidence("sk_test_Fictional",target,async()=>{i++;return new Response("x".repeat(513*1024),{headers:{"content-type":"application/json","stripe-version":"2026-11-18.endive","request-id":"req_Fixture"}});}),/PH_TAX_SANDBOX_READ_INVALID/);assert.equal(i,1);
+});
