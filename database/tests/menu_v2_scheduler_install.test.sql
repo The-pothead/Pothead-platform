@@ -30,7 +30,7 @@ rollback to savepoint enabled_recovery;
 select :'rejection_state' = 'P0001' as guard_rejected \gset
 \if :guard_rejected
 \else
- do $ begin raise exception 'installer guard did not reject enabled_recovery';end $;
+ do $$ begin raise exception 'installer guard did not reject enabled_recovery';end $$;
 \endif
 update pothead_private.menu_v2_customer_control set recovery_enabled=false,refund_enabled=true;
 savepoint enabled_refund;
@@ -42,7 +42,7 @@ rollback to savepoint enabled_refund;
 select :'rejection_state' = 'P0001' as guard_rejected \gset
 \if :guard_rejected
 \else
- do $ begin raise exception 'installer guard did not reject enabled_refund';end $;
+ do $$ begin raise exception 'installer guard did not reject enabled_refund';end $$;
 \endif
 update pothead_private.menu_v2_customer_control set recovery_enabled=false,refund_enabled=false;
 \ir ../ops/preview_customer_scheduler_install_core.sql
@@ -55,7 +55,7 @@ rollback to savepoint duplicate_install;
 select :'rejection_state' = 'P0001' as guard_rejected \gset
 \if :guard_rejected
 \else
- do $ begin raise exception 'installer guard did not reject duplicate_install';end $;
+ do $$ begin raise exception 'installer guard did not reject duplicate_install';end $$;
 \endif
 
 do $$ begin
@@ -65,9 +65,9 @@ do $$ begin
  if not exists(select 1 from pg_class where oid=to_regclass('pothead_scheduler_private.menu_v2_health') and relrowsecurity) then raise exception 'health RLS missing';end if;
  if position('n_completed between 0 and 2' in pg_get_functiondef(to_regprocedure('pothead_scheduler_private.menu_v2_tick(boolean)')))=0 then raise exception 'wrong installed contract';end if;
  raise notice 'PAY-08 PASS: fresh scheduler core installs inactive, no invocation, legacy schedule and payment gates preserved';
-end $;
+end $$;
 -- Run exact installed scheduler with fake transport to prove safe failure/restart behavior.
-do $ declare outcome text; before_health timestamptz;begin
+do $$ declare outcome text; before_health timestamptz;begin
  outcome:=pothead_scheduler_private.menu_v2_tick(false);
  if outcome is distinct from 'gate_blocked' then raise exception 'closed recovery gate not respected';end if;
  update pothead_private.menu_v2_customer_control set recovery_enabled=true;
@@ -94,5 +94,5 @@ do $ declare outcome text; before_health timestamptz;begin
  if outcome is distinct from 'tick_ok' then raise exception 'restart failed';end if;
  if not exists(select 1 from pothead_scheduler_private.menu_v2_health where consecutive_failures=0 and next_allowed_at is null and last_completed=2 and probe_verified) then raise exception 'restart health incorrect';end if;
  raise notice 'PAY-08 PASS: install guards, missing credential, probe, uncertainty cooldown and resumed two-completion tick';
-end $;
+end $$;
 rollback;
