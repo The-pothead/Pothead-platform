@@ -1127,3 +1127,43 @@ test("PAY-07 experiment plan rejects absent mixed tax coverage and unresolved ro
  assert.throws(()=>planFictionalTaxExperiment(id,allTaxed,{...calculator,taxableCents:112,taxCents:9,totalCents:121}),/PH_TAX_EXPERIMENT_PLAN_INVALID/);
  assert.throws(()=>planFictionalTaxExperiment(id,{...amounts,lines:amounts.lines.map(l=>({...l,kind:"unknown"}))},calculator),/PH_TAX_EXPERIMENT_PLAN_INVALID/);
 });
+
+import {createOfflineTaxExperiment} from "../lib/menu-v2-tax-experiment-state.ts";
+test("PAY-07 offline experiment lifecycle binds once and records a single matching observation",()=>{
+ const {amounts,calculator,input,observation}=stripeTaxShapeFixture();
+ const c=createOfflineTaxExperiment(input.experimentId,amounts,calculator);
+ assert.equal(c.snapshot().stage,"planned");
+ assert.throws(()=>c.observe(input),/PH_TAX_EXPERIMENT_STATE_INVALID/);
+ const bound=c.bind(input);
+ assert.equal(bound.stage,"bound");assert.match(bound.manifestDigest,/^[a-f0-9]{64}$/);
+ assert.throws(()=>c.bind(input),/PH_TAX_EXPERIMENT_STATE_INVALID/);
+ const result=c.observe(input);
+ assert.equal(result.snapshot.stage,"matched");assert.deepEqual(result.evidence,observation);
+ assert.deepEqual(result.snapshot.records.map(r=>r.sequence),[1,2,3]);
+ assert.equal(result.snapshot.providerExecutionAuthorized,false);
+ assert.throws(()=>c.observe(input),/PH_TAX_EXPERIMENT_STATE_INVALID/);
+ assert.throws(()=>c.stop(),/PH_TAX_EXPERIMENT_STATE_INVALID/);
+});
+test("PAY-07 offline experiment snapshots cannot mutate original quote, digest or transition history",()=>{
+ const {amounts,calculator,input}=stripeTaxShapeFixture();
+ const c=createOfflineTaxExperiment(input.experimentId,amounts,calculator);
+ const original=structuredClone(amounts);
+ amounts.lines[0].label="mutated";
+ calculator.taxCents=0;
+ const bound=c.bind(input),expected=fictionalTaxManifestDigest(original,input);
+ assert.equal(bound.manifestDigest,expected);
+ bound.records[0].code="forged";bound.plan.lines[0].taxCents=0;bound.manifestDigest="0".repeat(64);
+ assert.equal(c.snapshot().records[0].code,"fixture_plan_ready");
+ assert.equal(c.snapshot().manifestDigest,expected);
+ assert.equal(c.observe(input).snapshot.stage,"matched");
+});
+test("PAY-07 offline experiment stops on invalid bindings, mismatched evidence or operator cancellation",()=>{
+ const {amounts,calculator,input}=stripeTaxShapeFixture();
+ const start=()=>createOfflineTaxExperiment(input.experimentId,amounts,calculator);
+ const bad=start();assert.throws(()=>bad.bind({...input,experimentId:"55555555-5555-4555-8555-555555555556"}),/PH_TAX_EXPERIMENT_STATE_INVALID/);
+ assert.equal(bad.snapshot().stage,"stopped");assert.throws(()=>bad.bind(input),/PH_TAX_EXPERIMENT_STATE_INVALID/);
+ const mismatch=start();mismatch.bind(input);const modified=structuredClone(input);modified.page.has_more=true;
+ const result=mismatch.observe(modified);assert.equal(result.snapshot.stage,"stopped");assert.equal(result.evidence,null);
+ assert.throws(()=>mismatch.observe(input),/PH_TAX_EXPERIMENT_STATE_INVALID/);
+ const stopped=start();assert.equal(stopped.stop().stage,"stopped");assert.throws(()=>stopped.bind(input),/PH_TAX_EXPERIMENT_STATE_INVALID/);
+});
