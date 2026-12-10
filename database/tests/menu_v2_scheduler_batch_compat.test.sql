@@ -20,23 +20,29 @@ insert into pothead_scheduler_private.menu_v2_health default values;
 revoke all on schema pothead_scheduler_private from public,anon,authenticated,service_role;
 revoke all on function pothead_scheduler_private.menu_v2_tick(boolean) from public,anon,authenticated,service_role;
 update pothead_private.menu_v2_customer_control set recovery_enabled=true,refund_enabled=false;
-do $$ begin
+do $$ declare result text; verified boolean; begin
  perform set_config('pothead.fixture_response','{"ok":true,"stripeVerified":true,"databaseVerified":true,"edgeEnabled":true,"refundSubmissionEnabled":false}',true);
  if pothead_scheduler_private.menu_v2_tick(true)<>'probe_ok' then raise exception 'fixture probe failed';end if;
  perform set_config('pothead.fixture_response','{"ok":true,"payment":{"completed":2,"reviews":0,"failed":0},"refund":{"processed":0,"state":"idle"}}',true);
- if pothead_scheduler_private.menu_v2_tick(false)<>'worker_review' or (select probe_verified from pothead_scheduler_private.menu_v2_health) then raise exception 'original regression not reproduced';end if;
+ result:=pothead_scheduler_private.menu_v2_tick(false);
+ select probe_verified into strict verified from pothead_scheduler_private.menu_v2_health;
+ if result is distinct from 'worker_review' or verified is distinct from false then raise exception 'original regression not reproduced: result %, probe %',result,verified;end if;
  if pothead_scheduler_private.menu_v2_tick(false)<>'probe_required' then raise exception 'original scheduler did not stop';end if;
 end $$;
 \ir ../ops/preview_customer_scheduler_batch_compat.sql
-do $$ declare i integer;begin
+do $$ declare i integer;result text;verified boolean;actual integer;begin
  perform set_config('pothead.fixture_response','{"ok":true,"stripeVerified":true,"databaseVerified":true,"edgeEnabled":true,"refundSubmissionEnabled":false}',true);
  if pothead_scheduler_private.menu_v2_tick(true)<>'probe_ok' then raise exception 'patched probe failed';end if;
  for i in 0..2 loop
   perform set_config('pothead.fixture_response',jsonb_build_object('ok',true,'payment',jsonb_build_object('completed',i,'reviews',0,'failed',0),'refund',jsonb_build_object('processed',0,'state','idle'))::text,true);
-  if pothead_scheduler_private.menu_v2_tick(false)<>'tick_ok' or not (select probe_verified and last_completed=i from pothead_scheduler_private.menu_v2_health) then raise exception 'valid completion rejected %',i;end if;
+  result:=pothead_scheduler_private.menu_v2_tick(false);
+  select probe_verified,last_completed into strict verified,actual from pothead_scheduler_private.menu_v2_health;
+  if result is distinct from 'tick_ok' or verified is distinct from true or actual is distinct from i then raise exception 'valid completion rejected: expected %, actual %, result %, probe %',i,actual,result,verified;end if;
  end loop;
  perform set_config('pothead.fixture_response','{"ok":true,"payment":{"completed":3,"reviews":0,"failed":0},"refund":{"processed":0,"state":"idle"}}',true);
- if pothead_scheduler_private.menu_v2_tick(false)<>'worker_review' or (select probe_verified from pothead_scheduler_private.menu_v2_health) then raise exception 'over-limit response accepted';end if;
+ result:=pothead_scheduler_private.menu_v2_tick(false);
+ select probe_verified into strict verified from pothead_scheduler_private.menu_v2_health;
+ if result is distinct from 'worker_review' or verified is distinct from false then raise exception 'over-limit response accepted: result %, probe %',result,verified;end if;
  if has_function_privilege('anon','pothead_scheduler_private.menu_v2_tick(boolean)','EXECUTE') or has_function_privilege('authenticated','pothead_scheduler_private.menu_v2_tick(boolean)','EXECUTE') or has_function_privilege('service_role','pothead_scheduler_private.menu_v2_tick(boolean)','EXECUTE') then raise exception 'grant regression';end if;
  raise notice 'PAY-02 PASS: exact original scheduler rejects two completions; patched scheduler accepts 0–2 and rejects 3 without granting access';
 end $$;
