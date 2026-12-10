@@ -2,7 +2,7 @@
 begin;
 \ir menu_v2_stock_fixture.sql
 do $$
-declare d uuid:='52000000-0000-4000-8000-000000000001';s uuid;cs uuid:=gen_random_uuid();h uuid:=gen_random_uuid();proof text:=repeat('a',64);req jsonb;q jsonb;k jsonb;dem jsonb;charge_snapshot jsonb;p jsonb;facts jsonb;sid text:='cs_test_workerfixture';r jsonb;role_name text;origin text:='https://the-pothead-git-ph-050-menu-v2-builder-v-and-l.vercel.app';
+declare d uuid:='52000000-0000-4000-8000-000000000001';s uuid;cs uuid:=gen_random_uuid();h uuid:=gen_random_uuid();proof text:=repeat('a',64);req jsonb;q jsonb;k jsonb;dem jsonb;charge_snapshot jsonb;p jsonb;facts jsonb;sid text:='cs_test_workerfixture';r jsonb;stale_lease uuid;retry_due timestamptz;role_name text;origin text:='https://the-pothead-git-ph-050-menu-v2-builder-v-and-l.vercel.app';
 begin
  if has_function_privilege('anon','public.pothead_menu_v2_customer_recovery_worker(text,jsonb)','EXECUTE') or has_function_privilege('authenticated','public.pothead_menu_v2_customer_recovery_worker(text,jsonb)','EXECUTE') or not has_function_privilege('service_role','public.pothead_menu_v2_customer_recovery_worker(text,jsonb)','EXECUTE') then raise exception 'recovery worker grant mismatch';end if;
  update pothead_private.preview_gate set enabled=true;
@@ -30,8 +30,38 @@ begin
  r:=public.pothead_menu_v2_customer_recovery_worker('claim','{}');
  if r->>'id'<>'evt_recoveryfixture' then raise exception 'claim mismatch';end if;
  begin perform public.pothead_menu_v2_customer_recovery_worker('finish',jsonb_build_object('job',r->>'id','lease',gen_random_uuid(),'facts',facts));raise exception 'wrong lease accepted';exception when raise_exception then if sqlerrm<>'PH_JOB_LEASE_LOST' then raise;end if;end;
- if public.pothead_menu_v2_customer_recovery_worker('finish',jsonb_build_object('job',r->>'id','lease',r->>'lease','facts',facts))->>'code'<>'confirm_once' then raise exception 'settlement failed';end if;
+ -- Provider retrieval outage: a failed attempt must preserve the allocation and queue a bounded retry.
+ if public.pothead_menu_v2_customer_recovery_worker('fail',jsonb_build_object('job',r->>'id','lease',r->>'lease')) is distinct from '"queued"'::jsonb then raise exception 'retry was not queued';end if;
+ r:=public.pothead_menu_v2_customer_recovery_worker('claim','{}');
+ if r is not null and r<>'null'::jsonb then raise exception 'retry backoff bypassed';end if;
  reset role;
+ select due_at into strict retry_due from pothead_private.menu_v2_customer_payment_jobs where id='evt_recoveryfixture' and state='queued' and attempts=1 and result_code='retryable_failure';
+ if retry_due<=clock_timestamp() or retry_due>clock_timestamp()+interval '30 seconds' then raise exception 'retry deadline mismatch';end if;
+ if not exists(select 1 from pothead_private.menu_v2_customer_allocations where id=h and state='held') or exists(select 1 from pothead_private.menu_v2_customer_payment_outcomes where reservation_id=h) or exists(select 1 from pothead_private.menu_v2_customer_test_paid where reservation_id=h) then raise exception 'failed retrieval changed settlement';end if;
+ -- Accelerate only this disposable fixture's clock-dependent fields.
+ update pothead_private.menu_v2_customer_payment_jobs set due_at=clock_timestamp()-interval '1 second' where id='evt_recoveryfixture';
+ set local role service_role;
+ r:=public.pothead_menu_v2_customer_recovery_worker('claim','{}');
+ if r->>'id' is distinct from 'evt_recoveryfixture' or r->>'attempt' is distinct from '2' then raise exception 'retry not reclaimed';end if;
+ stale_lease:=(r->>'lease')::uuid;
+ reset role;
+ -- Simulate a crashed worker whose lease elapsed before it could acknowledge verified payment.
+ update pothead_private.menu_v2_customer_payment_jobs set lease_until=clock_timestamp()-interval '1 second' where id='evt_recoveryfixture';
+ set local role service_role;
+ r:=public.pothead_menu_v2_customer_recovery_worker('claim','{}');
+ if r->>'id' is distinct from 'evt_recoveryfixture' or r->>'attempt' is distinct from '3' or (r->>'lease')::uuid is not distinct from stale_lease then raise exception 'crashed worker not fenced';end if;
+ begin perform public.pothead_menu_v2_customer_recovery_worker('finish',jsonb_build_object('job',r->>'id','lease',stale_lease,'facts',facts));raise exception 'stale finish accepted';exception when raise_exception then if sqlerrm<>'PH_JOB_LEASE_LOST' then raise;end if;end;
+ begin perform public.pothead_menu_v2_customer_recovery_worker('fail',jsonb_build_object('job',r->>'id','lease',stale_lease));raise exception 'stale failure accepted';exception when raise_exception then if sqlerrm<>'PH_JOB_LEASE_LOST' then raise;end if;end;
+ if public.pothead_menu_v2_customer_recovery_worker('finish',jsonb_build_object('job',r->>'id','lease',r->>'lease','facts',facts))->>'code' is distinct from 'confirm_once' then raise exception 'settlement failed';end if;
+ -- Simulate a provider retry after a lost acknowledgement and a second event for the same settlement.
+ if public.pothead_menu_v2_customer_recovery_worker('enqueue',jsonb_build_object('event','evt_recoveryfixture','reservation',h,'session',sid)) is distinct from '"done"'::jsonb then raise exception 'completed event replay reopened work';end if;
+ if public.pothead_menu_v2_customer_recovery_worker('enqueue',jsonb_build_object('event','evt_recoveryfixtureduplicate','reservation',h,'session',sid)) is distinct from '"queued"'::jsonb then raise exception 'second event enqueue failed';end if;
+ r:=public.pothead_menu_v2_customer_recovery_worker('claim','{}');
+ if r->>'id' is distinct from 'evt_recoveryfixtureduplicate' then raise exception 'second event claim failed';end if;
+ if public.pothead_menu_v2_customer_recovery_worker('finish',jsonb_build_object('job',r->>'id','lease',r->>'lease','facts',facts))->>'code' is distinct from 'already_confirmed' then raise exception 'duplicate settlement not idempotent';end if;
+ reset role;
+ if (select count(*) from pothead_private.menu_v2_customer_payment_outcomes where reservation_id=h and outcome='paid')<>1 or (select count(*) from pothead_private.menu_v2_customer_test_paid where reservation_id=h)<>1 then raise exception 'settlement duplicated';end if;
+ raise notice 'PAY-08 PASS: provider failure backoff, crashed lease fencing, acknowledgement replay and duplicate settlement';
  if not exists(select 1 from pothead_private.menu_v2_customer_payment_jobs where id='evt_recoveryfixture' and state='done') or not exists(select 1 from pothead_private.menu_v2_customer_allocations where id=h and state='consumed') then raise exception 'atomic finish failed';end if;
  if pothead_private.menu_v2_customer_schedule(100)<>0 then raise exception 'terminal allocation scheduled';end if;
 end $$;
