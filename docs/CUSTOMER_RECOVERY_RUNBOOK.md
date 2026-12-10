@@ -1,5 +1,9 @@
 # PH-051 customer recovery — supervised preview runbook
 
+## PH-053K.1 urgent compatibility correction
+
+The installed database scheduler still rejects a successful tick reporting two payment completions. Keep the bounded batch flag false/absent until the reviewed compatibility patch is authorized, applied and verified. Do not assume idle success establishes loaded scheduler compatibility. If the scheduler reports worker_review or probe_required, inspect queue/health and require supervised recovery; do not bypass it.
+
 ## PH-053J.10 current worker verification (supersedes historical capacity statements below)
 
 - Preview V11 uses the approved V10 source; owner reported exact bounded batch flag enabled. Up to two sequential payment jobs per scheduled tick if time permits, default/off one. Refund remains at most one. 55s scheduler HTTP timeout; opt-in payment path 45s budget, 5s per-request cap and 30s remaining admission reserve. No live capacity claim.
