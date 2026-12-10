@@ -1069,3 +1069,31 @@ test("PAY-07 grouped refund fails closed on inconsistent charge identifiers and 
  assert.equal(compareTaxParity(changed,calculator,observed).matched,true);
  assert.throws(()=>previewGroupedTaxRefund(changed,calculator,observed,[],{requestId:"orphan",references:observed.lines.map(l=>l.reference)}),/PH_TAX_REFUND_GROUP_INVALID/);
 });
+
+import {fictionalTaxManifestDigest,verifyFictionalTaxManifest} from "../lib/menu-v2-tax-manifest.ts";
+test("PAY-07 immutable experiment manifest binds exact quote, session and price identities",()=>{
+ const {amounts,calculator,observation,input}=stripeTaxShapeFixture();
+ const digest=fictionalTaxManifestDigest(amounts,input);
+ assert.match(digest,/^[a-f0-9]{64}$/);
+ assert.equal(fictionalTaxManifestDigest(amounts,{...input,bindings:[...input.bindings].reverse()}),digest);
+ const result=verifyFictionalTaxManifest(amounts,calculator,input,digest);
+ assert.equal(result.previewOnly,true);assert.deepEqual(result.observation,observation);assert.equal(result.parity.matched,true);
+});
+test("PAY-07 manifest rejects coordinated price and session substitution and changed policy revision",()=>{
+ const {amounts,calculator,input}=stripeTaxShapeFixture(),digest=fictionalTaxManifestDigest(amounts,input);
+ const bad=structuredClone(input);bad.bindings[0].priceId="price_Substitute";bad.page.data[0].price.id="price_Substitute";
+ assert.doesNotThrow(()=>normalizeFictionalStripeTaxObservation(amounts,bad));
+ assert.throws(()=>verifyFictionalTaxManifest(amounts,calculator,bad,digest),/PH_TAX_MANIFEST_INVALID/);
+ const other=structuredClone(input);other.sessionId="cs_test_Other";other.session.id=other.sessionId;other.page.url="/v1/checkout/sessions/"+other.sessionId+"/line_items";
+ assert.throws(()=>verifyFictionalTaxManifest(amounts,calculator,other,digest),/PH_TAX_MANIFEST_INVALID/);
+ const revised={...amounts,policy:{...amounts.policy,revision:amounts.policy.revision+1}};
+ assert.throws(()=>verifyFictionalTaxManifest(revised,calculator,input,digest),/PH_TAX_MANIFEST_INVALID/);
+ assert.throws(()=>verifyFictionalTaxManifest(amounts,calculator,input,"0".repeat(64)),/PH_TAX_MANIFEST_INVALID/);
+});
+test("PAY-07 valid manifest never overrides incomplete provider evidence or calculator mismatch",()=>{
+ const {amounts,calculator,input}=stripeTaxShapeFixture(),digest=fictionalTaxManifestDigest(amounts,input);
+ const incomplete={...input,page:{...input.page,has_more:true}};
+ assert.throws(()=>verifyFictionalTaxManifest(amounts,calculator,incomplete,digest),/PH_TAX_OBSERVATION_INVALID/);
+ const result=verifyFictionalTaxManifest(amounts,{...calculator,totalCents:calculator.totalCents+1},input,digest);
+ assert.equal(result.parity.matched,false);assert.equal(result.parity.reason,"calculator_mismatch");
+});
