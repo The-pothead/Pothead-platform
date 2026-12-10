@@ -39,3 +39,10 @@ The offline integration extracts rate identities from expanded tax objects inste
 
 ## Local report retention (M.15)
 The sanitized integrated evidence report is written create-only and fsynced before a v2 matched journal entry binds its exact byte digest. A read requires a separately retained journal head; missing, changed or orphaned payloads fail closed. The v2 fixture refuses old v1 records; there is no deployed journal to migrate. Two files are not a single atomic transaction: an orphan or interrupted write requires manual reconciliation and never authorizes a retry. Trusted POSIX host and directory ancestors, independent anchor retention, complete original quote/calculator and creation provenance storage, and approved scoped credentials remain prerequisites. No provider execution permission.
+
+## Operator compatibility probe (M.16, staged)
+Use a trusted local Node 22.13+ POSIX host and a verified checkout. Existing restricted test key only; no new credential authorized. Use the Stripe sandbox dashboard to select an existing expired unpaid Menu V2 customer-test session with zero tax. In a private terminal set POTHEAD_TAX_READ_KEY via a hidden local input (never paste into chat, source, shell command history, or logs). Run:
+```sh
+node --experimental-strip-types scripts/tax-sandbox-compatibility-probe.mjs "$POTHEAD_EXISTING_TEST_SESSION_ID"
+```
+The session ID is supplied locally, not committed. The probe performs at most three GETs and requires exact account, pinned response version, request IDs, expired/unpaid zero-tax scope and expanded empty taxes arrays. It prints only sanitized findings, no checkout URL, key or customer information. Unset the key afterwards. If any check fails, stop; do not retry automatically or broaden key permissions. An absent version header is an evidence gap, not proof of a version mismatch. The probe is a prerequisite, not manual-rate/nonzero-tax acceptance. No execution until code and host are verified. If no already-existing restricted sandbox key is available, obtain separate approval for a credential before continuing. 

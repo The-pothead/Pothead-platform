@@ -1348,3 +1348,27 @@ test("PAY-07 retained evidence fails closed on unverified data or orphan payload
   assert.throws(()=>readRetainedOfflineTaxEvidence(root,identity.experimentId,bound.digest),/PH_TAX_EVIDENCE_RETENTION_INVALID/);
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+import {probeExistingSandboxTaxRead} from "../scripts/tax-sandbox-compatibility-probe.mjs";
+function existingTaxProbeFixture(){
+ const id="cs_test_ExistingFixture";
+ return {id,bodies:[{object:"account",id:"acct_1UjDXh6fw1yRX0kQ",email:"private@example.invalid"},{object:"checkout.session",id,livemode:false,mode:"payment",status:"expired",payment_status:"unpaid",currency:"usd",metadata:{environment:"pothead-v2-customer-test"},automatic_tax:{enabled:false},amount_subtotal:1399,amount_total:1399,total_details:{amount_tax:0,amount_discount:0,amount_shipping:0,breakdown:{taxes:[]}},url:"private"},{object:"list",url:"/v1/checkout/sessions/"+id+"/line_items",has_more:false,data:[{object:"item",id:"li_Fixture",currency:"usd",quantity:1,amount_subtotal:1399,amount_total:1399,amount_tax:0,amount_discount:0,taxes:[],price:{livemode:false,unit_amount:1399}}]}]};
+}
+test("PAY-07 compatibility probe verifies existing zero-tax evidence without provider writes",async()=>{
+ const {id,bodies}=existingTaxProbeFixture();let i=0;
+ const result=await probeExistingSandboxTaxRead("rk_test_Fictional",id,async(url,init)=>{
+  assert.equal(init.method,"GET");assert.equal(init.redirect,"error");assert.equal(init.headers["Stripe-Version"],"2026-11-18.endive");assert.equal(init.body,undefined);assert.ok(url.startsWith("https://api.stripe.com/v1/"));
+  return Response.json(bodies[i++],{headers:{"stripe-version":"2026-11-18.endive","request-id":"req_Probe"+i}});
+ });
+ assert.equal(i,3);assert.equal(result.totalCents,1399);assert.equal(result.nonzeroTaxVerified,false);assert.equal(result.providerExecutionAuthorized,false);assert.equal(JSON.stringify(result).includes("private"),false);
+});
+test("PAY-07 compatibility probe fails closed without exact version or expired zero-tax scope",async()=>{
+ const {id,bodies}=existingTaxProbeFixture();let calls=0;
+ await assert.rejects(()=>probeExistingSandboxTaxRead("sk_test_Fictional",id,async()=>{calls++;throw Error("unexpected");}),/PH_TAX_PROBE_INPUT/);assert.equal(calls,0);
+ await assert.rejects(()=>probeExistingSandboxTaxRead("rk_test_Fictional",id,async()=>{calls++;return Response.json(bodies[0]);}),/PH_TAX_PROBE_VERSION_UNVERIFIED/);assert.equal(calls,1);
+ for(const [mutate,code,count] of [[b=>{b[0].id="acct_Other";},"ACCOUNT",1],[b=>{b[1].status="open";},"SESSION",2],[b=>{b[2].has_more=true;},"LINES",3],[b=>{delete b[2].data[0].taxes;},"LINES",3]]){
+  const bad=structuredClone(bodies);mutate(bad);let i=0;
+  await assert.rejects(()=>probeExistingSandboxTaxRead("rk_test_Fictional",id,async()=>Response.json(bad[i++],{headers:{"stripe-version":"2026-11-18.endive","request-id":"req_Probe"+i}})),new RegExp("PH_TAX_PROBE_"+code));
+  assert.equal(i,count);
+ }
+});
