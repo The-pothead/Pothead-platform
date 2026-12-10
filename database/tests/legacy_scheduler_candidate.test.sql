@@ -20,6 +20,7 @@ create table cron.job(jobname text primary key,schedule text,command text,userna
 insert into cron.job values ('pothead-preview-commerce','*/5 * * * *','select pothead_private.dispatch_edge(false);','postgres',true),('pothead-preview-menu-v2-reconciliation','* * * * *','customer_fixture','postgres',true);
 update pothead_private.preview_gate set enabled=true;
 update pothead_private.commerce_control set worker_enabled=true,edge_scheduler_enabled=true,edge_scheduler_digest=encode(sha256(convert_to(repeat('b',64),'UTF8')),'hex') where singleton;
+select set_config('pothead.legacy_transport_fixture','isolated-ci',true);
 \ir ../ops/preview_legacy_scheduler_candidate.sql
 do $$ declare result text; idle jsonb; work jsonb; begin
  idle:='{"ok":true,"idle":true,"notifications":{"reminderCount":0,"rehearsal":{"state":"idle"},"testSend":{"state":"idle"},"smsRehearsal":null,"waitlistRehearsal":null,"waitlistTestSend":{"state":"idle"}}}';

@@ -1,3 +1,9 @@
+-- WITHDRAWN from hosted deployment. Retained only as an isolated CI regression fixture.
+-- Upstream pgsql-http 1.6.0 automatically follows redirects; custom capability header risk.
+-- This check prevents accidental execution by ordinary operator scripts.
+do $$ begin
+ if current_setting('pothead.legacy_transport_fixture',true) is distinct from 'isolated-ci' then raise exception 'PH_LEGACY_SQL_TRANSPORT_WITHDRAWN';end if;
+end $$;
 -- Candidate only. Do not apply to hosted preview without separate approval.
 -- Requires existing private HTTP schema; never installs/activates a cron job.
 -- Existing legacy dispatcher is intentionally untouched. No credential rotation.
