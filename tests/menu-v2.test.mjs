@@ -403,7 +403,7 @@ test("uncertain customer checkout never releases capacity or starts a replacemen
 });
 
 import {createHmac as customerWebhookHmac} from "node:crypto";
-import {acceptCustomerWebhook,customerRecoveryBatch,customerRecoveryConfig} from "../lib/customer-payment-recovery.ts";
+import {acceptCustomerWebhook,customerRecoveryBatch,customerRecoveryConfig,customerRecoveryExtraClaimAllowed} from "../lib/customer-payment-recovery.ts";
 test("customer webhook acknowledges only signed and durably stored customer test events",async()=>{
  const {id,facts}=customerTestFixture(),now=1800000000,secret="whsec_fixture",events=[];
  const event={object:"event",id:"evt_customerfixture",livemode:false,type:"checkout.session.completed",data:{object:facts}};
@@ -795,4 +795,20 @@ test("PH-053F Edge heartbeat opt-in preserves idle worker response and fails ope
  const failure=await run("stripe-failure");assert.equal(failure.status,503);assert.deepEqual(failure.calls.at(-1).body,{p_ticket:"1",p_ok:false});
  const probe=await run("on","probe");assert.equal(probe.status,200);assert.equal(probe.calls.filter(x=>x.name.includes("heartbeat")).length,0);
  const denied=await run("on","tick",false);assert.equal(denied.status,401);assert.equal(denied.calls.length,0);
+});
+
+
+test("PH-053J candidate recovery admission preserves remaining deadline and stops after failure or review",async()=>{
+ const {id,row,facts}=customerTestFixture();
+ for(const [elapsed,budget,expected] of [[0,60000,true],[5000,60000,true],[5001,60000,false],[0,55000,true],[0,54999,false],[-1,60000,false],[NaN,60000,false],[0,Infinity,false],[0,60001,false]])assert.equal(customerRecoveryExtraClaimAllowed(elapsed,budget),expected);
+ async function run(mode){
+  let elapsed=1000,claims=0,finishes=0,fails=0;
+  const store={schedule:async()=>2,claim:async()=>({id:"evt_guard_"+(++claims),reservationId:id,sessionId:facts.id,kind:"poll",lease:"fixture",attempt:1}),finish:async()=>{finishes++;elapsed+=mode==="slow"?6000:1000;return mode==="review"?{state:"review",code:"manual_review"}:{state:"done",code:"confirm_once"};},fail:async()=>{fails++;}};
+  const result=await customerRecoveryBatch(store,async()=>({id,stored:row}),{retrieve:async()=>{if(mode==="failure")throw Error("provider unavailable");return facts;}},2,()=>customerRecoveryExtraClaimAllowed(elapsed,60000));
+  return {claims,finishes,fails,result};
+ }
+ assert.equal((await run("fast")).claims,2);
+ assert.equal((await run("slow")).claims,1);
+ const failed=await run("failure");assert.equal(failed.claims,1);assert.equal(failed.fails,1);assert.equal(failed.result.failed,1);
+ const review=await run("review");assert.equal(review.claims,1);assert.equal(review.result.reviews,1);
 });

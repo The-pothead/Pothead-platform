@@ -33,15 +33,15 @@ begin
  if first_job is null or stale_lease is null then raise exception 'first lease missing';end if;
  reset role;
  -- Model a scheduler outage by aging disposable due times and expiring the interrupted lease.
- update pothead_private.menu_v2_customer_payment_jobs set due_at=clock_timestamp()-interval '15 minutes' where reservation_id=h;
- update pothead_private.menu_v2_customer_payment_jobs set lease_until=clock_timestamp()-interval '14 minutes' where id=first_job;
+ update pothead_private.menu_v2_customer_payment_jobs set due_at=statement_timestamp()-interval '15 minutes' where reservation_id=h;
+ update pothead_private.menu_v2_customer_payment_jobs set lease_until=statement_timestamp()-interval '14 minutes' where id=first_job;
  if (select count(*) from pothead_private.menu_v2_customer_payment_jobs where reservation_id=h and state in ('queued','running'))<>50 then raise exception 'outage lost queue records';end if;
  if not exists(select 1 from pothead_private.menu_v2_customer_allocations where id=h and state='held') or exists(select 1 from pothead_private.menu_v2_customer_payment_outcomes where reservation_id=h) then raise exception 'outage changed payment or stock';end if;
  -- Verify the owner projection detects the aged backlog before recovery.
  set local role authenticated;
  perform set_config('request.jwt.claims','{"role":"authenticated","is_anonymous":false,"sub":"00000000-0000-4000-8000-000000000001","session_id":"00000000-0000-4000-8000-000000000011"}',true);
  r:=public.pothead_preview_menu_v2_customer_recovery_health();
- if (r->>'queued')::int is distinct from 49 or (r->>'due')::int is distinct from 49 or (r->>'running')::int is distinct from 1 or (r->>'expiredLeases')::int is distinct from 1 or (r->>'oldestDueSeconds')::int<900 then raise exception 'aged backlog health mismatch';end if;
+ if (r->>'queued')::int is distinct from 49 or (r->>'due')::int is distinct from 49 or (r->>'running')::int is distinct from 1 or (r->>'expiredLeases')::int is distinct from 1 or (r->>'oldestDueSeconds')::int<900 then raise exception 'aged backlog health mismatch: queued %, due %, running %, expired %, age %',r->>'queued',r->>'due',r->>'running',r->>'expiredLeases',r->>'oldestDueSeconds';end if;
  reset role;
  set local role service_role;
  -- A restarted scheduler has no reason to create another poll for already queued work.

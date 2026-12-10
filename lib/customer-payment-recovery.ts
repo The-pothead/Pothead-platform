@@ -25,10 +25,20 @@ export async function acceptCustomerWebhook(secret:string,raw:Uint8Array,header:
  try{await store.enqueue(event);return 200;}catch{return 503;}
 }
 type QuoteReader=(id:string)=>Promise<unknown>;
-export async function customerRecoveryBatch(store:Store,read:QuoteReader,provider:Pick<CustomerProvider,"retrieve">,limit=1){
+// Candidate admission guard for an extra sequential claim. The caller must establish
+// its own outer deadline from verified infrastructure; no deployed caller opts in yet.
+// Reserve 5 x 10s RPC/provider operations (claim/read/retrieve/finish/fail),
+// plus 2s heartbeat completion and 3s safety margin. This is an admission estimate,
+// not a guarantee of HTTP/body/DB completion or end-to-end runtime.
+export const CUSTOMER_RECOVERY_EXTRA_RESERVE_MS=55000;
+export function customerRecoveryExtraClaimAllowed(elapsedMs:number,outerBudgetMs:number){
+ return Number.isFinite(elapsedMs)&&elapsedMs>=0&&Number.isFinite(outerBudgetMs)&&outerBudgetMs>0&&outerBudgetMs<=60000&&outerBudgetMs-elapsedMs>=CUSTOMER_RECOVERY_EXTRA_RESERVE_MS;
+}
+export async function customerRecoveryBatch(store:Store,read:QuoteReader,provider:Pick<CustomerProvider,"retrieve">,limit=1,canClaimExtra?:()=>boolean){
  if(!Number.isInteger(limit)||limit<1||limit>3)throw Error("PH_INVALID_RECOVERY_LIMIT");
  const scheduled=await store.schedule(100);let completed=0,reviews=0,failed=0;
  for(let i=0;i<limit;i++){
+  if(i>0&&canClaimExtra&&(failed>0||reviews>0||!canClaimExtra()))break;
   const j=await store.claim();if(!j)break;
   try{
    let facts:SessionFacts|null=null;
