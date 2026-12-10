@@ -1029,3 +1029,43 @@ test("PAY-07 refund preview rejects contradictory history, wrong gross, duplicat
  for(const history of [[{...first,amountCents:1}],[first,{...first,requestId:"duplicate"}],[first,{...first,requestId:"other",providerRefundId:"re_Other",state:"pending"}],[{...first,lines:[{...a,taxCents:a.taxCents+1}]}]])assert.throws(()=>previewTaxRefund(amounts,calculator,observation,history,req),/PH_TAX_REFUND_PREVIEW_INVALID/);
  assert.throws(()=>previewTaxRefund(amounts,calculator,{...observation,complete:false},[],req),/PH_TAX_REFUND_PREVIEW_INVALID/);
 });
+
+import {previewGroupedTaxRefund} from "../lib/menu-v2-tax-refund-groups.ts";
+test("PAY-07 grouped refund keeps potato base, toppings, container and combo together",()=>{
+ const {amounts,calculator,observation}=parityFixture();
+ const refs=observation.lines.filter(l=>l.reference.startsWith("p1:")).map(l=>l.reference);
+ assert.ok(refs.length>=3);
+ const result=previewGroupedTaxRefund(amounts,calculator,observation,[],{requestId:"ticket",references:refs});
+ assert.equal(result.grouping,"fictional_whole_ticket");
+ assert.deepEqual(result.groups,[{group:"p1",references:refs}]);
+ assert.equal(result.proposed.totalCents,observation.lines.filter(l=>refs.includes(l.reference)).reduce((n,l)=>n+l.totalCents,0));
+ for(const subset of [[refs[0]],refs.slice(1)])assert.throws(()=>previewGroupedTaxRefund(amounts,calculator,observation,[],{requestId:"partial",references:subset}),/PH_TAX_REFUND_GROUP_INVALID/);
+ const all=previewGroupedTaxRefund(amounts,calculator,observation,[],{requestId:"all",references:observation.lines.map(l=>l.reference)});
+ assert.equal(all.fullOriginalRefund,true);
+});
+test("PAY-07 grouped refund preserves standalone extra and rejects incomplete historical ticket allocations",()=>{
+ const {amounts,calculator,observation}=parityFixture();
+ const extra=observation.lines.find(l=>l.reference.startsWith("side:")),ticket=observation.lines.filter(l=>l.reference.startsWith("p1:"));
+ assert.ok(extra&&ticket.length>1);
+ const request={requestId:"extra",references:[extra.reference]};
+ assert.equal(previewGroupedTaxRefund(amounts,calculator,observation,[],request).proposed.totalCents,extra.totalCents);
+ const history={requestId:"past",providerRefundId:"re_Past",state:"succeeded",lines:ticket,amountCents:ticket.reduce((n,l)=>n+l.totalCents,0)};
+ const result=previewGroupedTaxRefund(amounts,calculator,observation,[history],request);
+ assert.equal(result.refunded.totalCents,history.amountCents);
+ for(const state of ["pending","succeeded","failed","canceled"]){
+  const partial={...history,state,lines:[ticket[0]],amountCents:ticket[0].totalCents};
+  assert.throws(()=>previewGroupedTaxRefund(amounts,calculator,observation,[partial],request),/PH_TAX_REFUND_GROUP_INVALID/);
+ }
+});
+test("PAY-07 grouped refund fails closed on inconsistent charge identifiers and kinds",()=>{
+ const {amounts,calculator,observation}=parityFixture();
+ const refs=observation.lines.map(l=>l.reference);
+ const bad=structuredClone(amounts);bad.lines.find(l=>l.id==="p1:base").kind="side";
+ assert.throws(()=>previewGroupedTaxRefund(bad,calculator,observation,[],{requestId:"wrong_kind",references:refs}),/PH_TAX_REFUND_GROUP_INVALID/);
+ const changed=structuredClone(amounts),observed=structuredClone(observation);
+ changed.lines.find(l=>l.id==="p1:base").id="p2:base";
+ observed.lines.find(l=>l.reference==="p1:base").reference="p2:base";
+ // The remainder of ticket 1 now lacks its base. Arithmetic still matches.
+ assert.equal(compareTaxParity(changed,calculator,observed).matched,true);
+ assert.throws(()=>previewGroupedTaxRefund(changed,calculator,observed,[],{requestId:"orphan",references:observed.lines.map(l=>l.reference)}),/PH_TAX_REFUND_GROUP_INVALID/);
+});
