@@ -1106,3 +1106,24 @@ test("PAY-07 manifest uses the actual string catalog version and rejects version
  assert.throws(()=>verifyFictionalTaxManifest({...amounts,version:amounts.version+"_changed"},calculator,input,digest),/PH_TAX_MANIFEST_INVALID/);
  for(const version of ["","   ",2,null,"x".repeat(201)])assert.throws(()=>fictionalTaxManifestDigest({...amounts,version},input),/PH_TAX_MANIFEST_INVALID/);
 });
+
+import {planFictionalTaxExperiment} from "../lib/menu-v2-tax-experiment-plan.ts";
+test("PAY-07 offline experiment plan declares expected mixed tax line evidence and denies execution",()=>{
+ const {amounts,calculator,observation}=parityFixture();
+ const plan=planFictionalTaxExperiment("55555555-5555-4555-8555-555555555555",amounts,calculator);
+ assert.equal(plan.ready,true);assert.equal(plan.previewOnly,true);
+ assert.equal(plan.limits.paymentAllowed,false);assert.equal(plan.limits.providerExecutionAuthorized,false);assert.equal(plan.limits.customerOrderAllowed,false);
+ assert.equal(plan.lines.length,observation.lines.length);
+ assert.deepEqual(plan.lines.map(({reference,subtotalCents,taxCents,totalCents})=>({reference,subtotalCents,taxCents,totalCents})),observation.lines);
+ assert.equal(plan.totals.totalCents,amounts.totalCents);
+ assert.equal(planFictionalTaxExperiment("55555555-5555-4555-8555-555555555555",amounts,{...calculator,taxCents:0}).ready,false);
+});
+test("PAY-07 experiment plan rejects absent mixed tax coverage and unresolved rounding",()=>{
+ const id="55555555-5555-4555-8555-555555555555";
+ const amounts={currency:"usd",version:"rounding_fixture",policy:{id:"rounding_fixture",revision:1,mode:"configured",rateBasisPoints:825,rounding:"order_half_up"},lines:[{id:"a",kind:"potato",key:"classic",label:"Fixture A",cents:6,taxable:true},{id:"b",kind:"topping",key:"bacon",label:"Fixture B",cents:6,taxable:true},{id:"c",kind:"drink",key:"water",label:"Fixture C",cents:100,taxable:false}],subtotalCents:112,taxableCents:12,taxCents:1,totalCents:113};
+ const calculator={subtotalCents:112,taxableCents:12,taxCents:1,totalCents:113,previewOnly:true};
+ assert.deepEqual(planFictionalTaxExperiment(id,amounts,calculator),{previewOnly:true,ready:false,reason:"rounding_allocation_unverified"});
+ const allTaxed={...amounts,lines:amounts.lines.map(l=>({...l,taxable:true})),taxableCents:112,taxCents:9,totalCents:121};
+ assert.throws(()=>planFictionalTaxExperiment(id,allTaxed,{...calculator,taxableCents:112,taxCents:9,totalCents:121}),/PH_TAX_EXPERIMENT_PLAN_INVALID/);
+ assert.throws(()=>planFictionalTaxExperiment(id,{...amounts,lines:amounts.lines.map(l=>({...l,kind:"unknown"}))},calculator),/PH_TAX_EXPERIMENT_PLAN_INVALID/);
+});

@@ -1,0 +1,19 @@
+# PH-053M.6 — supervised unpaid sandbox tax parity experiment
+Status: design only; no provider execution authorized. PAY-07 remains open.
+
+## Scope and stop rules
+- Dedicated verified Stripe sandbox account, non-customer fixture, synthetic names only, no customer data, no webhook or customer reservation, no inventory/receipt/notification action. No live key, no payments, no refunds, no existing object modification.
+- Before any requests, owner must approve exact sandbox account, request budget, fixture cases, test-only scoped credential, operator, secure independent evidence storage and cleanup/expiry disposition. No keys in chat or repository.
+- Do not assume actual Texas tax rate or taxability; use expressly fictional basis points. Do not publish configured tax through existing Menu V2 gates.
+- Preparation is offline: calculate expected line and order totals independently, validate mixed taxable/untaxed coverage, exclude zero charge lines from provider request, and fail closed on unresolved order-level rounding. A ready plan is NOT permission or proof of provider support.
+
+## Proposed first evidence sequence (not executed)
+1. Choose one actual menu fixture with all six charge kinds represented and a fictional mixed-tax policy. Record original immutable quote and independent calculator result. Choose a separate rounding-boundary case only after the first succeeds.
+2. Verify the dedicated sandbox account and supported pinned API version using approved read-only evidence. Verify test-only exclusive manual rate and price behavior; do not assume a configured rate applies until authoritative provider evidence is obtained. Separate approval for any create operation.
+3. If approved, create distinct synthetic test prices per positive charge and one exclusive fictional tax rate; retain verified price and rate provenance against the original quote before opening a single unpaid session. Quantity one per aggregate charge, no discounts, shipping, automatic tax or adaptive pricing. No customer checkout URLs exposed.
+4. Retain independently the session-bound manifest digest and original creation evidence. Retrieve the exact unpaid session and complete line list; validate rate identity and provider evidence provenance before the current amount parser. Never match by description. Record provider request IDs, pinned API version, sanitized observed lines and independent result; no credentials or checkout URL in evidence.
+5. Compare each line and aggregate with the frozen independent expectation. Any difference, unknown response, incomplete list, wrong environment, ambiguous creation or unauthorized event stops the experiment without automatic retry. Reconcile separately; session expiration/cleanup requires approved scope. No payment submission.
+6. A matching unpaid experiment proves only this fixture's nonzero tax calculation parity. Paid settlement, refunds, receipts, actual tax policy, and production isolation remain separate release gates.
+
+## Still required before any execution
+Trusted experiment controller and durable evidence store; authoritative provider rate assignment validation; isolation from existing webhook handlers and test customer flows; actual account and API verification; explicit owner authorization with precise scope. No executable Stripe adapter is included here.
