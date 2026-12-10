@@ -999,3 +999,33 @@ test("PAY-07 normalized Stripe-shaped equal totals still require exact allocatio
  taxed.amount_tax--;taxed.amount_total--;untaxed.amount_tax++;untaxed.amount_total++;
  assert.equal(compareTaxParity(amounts,calculator,normalizeFictionalStripeTaxObservation(amounts,bad)).reason,"provider_lines_mismatch");
 });
+
+import {previewTaxRefund} from "../lib/menu-v2-tax-refund-preview.ts";
+test("PAY-07 offline whole-line refund preserves original subtotal and tax for full or partial reversal",()=>{
+ const {amounts,calculator,observation}=parityFixture();
+ const all=observation.lines.map(l=>l.reference);
+ const full=previewTaxRefund(amounts,calculator,observation,[],{requestId:"full_fixture",references:all});
+ assert.deepEqual(full.proposed,{subtotalCents:amounts.subtotalCents,taxCents:amounts.taxCents,totalCents:amounts.totalCents});
+ assert.equal(full.fullOriginalRefund,true);assert.equal(full.remaining.totalCents,0);assert.equal(full.previewOnly,true);
+ const taxed=observation.lines.find(l=>l.taxCents>0),untaxed=observation.lines.find(l=>l.taxCents===0);
+ const partial=previewTaxRefund(amounts,calculator,observation,[],{requestId:"partial_fixture",references:[taxed.reference,untaxed.reference]});
+ assert.equal(partial.proposed.taxCents,taxed.taxCents);assert.equal(partial.proposed.totalCents,taxed.totalCents+untaxed.totalCents);
+ assert.equal(partial.remaining.totalCents+partial.proposed.totalCents,amounts.totalCents);
+ assert.equal(partial.fullOriginalRefund,false);
+});
+test("PAY-07 pending and succeeded refunds reserve original lines; failed refund can be replaced only under new identity",()=>{
+ const {amounts,calculator,observation}=parityFixture(),[a,b,c]=observation.lines;
+ const history=[{requestId:"first",providerRefundId:"re_First",state:"succeeded",lines:[a],amountCents:a.totalCents},{requestId:"second",providerRefundId:"re_Second",state:"pending",lines:[b],amountCents:b.totalCents},{requestId:"third",providerRefundId:"re_Third",state:"failed",lines:[c],amountCents:c.totalCents}];
+ const result=previewTaxRefund(amounts,calculator,observation,history,{requestId:"fourth",references:[c.reference]});
+ assert.equal(result.refunded.totalCents,a.totalCents);assert.equal(result.reserved.taxCents,b.taxCents);
+ assert.equal(result.proposed.totalCents,c.totalCents);
+ assert.equal(result.refunded.totalCents+result.reserved.totalCents+result.proposed.totalCents+result.remaining.totalCents,amounts.totalCents);
+ for(const request of [{requestId:"new",references:[a.reference]},{requestId:"new",references:[b.reference]},{requestId:"third",references:[c.reference]},{requestId:"new",references:[c.reference,c.reference]},{requestId:"new",references:["unknown"]}])assert.throws(()=>previewTaxRefund(amounts,calculator,observation,history,request),/PH_TAX_REFUND_PREVIEW_INVALID/);
+});
+test("PAY-07 refund preview rejects contradictory history, wrong gross, duplicate provider identities and unverified tax allocation",()=>{
+ const {amounts,calculator,observation}=parityFixture(),[a,b]=observation.lines;
+ const first={requestId:"first",providerRefundId:"re_First",state:"succeeded",lines:[a],amountCents:a.totalCents};
+ const req={requestId:"new",references:[b.reference]};
+ for(const history of [[{...first,amountCents:1}],[first,{...first,requestId:"duplicate"}],[first,{...first,requestId:"other",providerRefundId:"re_Other",state:"pending"}],[{...first,lines:[{...a,taxCents:a.taxCents+1}]}]])assert.throws(()=>previewTaxRefund(amounts,calculator,observation,history,req),/PH_TAX_REFUND_PREVIEW_INVALID/);
+ assert.throws(()=>previewTaxRefund(amounts,calculator,{...observation,complete:false},[],req),/PH_TAX_REFUND_PREVIEW_INVALID/);
+});
