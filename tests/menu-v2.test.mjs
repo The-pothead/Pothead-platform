@@ -1268,3 +1268,31 @@ test("PAY-07 dedicated reader rejects missing expanded rates, partial lists and 
  }
  let i=0;await assert.rejects(()=>readTaxSandboxEvidence("sk_test_Fictional",target,async()=>{i++;return new Response("x".repeat(513*1024),{headers:{"content-type":"application/json","stripe-version":"2026-11-18.endive","request-id":"req_Fixture"}});}),/PH_TAX_SANDBOX_READ_INVALID/);assert.equal(i,1);
 });
+
+import {integrateOfflineTaxEvidence} from "../lib/menu-v2-tax-integrated-evidence.ts";
+async function integratedTaxFixture(){
+ const {target,bodies}=taxReadFixture(),{amounts,calculator,input}=stripeTaxShapeFixture();let i=0;
+ const read=await readTaxSandboxEvidence("rk_test_Fictional",target,async()=>Response.json(bodies[i++],{headers:{"stripe-version":"2026-11-18.endive","request-id":"req_Integration"+i}}));
+ const identity={experimentId:input.experimentId,sessionId:input.sessionId,bindings:input.bindings};
+ return {amounts,calculator,identity,digest:fictionalTaxManifestDigest(amounts,identity),rateId:target.rateId,read};
+}
+test("PAY-07 integrated offline evidence binds expanded rate facts to original manifest and sanitized digest",async()=>{
+ const {amounts,calculator,identity,digest,rateId,read}=await integratedTaxFixture();
+ const result=integrateOfflineTaxEvidence(amounts,calculator,identity,digest,rateId,read);
+ assert.match(result.evidenceDigest,/^[a-f0-9]{64}$/);
+ assert.equal(result.report.manifestDigest,digest);assert.equal(result.report.providerExecutionAuthorized,false);
+ assert.equal(result.report.totals.totalCents,amounts.totalCents);assert.equal(result.report.requests.length,4);
+ assert.equal(result.report.lines.length,identity.bindings.length);
+ assert.equal(JSON.stringify(result).includes("private"),false);
+ const reordered={...read,page:{...read.page,data:[...read.page.data].reverse()}};
+ assert.equal(integrateOfflineTaxEvidence(amounts,calculator,identity,digest,rateId,reordered).evidenceDigest,result.evidenceDigest);
+});
+test("PAY-07 integrated evidence rejects missing rate facts, amounts and provenance labels even with matching totals",async()=>{
+ const {amounts,calculator,identity,digest,rateId,read}=await integratedTaxFixture();
+ for(const mutate of [r=>{r.requests[1].requestId=r.requests[0].requestId;},r=>{r.apiVersion="wrong";},r=>{r.page.data.find(l=>l.taxes.length).taxes[0].amount++;},r=>{r.page.data.find(l=>l.taxes.length).taxes=[];},r=>{r.page.data.find(l=>!l.taxes.length).taxes=[{amount:0,rate:{id:rateId,object:"tax_rate",livemode:false}}];}]){
+  const bad=structuredClone(read);mutate(bad);
+  assert.throws(()=>integrateOfflineTaxEvidence(amounts,calculator,identity,digest,rateId,bad),/PH_TAX_INTEGRATED_EVIDENCE_INVALID/);
+ }
+ assert.throws(()=>integrateOfflineTaxEvidence(amounts,calculator,identity,"0".repeat(64),rateId,read),/PH_TAX_INTEGRATED_EVIDENCE_INVALID/);
+ assert.throws(()=>integrateOfflineTaxEvidence(amounts,{...calculator,taxCents:0},identity,digest,rateId,read),/PH_TAX_INTEGRATED_EVIDENCE_INVALID/);
+});
