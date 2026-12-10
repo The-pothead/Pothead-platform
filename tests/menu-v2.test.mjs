@@ -403,7 +403,7 @@ test("uncertain customer checkout never releases capacity or starts a replacemen
 });
 
 import {createHmac as customerWebhookHmac} from "node:crypto";
-import {acceptCustomerWebhook,customerRecoveryBatch,customerRecoveryConfig,customerRecoveryExtraClaimAllowed} from "../lib/customer-payment-recovery.ts";
+import {acceptCustomerWebhook,customerRecoveryBatch,customerRecoveryConfig,customerRecoveryExtraClaimAllowed,customerRecoveryTickBudget} from "../lib/customer-payment-recovery.ts";
 test("customer webhook acknowledges only signed and durably stored customer test events",async()=>{
  const {id,facts}=customerTestFixture(),now=1800000000,secret="whsec_fixture",events=[];
  const event={object:"event",id:"evt_customerfixture",livemode:false,type:"checkout.session.completed",data:{object:facts}};
@@ -811,4 +811,39 @@ test("PH-053J candidate recovery admission preserves remaining deadline and stop
  assert.equal((await run("slow")).claims,1);
  const failed=await run("failure");assert.equal(failed.claims,1);assert.equal(failed.fails,1);assert.equal(failed.result.failed,1);
  const review=await run("review");assert.equal(review.claims,1);assert.equal(review.result.reviews,1);
+});
+
+
+test("PH-053J bounded payment transport preserves cancellation and refuses expired or invalid budgets",async()=>{
+ let clock=0,calls=0;const controller=new AbortController();
+ const budget=customerRecoveryTickBudget(async(_input,init)=>{calls++;assert.ok(init.signal instanceof AbortSignal);assert.equal(init.signal.aborted,false);return Response.json(true);},0,()=>clock);
+ assert.equal(budget.canClaim(),true);clock=15000;assert.equal(budget.canClaim(),true);clock=15001;assert.equal(budget.canClaim(),false);
+ await budget.send("https://fixture.invalid",{signal:controller.signal});assert.equal(calls,1);
+ controller.abort();await assert.rejects(budget.send("https://fixture.invalid",{signal:controller.signal}));assert.equal(calls,1);
+ clock=45000;await assert.rejects(budget.send("https://fixture.invalid"),/PH_CUSTOMER_RECOVERY_DEADLINE/);assert.equal(calls,1);
+ clock=-1;assert.equal(budget.canClaim(),false);await assert.rejects(budget.send("https://fixture.invalid"),/PH_CUSTOMER_RECOVERY_DEADLINE/);
+});
+
+test("PH-053J Edge bounded batch is opt-in, preserves one refund claim and declines unsafe extra work",async()=>{
+ const origin="https://yozgttytfcfornpsxcie.supabase.co",url=origin+"/functions/v1/pothead-customer-sandbox",env={SUPABASE_URL:origin,SUPABASE_SECRET_KEYS:JSON.stringify({default:"sb_secret_fixture_0123456789"}),POTHEAD_STRIPE_SECRET_KEY:"sk_test_fixture",POTHEAD_MENU_V2_CUSTOMER_WEBHOOK_SECRET:"whsec_fixture",POTHEAD_MENU_V2_CUSTOMER_WORKER_SECRET:"a".repeat(64),POTHEAD_MENU_V2_CUSTOMER_EDGE_ENABLED:"true"};
+ const {id}=customerTestFixture();
+ async function run(mode){
+  let clock=0,claims=0,refunds=0,finished=0;const send=async(u,init)=>{
+   const name=u.split("/").at(-1),body=init.body?JSON.parse(init.body):null;
+   if(name==="account")return Response.json({object:"account",id:"acct_1UjDXh6fw1yRX0kQ"});
+   if(name==="pothead_menu_v2_customer_refund_worker"&&body.p_action==="claim"){refunds++;return Response.json(null);}
+   if(name==="pothead_menu_v2_customer_recovery_worker"){
+    if(body.p_action==="schedule"){if(mode==="too-late")clock=16000;return Response.json(2);}
+    if(body.p_action==="claim"){claims++;return Response.json({id:"recover_fixture_"+claims,reservationId:id,sessionId:null,kind:"unsent",lease:"fixture",attempt:1});}
+    if(body.p_action==="finish"){finished++;if(mode==="slow")clock=16000;return Response.json({state:"done",code:"unsent_released"});}
+   }
+   throw Error("unexpected fixture call");
+  };
+  const r=await customerEdge(new Request(url,{method:"POST",headers:{Authorization:"Bearer "+"a".repeat(64)},body:JSON.stringify({action:"tick"})}),{...env,...(mode==="off"?{}:{POTHEAD_MENU_V2_CUSTOMER_BOUNDED_BATCH_ENABLED:"true"})},send,()=>1800000000,()=>clock);
+  return {status:r.status,claims,refunds,finished};
+ }
+ assert.deepEqual(await run("off"),{status:200,claims:1,refunds:1,finished:1});
+ assert.deepEqual(await run("fast"),{status:200,claims:2,refunds:1,finished:2});
+ assert.deepEqual(await run("slow"),{status:200,claims:1,refunds:1,finished:1});
+ assert.deepEqual(await run("too-late"),{status:503,claims:0,refunds:1,finished:0});
 });
